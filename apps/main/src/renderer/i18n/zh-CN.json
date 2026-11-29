@@ -1,0 +1,2797 @@
+{
+   "app": {
+      "name": "Encore",
+      "alphaWarning": {
+         "title": "Alpha 警告",
+         "body": "Encore 目前仍处于 Alpha 阶段。Bug 在所难免，还可能让你的电脑原地爆炸（连同里面的小伙伴们一起）\r\n\r\n这是最后的反悔机会，确定要继续吗？",
+         "quit": "快放我出去",
+         "accept": "我懂，冲！"
+      },
+      "restart": "重启 Encore",
+      "quitBlocked": {
+         "message": "“{title}”仍在进行中",
+         "detail": "现在退出可能会让它半途而废。可以等它完成后再自动退出",
+         "wait": "完成后退出",
+         "keepOpen": "暂不退出"
+      },
+      "tray": {
+         "open": "打开 Encore",
+         "quit": "退出 Encore"
+      }
+   },
+   "common": {
+      "back": "返回",
+      "cancel": "取消",
+      "close": "关闭",
+      "clickToCopy": "点击复制",
+      "copied": "已复制",
+      "copyPath": "复制路径",
+      "copyUrl": "复制链接",
+      "goHome": "返回首页",
+      "import": "导入",
+      "loading": "正在加载",
+      "more": "更多操作",
+      "rememberDownload": "以后的链接直接下载到这些实例，不再询问",
+      "openFolder": {
+         "action": "打开文件夹",
+         "failed": "无法打开文件夹",
+         "unsupported": "只能打开本机上的文件夹"
+      },
+      "operation": {
+         "preparing": "正在准备",
+         "missing": "无法追踪这个操作的状态了。请先检查设备，再重试",
+         "progress": "已处理 {copied} / {total}",
+         "fileCount": "{done} / {total} 个文件",
+         "files": "{count, plural, other {# 个文件}}"
+      },
+      "refresh": "刷新",
+      "rescan": "重新扫描",
+      "retry": "重试",
+      "search": "搜索...",
+      "scope": {
+         "install": "实例",
+         "path": "实例文件夹",
+         "device": "设备",
+         "summary": "{device} 上的 {install}",
+         "unknownInstall": "未知实例",
+         "unknownPath": "未知文件夹",
+         "unknownDevice": "未知设备"
+      },
+      "cause": {
+         "cancelled": "已取消",
+         "timedOut": "已超时"
+      },
+      "notNow": "以后再说"
+   },
+   "nav": {
+      "add": "添加 Beat Saber",
+      "home": "首页",
+      "shared": "共享内容",
+      "label": "主菜单",
+      "settings": "设置"
+   },
+   "targets": {
+      "status": {
+         "ready": "就绪",
+         "unpaired": "未配对",
+         "disconnected": "已断开",
+         "incompatible": "不兼容"
+      },
+      "empty": "没有设备",
+      "loadError": "无法获取版本",
+      "picker": "设备",
+      "via": "{name}（通过 {host}）",
+      "remote": {
+         "insecureStorage": "安全存储不可用，配对信息只会保留到 Encore 关闭",
+         "unpaired": "这个配对已不存在，请重新配对设备",
+         "rejected": "设备已不再接受这个配对，请重新配对",
+         "identityChanged": "设备身份与配对时不一致。请先忘记这台设备，再重新配对",
+         "silent": "设备已停止响应",
+         "refused": "设备拒绝了连接",
+         "tooLarge": "设备发来的更新数据过大",
+         "closed": "设备关闭了连接",
+         "lost": "与设备的连接已中断",
+         "noAnswer": "设备没有响应"
+      }
+   },
+   "home": {
+      "pageTitle": "首页",
+      "links": {
+         "title": "快速链接",
+         "sections": {
+            "encore": "Encore",
+            "support": "支持 / Discord",
+            "services": "服务",
+            "wikis": "Wiki"
+         },
+         "support-encore": "支持 Encore",
+         "give-feedback": "提供反馈",
+         "source-code": "源代码",
+         "report-issue": "报告问题",
+         "bsmg-discord": "BSMG Discord",
+         "scoresaber-discord": "ScoreSaber Discord",
+         "beatmods": "BeatMods",
+         "beatsaver": "BeatSaver",
+         "scoresaber": "ScoreSaber",
+         "encore-docs": "Encore 文档",
+         "bsmg-wiki": "BSMG Wiki",
+         "scoresaber-wiki": "ScoreSaber Wiki"
+      },
+      "logs": {
+         "title": "日志",
+         "supportInfo": "复制支持信息",
+         "copy": "复制日志",
+         "save": "保存日志",
+         "open": "打开日志",
+         "actionDescription": "查看、复制、保存或打开此日志",
+         "loadError": "暂时无法获取日志",
+         "source": {
+            "app": "Encore",
+            "install": "Beat Saber"
+         },
+         "groupStatus": {
+            "empty": "没有日志文件",
+            "missing": "尚无日志文件夹",
+            "ready": "就绪",
+            "unreadable": "无法读取日志文件夹",
+            "unsupported": "这台设备不提供日志"
+         },
+         "issues": {
+            "invalid-path": "这个日志已经不在日志文件夹里了",
+            "not-found": "日志文件已不存在",
+            "unreadable": "无法读取日志文件",
+            "unsupported-target": "这台设备不提供日志"
+         },
+         "fileFilter": "日志文件"
+      },
+      "diagnostics": {
+         "title": "Encore 支持信息",
+         "description": "包含 Encore 的详细信息和最近的三份 Beat Saber 日志",
+         "meta": "{name}，{size}",
+         "logExcluded": "已排除 {file}：{reason}",
+         "failed": "无法生成支持信息包",
+         "copy": "复制",
+         "save": "保存文件",
+         "copyOnly": "在这台设备上，请用“复制”来分享支持信息",
+         "fileFilter": "Markdown"
+      },
+      "notice": {
+         "blocked": "Encore 拒绝打开这个链接",
+         "cancelled": "未写入任何内容",
+         "failed": "操作失败",
+         "saved": "已保存到"
+      },
+      "frame": {
+         "pairTitle": "有游戏电脑吗？",
+         "pairDescription": "在电脑上的 Encore 里生成配对码，再到这里添加，就能从电脑串流 Beat Saber，还能把电脑上的配置复制到这台 Frame",
+         "pairAction": "配对电脑",
+         "reversedTitle": "改为从这台 Frame 发起配对",
+         "reversedDescription": "{device} 是反向配对到这台 Frame 的，所以这里看不到它的 Beat Saber。请在 {device} 上生成配对码，再到这里添加",
+         "mirrorTitle": "也在这台 Frame 上独立运行 {device} 的 Beat Saber",
+         "mirrorDescription": "把 {device} 上的某个版本连同 Mod、谱面和设置一起复制到这台 Frame，或者留在 {device} 上串流来玩",
+         "version": "版本",
+         "mirrorAction": "将 {version} 复制到这台 Frame",
+         "allVersions": "全部版本（{count}）",
+         "mirrorAllAction": "将全部 {count} 个版本复制到这台 Frame"
+      }
+   },
+   "installs": {
+      "import": {
+         "title": "添加现有实例",
+         "description": "直接在原位置管理这个文件夹，不会复制或移动任何文件",
+         "folder": "文件夹",
+         "version": "版本",
+         "confirm": "添加实例",
+         "chooseAnother": "选择其他文件夹",
+         "result": {
+            "completed": "这个实例现在由 Encore 管理",
+            "failed": "无法添加实例"
+         }
+      },
+      "status": {
+         "ready": "就绪",
+         "incomplete": "不完整",
+         "missing": "缺失"
+      },
+      "sidebar": {
+         "pin": "固定 {name}",
+         "unpin": "取消固定 {name}",
+         "reorderHint": "拖动或使用 Alt+↑ 和 Alt+↓ 调整顺序",
+         "alsoOn": "+ {names}"
+      },
+      "library": {
+         "label": "默认实例文件夹",
+         "description": "新下载的 Beat Saber 会存放在这里，已有的实例不会移动",
+         "change": "更改文件夹",
+         "rootIssue": {
+            "empty": "请选择用于存放已下载版本的文件夹",
+            "inspect-failed": "无法检查这个文件夹",
+            "not-a-directory": "这个路径不是文件夹",
+            "not-absolute": "请选择完整的文件夹路径",
+            "not-writable": "Encore 无法写入这个文件夹",
+            "parent-missing": "上级文件夹不存在",
+            "unchanged": "下载已经存放在这个文件夹了"
+         },
+         "rootChange": {
+            "description": "只有之后的新下载会存放到这个文件夹，不会复制或移动任何文件",
+            "currentRoot": "当前文件夹",
+            "newRoot": "新文件夹",
+            "staying": "{count, plural, =0 {没有实例会留在旧文件夹} other {# 个实例会留在旧文件夹}}",
+            "found": "{count, plural, =0 {未找到实例} other {找到 # 个实例}}",
+            "confirm": "使用新文件夹"
+         }
+      },
+      "manage": {
+         "size": "大小",
+         "sizeValue": "{size}，共 {count} 个文件",
+         "edit": {
+            "action": "编辑",
+            "title": "编辑实例",
+            "description": "更改 Encore 识别这个实例的方式。由 Encore 直接管理的实例还可以改为指向另一个已有的文件夹",
+            "name": "名称",
+            "namePlaceholder": "实例名称",
+            "folder": "实例文件夹",
+            "changeFolder": "更改文件夹",
+            "folderHint": "Encore 会指向所选文件夹，不会移动或修改任何文件",
+            "color": "颜色",
+            "changeColor": "更改颜色",
+            "customColor": "自定义颜色",
+            "colorInputLabel": "实例颜色的十六进制值",
+            "noColor": "无颜色",
+            "save": "保存",
+            "failed": "无法保存实例"
+         },
+         "delete": {
+            "action": "删除",
+            "title": "删除实例",
+            "description": "这个文件夹会从磁盘上删除，删除后无法在 Encore 中恢复",
+            "path": "文件夹",
+            "confirm": "删除实例",
+            "preparing": "正在准备删除",
+            "progress": "已删除 {copied} / {total}",
+            "result": {
+               "completed": "实例已删除，实例列表已更新",
+               "cancelled": "删除已取消，部分文件仍留在磁盘上",
+               "failed": "删除失败"
+            },
+            "operation": "删除 {name}"
+         },
+         "forget": {
+            "action": "移出列表",
+            "title": "将实例移出列表",
+            "description": "Encore 将不再跟踪这个实例，所有文件都会原样保留",
+            "path": "文件夹",
+            "confirm": "移出列表",
+            "result": {
+               "completed": "已将实例移出列表，文件夹保持不变",
+               "failed": "无法将实例移出列表"
+            }
+         }
+      },
+      "detail": {
+         "loadError": "暂时无法加载这个实例",
+         "missing": {
+            "title": "未找到实例",
+            "description": "实例列表中已经没有这个实例了，它已在 Encore 之外被删除或移动"
+         },
+         "tabs": {
+            "mods": "Mod",
+            "maps": "谱面",
+            "models": "模型",
+            "playlists": "歌单"
+         }
+      },
+      "mirror": {
+         "toFrame": "复制到这台 Frame",
+         "sync": "从 {device} 同步",
+         "checking": "正在检查实例",
+         "title": "从 {device} 复制 {version}",
+         "description": "让这台 Frame 与 {device} 上的 {name} 完全一致",
+         "copies": "复制 Beat Saber {version} 及其 Mod、设置和 UserData",
+         "shared": "谱面、光剑、方块等共享文件夹只会在这台 Frame 的共享资源库里存一份，并按原来的方式链接",
+         "appData": "Beat Saber 自身的设置和存档数据也会一并复制",
+         "removes": "将从这台 Frame 移除",
+         "storeRemoval": "Steam 卸载自己的副本前会先询问",
+         "understand": "我明白：这台 Frame 上有、但 {device} 上没有的内容（比如它自己的谱面和设置）都会被覆盖",
+         "understandRemovals": "我明白：这些实例会被移除，而且这台 Frame 上有、但 {device} 上没有的内容都会被覆盖",
+         "confirm": "复制",
+         "preparing": "正在获取文件列表",
+         "progress": "{done} / {total} · {speed}/s",
+         "phase": {
+            "scanning": "正在比较文件",
+            "linking": "正在链接共享文件夹",
+            "removing": "正在移除其他实例"
+         },
+         "done": "这台 Frame 已与 {device} 保持一致",
+         "cancelled": "复制已取消，未移除任何内容",
+         "syncTitle": "从 {device} 同步",
+         "syncDescription": "把这份副本同步为 {device} 上 {name} 的最新状态",
+         "syncDetail": "只传输有改动的文件。只在这台 Frame 上添加过的 Mod、谱面和设置会被移除",
+         "later": "之后，“从 {device} 同步”只会复制有变化的内容",
+         "syncConfirm": "同步",
+         "synced": "已与 {device} 同步",
+         "combine": "在侧边栏中与 {device} 的实例合并显示",
+         "open": "打开",
+         "steamAsks": "Steam 现在会询问是否卸载它自己的副本，选择“卸载”即可完成。Encore 复制的那份会保留",
+         "proton": "Steam 还在安装 Proton，这台 Frame 需要它才能启动 Beat Saber",
+         "titleMany": "从 {device} 复制 {count} 个版本",
+         "descriptionMany": "让这台 Frame 与 {device} 上的 {versions} 完全一致",
+         "syncDescriptionMany": "把 {versions} 同步为 {device} 上的最新状态",
+         "copiesMany": "复制 Beat Saber {versions}，各自包含其 Mod、设置和 UserData",
+         "hint": "{version} 也可以在这台 Frame 上独立运行。复制过来时，Mod、谱面和设置都会一起带上"
+      }
+   },
+   "maps": {
+      "title": "自定义谱面",
+      "empty": "这个实例还没有自定义谱面",
+      "missing": "这个实例还没有 CustomLevels 文件夹，首次添加谱面时会自动创建",
+      "loadError": "暂时无法加载谱面库",
+      "scanning": "正在读取谱面 {scanned} / {total}",
+      "selectAll": "选择全部谱面",
+      "selectCount": "{count, plural, other {选择 # 个谱面}}",
+      "noMatches": "没有符合搜索条件的谱面",
+      "deleteSelected": "{count, plural, =0 {删除} other {删除 # 个谱面}}",
+      "duplicate": "重复",
+      "unreadable": "无法读取",
+      "sort": {
+         "label": "谱面排序",
+         "title": "标题",
+         "mapper": "谱师",
+         "size": "大小",
+         "date": "修改时间",
+         "bpm": "BPM",
+         "duration": "时长",
+         "ascending": "升序",
+         "descending": "降序"
+      },
+      "detail": {
+         "empty": {
+            "title": "选择一个谱面",
+            "description": "谱面详情、封面和在线信息会显示在这里"
+         },
+         "unknownArtist": "未知艺术家",
+         "unknownMapper": "未知谱师",
+         "byArtist": "{artist}",
+         "mappedBy": "谱师：{mappers}",
+         "delete": "删除谱面",
+         "linkBlocked": "无法打开这个链接",
+         "beatSaver": {
+            "open": "BeatSaver"
+         },
+         "scoreSaber": {
+            "open": "ScoreSaber"
+         }
+      },
+      "findMore": "查找更多谱面",
+      "sync": {
+         "action": "同步谱面",
+         "title": "同步谱面",
+         "description": "互相补齐两边缺少的谱面，让两个实例的谱面保持一致。不会删除任何内容",
+         "noOther": "连接另一台设备或头显后，就可以和它同步谱面",
+         "checking": "正在比较谱面",
+         "inSync": "两边的谱面已经一致",
+         "counts": "{send, plural, =0 {无需发送} other {发送 # 个谱面}} · {receive, plural, =0 {无需接收} other {接收 # 个}}",
+         "preparing": "正在准备",
+         "done": "谱面已同步",
+         "failed": "谱面同步失败",
+         "cancelled": "谱面同步已取消，已复制的谱面会保留",
+         "over": "通过 {route}",
+         "on": "在 {host} 上",
+         "route": {
+            "wifi": "Wi-Fi",
+            "usb": "USB"
+         },
+         "slow": "每个谱面都要经这台电脑中转，在网络上传输两次，速度可能比较慢。",
+         "slowWifi": "用 USB 将 Quest 连接到这台电脑会更快。",
+         "slowSameHost": "从 {host} 上的 Encore 同步会更快。",
+         "progress": "{done} / {total}",
+         "speed": "{speed}/s",
+         "secondsLeft": "{count, plural, other {剩余 # 秒}}",
+         "minutesLeft": "{count, plural, other {剩余 # 分钟}}"
+      },
+      "export": "{count, plural, =0 {导出} other {导出 # 个谱面}}",
+      "actions": {
+         "delete": {
+            "action": "{count, plural, other {删除 # 个谱面}}",
+            "title": "删除谱面",
+            "description": "这些文件夹会从 CustomLevels 中删除，删除后无法在 Encore 中恢复",
+            "sizeValue": "{size}，共 {count, plural, other {# 个文件}}",
+            "confirm": "删除"
+         },
+         "download": {
+            "title": "下载谱面",
+            "description": "从 BeatSaver 下载谱面，放入 CustomLevels 前会先检查"
+         },
+         "export": {
+            "title": "导出谱面",
+            "description": "把选中的谱面打包成一个 zip 压缩包"
+         },
+         "import": {
+            "title": "导入谱面"
+         },
+         "result": {
+            "completed": "已完成，谱面库已更新",
+            "cancelled": "操作已取消，部分谱面可能已经改动",
+            "failed": "谱面操作失败"
+         }
+      },
+      "search": {
+         "title": "查找谱面",
+         "description": "在 BeatSaver 上搜索，直接下载到这个实例",
+         "browse": "在 BeatSaver 上搜索",
+         "placeholder": "按标题、艺术家或谱师搜索",
+         "submit": "搜索",
+         "empty": "没有符合搜索条件的谱面",
+         "installed": "已安装",
+         "ranked": "排位",
+         "curated": "精选",
+         "by": "{mapper} - {artist}",
+         "download": "下载",
+         "previous": "上一页",
+         "next": "下一页",
+         "issues": {
+            "fetch-failed": "暂时无法连接 BeatSaver",
+            "invalid-response": "BeatSaver 返回的内容无法识别",
+            "unsupported": "这台设备不支持搜索 BeatSaver"
+         }
+      },
+      "link": {
+         "title": "打开谱面链接",
+         "description": "收到一个从 BeatSaver 下载谱面的链接",
+         "map": "谱面",
+         "mapper": "谱师",
+         "unknownMap": "BeatSaver 代码 {key}",
+         "destination": "目标位置",
+         "noInstalls": "请先添加一个实例，再重新打开这个链接",
+         "confirm": "下载谱面",
+         "success": "谱面已下载",
+         "issues": {
+            "invalid-key": "这个链接没有指向 BeatSaver 谱面",
+            "unsupported-link": "不支持这类链接"
+         }
+      },
+      "operations": {
+         "import": "{count, plural, other {导入 # 个谱面}}",
+         "download": "下载 {title}",
+         "delete": "{count, plural, other {删除 # 个谱面}}"
+      },
+      "fileTypes": {
+         "archive": "谱面压缩包"
+      }
+   },
+   "models": {
+      "title": "模型",
+      "empty": "这个实例还没有{type, select, avatar {虚拟形象} bloq {方块} platform {场景} saber {光剑} other {墙壁}}",
+      "missing": "这个实例还没有模型文件夹，首次添加模型时会自动创建",
+      "loadError": "暂时无法加载模型列表",
+      "scanning": "正在读取模型 {scanned} / {total}",
+      "selectAll": "选择全部模型",
+      "noMatches": "没有符合搜索条件的模型",
+      "deleteSelected": "{count, plural, =0 {删除} other {删除 # 个模型}}",
+      "duplicate": "重复",
+      "unreadable": "无法读取",
+      "findMore": "查找更多模型",
+      "export": "{count, plural, =0 {导出} other {导出 # 个模型}}",
+      "tabs": {
+         "avatar": "虚拟形象",
+         "bloq": "方块",
+         "platform": "场景",
+         "saber": "光剑",
+         "wall": "墙壁"
+      },
+      "sources": {
+         "local": "本地",
+         "modelsaber": "BeatMods"
+      },
+      "columns": {
+         "name": "模型",
+         "author": "作者",
+         "size": "大小",
+         "date": "日期"
+      },
+      "actions": {
+         "delete": {
+            "action": "{count, plural, other {删除 # 个模型}}",
+            "title": "删除模型",
+            "description": "这些文件会从实例中删除，删除后无法在 Encore 中恢复",
+            "sizeValue": "{size}，共 {count, plural, other {# 个模型}}",
+            "confirm": "删除"
+         },
+         "download": {
+            "title": "下载模型",
+            "description": "从 BeatMods 下载模型，放入实例前会先检查"
+         },
+         "export": {
+            "title": "导出模型",
+            "description": "把选中的模型打包成一个 zip 压缩包，每种类型各放一个文件夹"
+         },
+         "import": {
+            "title": "导入模型",
+            "description": "每个文件都会先检查，再复制到实例中"
+         },
+         "result": {
+            "completed": "已完成，模型列表已更新",
+            "cancelled": "操作已取消，实例中的部分模型可能已经改动",
+            "failed": "模型操作失败"
+         }
+      },
+      "search": {
+         "title": "查找{type}",
+         "description": "在 BeatMods 上搜索，直接下载到这个实例",
+         "browse": "浏览 BeatMods",
+         "placeholder": "按名称搜索",
+         "submit": "搜索",
+         "empty": "没有符合搜索条件的模型",
+         "installed": "已安装",
+         "by": "作者：{author}",
+         "download": "下载",
+         "previous": "上一页",
+         "next": "下一页",
+         "issues": {
+            "fetch-failed": "暂时无法连接 BeatMods",
+            "invalid-response": "BeatMods 返回的内容无法识别",
+            "unsupported": "这台设备不支持搜索 BeatMods",
+            "unsupported-type": "这类模型由 Encore 在本地管理"
+         }
+      },
+      "link": {
+         "title": "打开模型链接",
+         "description": "收到一个从 BeatMods 下载模型的链接",
+         "model": "模型",
+         "author": "作者",
+         "type": "类型",
+         "unknownModel": "资源 ID {id}",
+         "destination": "目标位置",
+         "noInstalls": "请先添加一个实例，再重新打开这个链接",
+         "confirm": "下载模型",
+         "success": "模型已下载",
+         "issues": {
+            "invalid-id": "这个链接没有指向 BeatMods 模型",
+            "unsupported-link": "不支持这类链接"
+         }
+      },
+      "operations": {
+         "import": "{count, plural, other {导入 # 个模型}}",
+         "download": "下载 {name}"
+      },
+      "fileTypes": {
+         "archive": "模型压缩包"
+      }
+   },
+   "playlists": {
+      "title": "歌单",
+      "empty": "这个实例还没有歌单",
+      "missing": "这个实例还没有 Playlists 文件夹，首次添加歌单时会自动创建",
+      "loadError": "暂时无法加载歌单列表",
+      "scanning": "正在读取歌单 {scanned} / {total}",
+      "selectAll": "选择全部歌单",
+      "noMatches": "没有符合搜索条件的歌单",
+      "deleteSelected": "{count, plural, =0 {删除} other {删除 # 个歌单}}",
+      "export": "{count, plural, =0 {导出} other {导出 # 个歌单}}",
+      "unreadable": "无法读取",
+      "columns": {
+         "title": "歌单",
+         "folder": "文件夹",
+         "author": "作者",
+         "songs": "歌曲",
+         "missing": "缺失",
+         "size": "大小",
+         "date": "日期"
+      },
+      "actions": {
+         "delete": {
+            "action": "{count, plural, other {删除 # 个歌单}}",
+            "title": "删除歌单",
+            "description": "这些歌单文件会从 Playlists 文件夹中删除。除非另外勾选，歌单中的谱面会保留在实例中",
+            "sizeValue": "{size}",
+            "mapsValue": "{count, plural, =0 {没有谱面} other {# 个谱面}} - {size}",
+            "alsoMaps": "同时删除这些歌单中的谱面",
+            "alsoMapsHint": "只会删除实例中实际存在的谱面。就算其他歌单也用到了这些谱面，也会一并删除",
+            "confirm": "删除"
+         },
+         "download": {
+            "title": "添加歌单",
+            "description": "下载歌单文件，放入 Playlists 文件夹前会先检查"
+         },
+         "export": {
+            "title": "导出歌单",
+            "description": "单个歌单会导出为一个文件，多个歌单会打包为一个 zip 压缩包"
+         },
+         "import": {
+            "title": "导入歌单",
+            "description": "每个文件都会先检查，再复制到 Playlists 文件夹"
+         },
+         "installMissing": {
+            "title": "安装缺失的谱面",
+            "description": "下载歌单中有、但实例里还没有的谱面"
+         },
+         "result": {
+            "completed": "已完成，歌单列表已更新",
+            "cancelled": "操作已取消，部分歌单可能已经改动",
+            "failed": "歌单操作失败"
+         }
+      },
+      "detail": {
+         "title": "歌单",
+         "description": "歌单里的歌曲，以及实例中是否已经有它们",
+         "by": "作者：{author}",
+         "summary": "{count, plural, =0 {没有歌曲} other {# 首歌曲}}，{missing, plural, =0 {无缺失} other {缺失 # 首}}",
+         "loadError": "无法读取此歌单",
+         "missing": "缺失",
+         "noHash": "无哈希",
+         "difficulties": "{count, plural, other {# 个难度}}",
+         "unknownAuthor": "未知",
+         "unknownSong": "未命名歌曲",
+         "unknownMapper": "未知谱师",
+         "installMissing": "{count, plural, other {安装 # 个缺失的谱面}}"
+      },
+      "add": {
+         "action": "添加歌单",
+         "title": "添加歌单",
+         "description": "选择歌单文件，或粘贴歌单的 https 地址。写入前会先检查",
+         "urlDescription": "粘贴歌单文件的 https 地址，写入前会先检查",
+         "placeholder": "https://example.com/playlist.bplist",
+         "invalid": "只支持通过 https 下载歌单",
+         "browse": "浏览文件",
+         "confirm": "从链接添加"
+      },
+      "link": {
+         "title": "打开歌单",
+         "description": "收到一个要将歌单添加到实例的链接或歌单文件",
+         "address": "地址",
+         "file": "文件",
+         "destination": "目标位置",
+         "noInstalls": "请先添加一个实例，再重新打开这个歌单",
+         "confirm": "添加歌单",
+         "success": "歌单已添加",
+         "issues": {
+            "invalid-source": "这个链接里没有歌单地址",
+            "unsupported-link": "不支持这类链接"
+         }
+      },
+      "operations": {
+         "import": "{count, plural, other {导入 # 个歌单}}"
+      },
+      "fileTypes": {
+         "playlist": "歌单",
+         "archive": "歌单压缩包"
+      }
+   },
+   "bsmanager": {
+      "title": "你的 BSManager 版本",
+      "description": "直接在原位置管理，不会复制任何文件",
+      "source": "BSManager 版本",
+      "sharedContent": "BSManager 的共享文件夹",
+      "sharedRoot": "共享文件夹",
+      "add": "{count, plural, other {添加 # 个版本}}",
+      "adding": "正在添加版本",
+      "shareContent": "继续使用 BSManager 的共享文件夹",
+      "shareContentHint": "{path} 会添加为资源库，不会移动任何文件",
+      "table": {
+         "version": "版本",
+         "store": "商店",
+         "shared": "共享文件夹",
+         "status": "状态"
+      },
+      "store": {
+         "steam": "Steam",
+         "oculus": "Meta PC",
+         "unknown": "未知"
+      },
+      "status": {
+         "adopted": "已在 Encore 中",
+         "missing": "文件夹缺失",
+         "ready": "可添加"
+      },
+      "shared": {
+         "none": "独立文件夹",
+         "linked": "已链接 {count} / {total}",
+         "outside": "{count, plural, other {# 个链接位于资源库之外}}"
+      },
+      "settings": {
+         "title": "BSManager",
+         "source": "检测到的文件夹",
+         "review": "查看"
+      },
+      "result": {
+         "adopted": "{count, plural, =0 {没有添加任何版本} other {# 个版本已加入 Encore}}",
+         "failed": "无法添加 BSManager 版本"
+      },
+      "cleanup": {
+         "button": "清理",
+         "title": "清理 BSManager 链接",
+         "description": "把指向资源库之外的链接内容复制到 {path}，再重新建立链接",
+         "links": "{count, plural, other {# 个链接}}",
+         "confirm": "清理",
+         "progress": "已复制 {copied} / {total} {label}",
+         "completed": "BSManager 现已改用资源库",
+         "cancelled": "清理已取消",
+         "failed": "清理失败"
+      },
+      "convertOperation": "转换 BSManager 共享内容"
+   },
+   "sharedContent": {
+      "loadError": "暂时无法获取共享文件夹列表",
+      "risky": "包含设置",
+      "riskyHint": "包含设置。连接后，所有已连接的实例都会共用同一份设置",
+      "support": {
+         "unavailable": "这台电脑暂时无法创建文件夹链接：{detail}",
+         "unknownReason": "链接测试失败"
+      },
+      "customFolders": {
+         "add": "添加文件夹",
+         "custom": "自定义",
+         "forget": "从列表中移除",
+         "hint": "共享实例中的某个文件夹",
+         "issues": {
+            "already-added": "这个文件夹已经在列表里了",
+            "choose-failed": "无法打开文件夹选择器",
+            "destination-conflict": "资源库中的这个位置已被其他文件夹占用",
+            "folder-linked": "请先让所有实例断开这个文件夹，再移除",
+            "install-not-found": "实例已不可用",
+            "outside-install": "请选择实例内的文件夹",
+            "overlapping-folder": "所选文件夹不能位于其他自定义文件夹内",
+            "unknown-folder": "列表中已经没有这个自定义文件夹了",
+            "unsupported-target": "这台设备不支持管理自定义文件夹",
+            "unsafe-folder": "这是游戏自身的文件夹，不能替换",
+            "write-failed": "无法保存自定义文件夹"
+         }
+      },
+      "columns": {
+         "folder": "文件夹",
+         "state": "状态"
+      },
+      "folders": {
+         "avatars": "虚拟形象",
+         "maps": "谱面",
+         "notes": "方块",
+         "platforms": "场景",
+         "playlists": "歌单",
+         "sabers": "光剑",
+         "user-data": "用户数据",
+         "wip-maps": "制作中的谱面"
+      },
+      "states": {
+         "absent": "未创建",
+         "blocked": "不可用",
+         "broken": "需要修复",
+         "foreign": "已连接到其他位置",
+         "linked": "已连接",
+         "unlinked": "未连接"
+      },
+      "sharedFolder": {
+         "blocked": "无法共享：这个路径上已有非文件夹的内容",
+         "broken": "指向共享文件夹的链接已损坏，请先修复，再往这里添加内容",
+         "foreign": "这个文件夹链接到了不受 Encore 管理的位置"
+      },
+      "warnings": {
+         "creates-shared-folder": "首次使用时会在当前资源库中创建这个文件夹",
+         "discards-contents": "创建链接前，会先删除实例文件夹中的文件",
+         "merges-into-shared": "实例文件夹中的文件会移到共享文件夹，和原有内容合并",
+         "move-blocked": "还有其他实例在使用这个共享文件夹，所以会复制文件，而不是移动",
+         "name-conflicts": "两边重名的项目不会被覆盖，而是挪到实例文件夹旁边的一个单独文件夹里",
+         "risky-folder": "这个文件夹包含设置和分数，所以会在旁边额外保留一份备份",
+         "shared-kept": "共享文件夹里的内容全部保留，其他实例不受影响",
+         "still-linked": "其他实例正在使用这个共享文件夹"
+      },
+      "issues": {
+         "unsupported-target": "这台设备不支持共享文件夹"
+      },
+      "actions": {
+         "link": {
+            "action": "连接",
+            "title": "连接此文件夹",
+            "description": "把这个文件夹移入资源库，让所有已连接的实例共用同一份文件",
+            "confirm": "连接文件夹"
+         },
+         "unlink": {
+            "action": "断开",
+            "title": "断开此文件夹",
+            "description": "让这个实例重新使用独立的文件夹，资源库里的文件会保留",
+            "confirm": "断开文件夹"
+         },
+         "repair": {
+            "action": "修复",
+            "title": "修复此链接",
+            "description": "重新创建一个指向共享文件夹的链接，共享文件夹里的内容不会改动",
+            "confirm": "修复链接"
+         },
+         "installContents": "此实例",
+         "sharedContents": "资源库",
+         "contentsValue": "{size}，{files, plural, =0 {没有文件} other {共 # 个文件}}",
+         "conflictsValue": "{count, plural, other {# 个重名项目会被挪到一旁}}",
+         "linkedInstalls": "其他已连接的实例",
+         "review": "继续之前",
+         "contentsChoice": {
+            "link": "此实例中已有的文件",
+            "unlink": "来自资源库的文件"
+         },
+         "contents": {
+            "copy": "复制",
+            "discard": "删除",
+            "keep": "保留",
+            "move": "移动"
+         },
+         "contentsHint": {
+            "copy": "共享文件夹里的文件保留不变，这个实例另外得到一份副本",
+            "discard": "删除实例文件夹中的文件，之后改用共享文件夹",
+            "keep": "什么都不复制，实例将使用一个空文件夹",
+            "move": {
+               "link": "把文件从实例文件夹移到资源库，磁盘上只留一份",
+               "unlink": "把文件从资源库移回这个实例。如果还有其他实例连接着资源库，就不能选这一项"
+            }
+         },
+         "result": {
+            "completed": "已完成，文件夹列表已更新",
+            "cancelled": "操作已取消，部分文件可能已经移动",
+            "failed": "更改失败"
+         }
+      },
+      "page": {
+         "title": "共享内容",
+         "on": "{device} 上的资源库和链接",
+         "help": {
+            "label": "关于共享内容",
+            "title": "共享内容的工作方式",
+            "summary": "了解资源库如何在多个 Beat Saber 实例之间共享内容",
+            "library": "资源库把谱面、歌单和模型集中存放在一个文件夹里",
+            "connect": "连接到资源库的实例都会使用其中的文件。可以有多个资源库，并为每个实例分别选择使用哪一个",
+            "disconnect": "断开后，实例会重新使用独立的文件夹，资源库里的文件不受影响"
+         },
+         "installsTitle": "实例",
+         "noInstalls": "这里还没有实例，可以通过“添加 Beat Saber”添加",
+         "issues": "{count, plural, other {# 个问题}}",
+         "folderCounts": "{linked} / {total} 个文件夹使用此资源库{elsewhere, plural, =0 {} other {，# 个使用其他资源库}}",
+         "switch": "切换到这里",
+         "connect": "连接",
+         "disconnect": "断开",
+         "folderDetails": "文件夹详情",
+         "connection": {
+            "connected": "已连接",
+            "partial": "部分连接",
+            "elsewhere": "使用其他资源库",
+            "none": "未连接"
+         }
+      },
+      "roots": {
+         "title": "资源库",
+         "select": "选择资源库",
+         "add": "添加资源库",
+         "active": "当前",
+         "sharedContentName": "共享内容",
+         "bsmanager": "BSManager",
+         "missing": "缺失",
+         "setActive": "设为当前",
+         "forget": "移出列表",
+         "addTitle": "添加资源库",
+         "addDescription": "用这个文件夹在实例之间共享内容",
+         "alreadyKnown": "这个资源库已经添加过了",
+         "willCreate": "将会新建这个文件夹",
+         "foundFolders": "已包含：{folders}",
+         "addAction": "添加",
+         "addAndActivate": "添加并设为当前",
+         "issues": {
+            "create-failed": "无法创建文件夹",
+            "remote-failed": "远程设备未能完成这项更改",
+            "root-active": "这是当前使用的资源库，请先切换到其他资源库再移除",
+            "root-inside-install": "请选择位于 Beat Saber 实例之外的文件夹",
+            "root-unknown": "这个资源库已不可用",
+            "unsupported-target": "这台设备不支持管理资源库"
+         }
+      },
+      "connect": {
+         "connect": {
+            "title": "连接此实例",
+            "description": "这个实例会和其他已连接到该资源库的实例共用同一份文件",
+            "confirm": "连接实例"
+         },
+         "disconnect": {
+            "title": "断开此实例",
+            "description": "这个实例会重新使用独立的文件夹，资源库里的文件会保留",
+            "confirm": "断开实例"
+         },
+         "install": "实例",
+         "root": "资源库",
+         "columns": {
+            "plan": "计划",
+            "contents": "内容"
+         },
+         "steps": {
+            "link": "链接",
+            "repair": "重新指向",
+            "skip": "无需操作",
+            "unlink": "取消链接"
+         },
+         "conflicts": "{count, plural, other {# 个名称冲突}}",
+         "nothingPlanned": "所有文件夹都已就位，无需操作",
+         "includeRisky": "包含存档数据文件夹",
+         "includeRiskyHint": "UserData 等文件夹在不同游戏版本之间共享时可能会出问题",
+         "contentsHint": {
+            "move": "实例文件夹中已有的文件会移入资源库，磁盘上只保留一份",
+            "discard": "删除实例文件夹中已有的文件，并改用资源库",
+            "copy": "每个文件夹都各自复制一份共享文件",
+            "keep": "什么都不复制，文件夹将是空的"
+         }
+      },
+      "operations": {
+         "folder": "{action, select, link {共享} unlink {停止共享} other {修复}} {path}",
+         "install": "{action, select, connect {连接} other {断开}} {name}"
+      }
+   },
+   "downloads": {
+      "title": "添加 Beat Saber",
+      "description": "下载到 {name}",
+      "descriptionWithFolder": "下载到 {name}，或添加该设备上已有的游戏文件夹",
+      "folder": "从文件夹添加",
+      "where": {
+         "description": "选择设备",
+         "local": "这台电脑",
+         "localMac": "这台 Mac",
+         "localFrame": "这台 Steam Frame",
+         "remote": "Encore 远程设备",
+         "quest": "Quest 一体机",
+         "questDescription": "在头显上运行",
+         "connectRemote": "添加 Encore 远程设备"
+      },
+      "step": "第 {current} 步，共 {total} 步",
+      "recommended": "推荐",
+      "checking": "正在检查 {version}",
+      "preparing": "正在准备下载",
+      "authenticating": "正在等待 Meta 登录窗口",
+      "downloading": "已下载 {size}",
+      "copying": "已复制 {size}",
+      "verifying": "已校验 {size}",
+      "speed": "{speed}/s",
+      "chooseAnother": "选择其他版本",
+      "stores": {
+         "steam": {
+            "name": "Steam",
+            "requirements": "{name} 上需要安装 Steam",
+            "confirm": "通过 Steam 下载"
+         },
+         "oculus": {
+            "name": "Meta PC",
+            "confirm": "从 Meta 下载"
+         }
+      },
+      "catalog": {
+         "loading": "正在加载版本列表",
+         "unavailable": "无法获取 Beat Saber 版本列表",
+         "refresh": "刷新列表"
+      },
+      "preview": {
+         "version": "版本",
+         "store": "商店",
+         "destination": "文件夹",
+         "warnings": {
+            "depot-not-empty": "Steam depot 文件夹里有残留文件。这些文件不会放进实例，下载完成后会清理掉",
+            "meta-sign-in-opens": "开始下载前会弹出 Meta 登录窗口",
+            "name-conflict": "已有同名的版本文件夹，所以换了一个不重名的文件夹",
+            "steam-console-opens": "下载这个版本时，Steam 会打开并显示控制台"
+         }
+      },
+      "issues": {
+         "binary-unavailable": "Meta 没有提供这个 Beat Saber 版本的 Meta PC 版",
+         "catalog-unavailable": "无法获取 Beat Saber 版本列表，因此无法下载任何版本",
+         "depot-not-empty": "Steam depot 文件夹里还有不是 Encore 下载的内容，请先把它们移走",
+         "inspect-failed": "无法准备下载",
+         "steam-missing": "{name} 上未安装 Steam",
+         "steam-signed-out": "{name} 上的 Steam 未打开或未登录。请打开并登录后重试",
+         "unknown-version": "版本列表中没有这个 Beat Saber 版本",
+         "unsupported-platform": "Meta PC 下载需要 Windows",
+         "unsupported-target": "Meta PC 版下载只能在进行 Meta 登录的那台设备上发起"
+      },
+      "result": {
+         "completed": "版本已下载，实例列表已更新",
+         "cancelled": "下载已取消，默认实例文件夹中没有添加任何内容",
+         "failed": "下载失败",
+         "proton": "Steam 还在安装 Proton，Beat Saber 需要它才能在这里启动"
+      },
+      "operation": "下载 Beat Saber {version}",
+      "metaSignIn": "Meta 登录"
+   },
+   "launch": {
+      "start": "启动 Beat Saber",
+      "choice": {
+         "action": "启动 Beat Saber",
+         "standaloneAction": "独立运行",
+         "streamAction": "串流 Beat Saber",
+         "standalone": "在这台 Frame 上独立运行",
+         "here": "在此设备上启动",
+         "on": "在 {name} 上启动",
+         "stream": "从 {name} 串流",
+         "starting": "正在启动 Beat Saber",
+         "startingOn": "正在 {name} 上启动",
+         "started": "Beat Saber 正在 {name} 上启动",
+         "streamStarted": "Beat Saber 正在 {name} 上启动，请在 Frame 的 Steam 菜单中开始串流",
+         "menu": "选择在哪里玩",
+         "copyToFrame": "复制到这台 Frame，独立运行",
+         "optionsOn": "在 {name} 上"
+      },
+      "advanced": "高级",
+      "flags": {
+         "oculus-mode": {
+            "label": "Oculus 模式",
+            "description": "用 Meta 运行时启动游戏，而不是 SteamVR"
+         },
+         "fpfc": {
+            "label": "桌面模式",
+            "description": "不用头显，用键盘和鼠标操作"
+         },
+         "debug": {
+            "label": "详细日志",
+            "description": "启动游戏时开启详细日志"
+         },
+         "skip-steam": {
+            "label": "跳过 Steam",
+            "description": "不等 Steam 客户端，直接启动游戏"
+         },
+         "editor": {
+            "label": "谱面编辑器",
+            "description": "启动后直接打开内置的谱面编辑器"
+         },
+         "proton-logs": {
+            "label": "Proton 日志",
+            "description": "将 Proton 和 Wine 日志写入实例的 Logs 文件夹"
+         },
+         "foveated-rendering": {
+            "label": "注视点渲染",
+            "description": "降低视野边缘的渲染精度，仅对原生 ARM64 版本有效"
+         },
+         "emulate-x64": {
+            "label": "运行 x64 版本",
+            "description": "通过 FEX 模拟运行原始的 x64 PC 版程序，而不是原生 ARM64 版本"
+         },
+         "run-as-admin": {
+            "label": "以管理员身份运行",
+            "description": "启动前 Windows 会请求管理员权限"
+         },
+         "close-encore": {
+            "label": "资源节省模式",
+            "description": "游戏运行时关闭 Encore，节省系统资源"
+         }
+      },
+      "line": {
+         "label": "启动选项",
+         "placeholder": "SOME_ENV_VAR=1 %command% --example",
+         "placeholderLinux": "SOME_ENV_VAR=1 mangohud %command% --example"
+      },
+      "preview": {
+         "executable": "可执行文件",
+         "workingDirectory": "工作目录",
+         "environment": "环境变量",
+         "args": "参数",
+         "noArgs": "无参数",
+         "proton": "Proton",
+         "compatData": "兼容性数据",
+         "protonLogs": "Proton 日志文件夹",
+         "wrapper": "包装器",
+         "wrapperCommand": "包装命令",
+         "steamRun": "steam-run（因检测到 NixOS 而选用）",
+         "flatpakHost": "flatpak-spawn（在宿主机上运行 Proton）",
+         "flatpakSteamRun": "flatpak-spawn -> steam-run（在 NixOS 宿主机上运行 Proton）"
+      },
+      "warnings": {
+         "admin-prompt": "游戏启动前，Windows 会弹出管理员权限提示",
+         "steam-skipped": "Steam 保持关闭，本次游戏中无法使用 Steam 相关功能",
+         "admin-unsupported": "在 Linux 上提升权限会破坏 Proton 环境，所以会以普通用户身份启动游戏",
+         "proton-logs": "已开启 Proton 日志，游戏会变慢，并在实例中写入较大的日志文件"
+      },
+      "result": {
+         "starting": "正在启动 Beat Saber",
+         "completed": "Beat Saber 已启动，之后会独立运行",
+         "failed": "无法启动 Beat Saber"
+      },
+      "proton": {
+         "label": "Proton 版本",
+         "choose": "选择",
+         "change": "更改",
+         "clear": "清除",
+         "notSet": "在 Linux 上运行 Beat Saber 需要 Proton。可以通过 Steam 安装，也可以手动选择 Proton 文件夹",
+         "detected": "正在使用 {path}。如需换用其他 Proton 版本，请选择对应的文件夹",
+         "unavailable": "无法检查 Proton 文件夹",
+         "nixOs": "检测到 NixOS，将通过 steam-run 运行 Proton",
+         "flatpak": "检测到 Flatpak，将在沙盒外启动 Proton",
+         "issue": {
+            "empty": "请选择 Proton 版本所在的文件夹",
+            "inspect-failed": "无法检查这个文件夹",
+            "not-a-directory": "这个路径不是文件夹",
+            "not-absolute": "请选择完整的文件夹路径",
+            "not-found": "文件夹不存在",
+            "proton-arm64-required": "此设备需要 ARM64 版本的 Proton，例如 Proton 11.0 (ARM64)",
+            "proton-binary-not-executable": "文件夹里的 proton 启动脚本没有执行权限",
+            "proton-binary-missing": "文件夹里没有 proton 启动脚本，不是有效的 Proton"
+         },
+         "dialogTitle": "选择 Proton 版本",
+         "dialogButton": "选择 Proton",
+         "install": "通过 Steam 安装",
+         "installing": "正在安装",
+         "installingDetail": "Steam 正在安装 Proton，装好后这里会自动刷新"
+      },
+      "stop": "停止 Beat Saber",
+      "stopping": "正在停止 Beat Saber",
+      "optionsFailed": "无法保存启动设置",
+      "operation": "启动 {name}",
+      "progress": {
+         "startingSteam": "正在启动 Steam",
+         "startingOculus": "正在启动 Oculus 客户端",
+         "arm64-download": "正在下载 ARM64 版本 {percent}%",
+         "arm64-runtime": "正在配置 ARM64 版本"
+      }
+   },
+   "shortcuts": {
+      "action": "创建快捷方式",
+      "kinds": {
+         "desktop": {
+            "action": "桌面快捷方式",
+            "target": "快捷方式文件"
+         },
+         "steam": {
+            "action": "Steam 快捷方式",
+            "target": "Steam 快捷方式文件"
+         }
+      },
+      "dialog": {
+         "title": "创建快捷方式",
+         "description": "快捷方式会按“启动”页中的选项启动这个实例，游戏仍然通过 Encore 启动",
+         "name": "名称",
+         "starts": "启动目标",
+         "link": "链接",
+         "confirm": "创建快捷方式"
+      },
+      "warnings": {
+         "replaces-existing": "已有同名快捷方式，会被替换",
+         "steam-must-be-closed": "写入时必须先关闭 Steam，否则 Steam 会把它覆盖掉"
+      },
+      "result": {
+         "creating": "正在写入快捷方式",
+         "created": {
+            "desktop": "快捷方式已添加到桌面",
+            "steam": "快捷方式已添加到 Steam 库，重启 Steam 后就能看到"
+         },
+         "failed": "无法创建快捷方式"
+      },
+      "link": {
+         "title": "通过链接启动",
+         "description": "收到一个启动 Beat Saber 的链接",
+         "install": "实例",
+         "remember": "以后打开 Encore 链接时直接启动，不再询问",
+         "issues": {
+            "invalid-request": "这个链接不是有效的启动请求",
+            "unknown-action": "这个链接请求的操作不受支持",
+            "unknown-install": "这个链接指向的实例已不在实例列表中",
+            "unsupported-link": "这不是 Encore 链接"
+         }
+      },
+      "description": "通过 Encore 启动 {name}"
+   },
+   "mods": {
+      "title": "Mod",
+      "summary": "{count, plural, =0 {{platform} 上的 Beat Saber {version} 没有 Mod} other {{platform} 上的 Beat Saber {version} 有 # 个 Mod}}",
+      "size": "大小",
+      "moreActions": "更多 Mod 操作",
+      "selectFromInstall": {
+         "action": "从实例中选择",
+         "title": "从实例中选择 Mod",
+         "description": "选择另一个实例，会自动勾选它已安装、且这个实例也能用的 Mod",
+         "install": "实例",
+         "matchSummary": "{count, plural, =0 {它已安装的 Mod 都不适用于这个实例} other {有 # 个已安装的 Mod 可以选择}}",
+         "loadError": "无法读取那个实例已安装的 Mod",
+         "confirm": "选择 Mod"
+      },
+      "pending": {
+         "install": "待安装",
+         "remove": "待移除",
+         "reset": "重置"
+      },
+      "filterEmpty": "没有符合搜索条件的 Mod",
+      "loadError": "无法读取 Mod 列表",
+      "bsipaMissing": "还没有安装 BSIPA，安装其他 Mod 时会先自动装上",
+      "quest": {
+         "unpatched": "这个 Beat Saber 还没打补丁，暂时不能装 Mod",
+         "patchAction": "打补丁以支持 Mod",
+         "patchRetry": "重试",
+         "patching": "正在给 Beat Saber 打补丁... {label}",
+         "patchFailed": "无法给 Beat Saber 打补丁",
+         "patchWarning": "打补丁时会重装 Beat Saber，歌曲和玩家数据都会保留",
+         "uninstalled": "Beat Saber 已卸载，但 Encore 留了一份备份",
+         "reinstallWarning": "打补丁会重新装回支持 Mod 的 Beat Saber，歌曲和玩家数据都会保留",
+         "savedPlayerData": "装了 Mod 的游戏中的玩家数据会在你打开并关闭一次 Beat Saber 后（或打补丁时）合并回来"
+      },
+      "unknownAuthor": "未知作者",
+      "versionPair": "{installed} -> {latest}",
+      "groups": {
+         "collapse": "收起 {name}",
+         "expand": "展开 {name}",
+         "reorder": "调整 {name} 的顺序",
+         "reorderHint": "拖动或使用 Alt+↑ 和 Alt+↓ 调整顺序"
+      },
+      "sources": {
+         "manage": {
+            "action": "管理来源",
+            "title": "管理 Mod 来源",
+            "description": "添加、移除、启用或停用仓库"
+         }
+      },
+      "states": {
+         "updateAvailable": "有可用更新"
+      },
+      "detail": {
+         "empty": {
+            "title": "未选择 Mod",
+            "description": "从左侧选择一个 Mod，查看它的功能"
+         },
+         "external": {
+            "gameVersion": "为 Beat Saber {version} 制作",
+            "description": "{platform, select, quest {这个 Mod 不是通过 Encore 安装的，在 Quest Mod 列表中也找不到对应项} other {这个 Mod 不是通过 Encore 安装的，在 BeatMods 上也找不到对应的版本}}"
+         },
+         "error": "无法读取 Mod 详情",
+         "metadata": {
+            "author": "作者：{author}",
+            "source": "来源：{source}"
+         },
+         "version": "版本 {version}",
+         "versionPair": "已安装 {installed}，最新 {latest}",
+         "install": "安装",
+         "update": "更新",
+         "uninstall": "卸载",
+         "sponsor": "赞助",
+         "noDescription": "这个 Mod 没有介绍",
+         "linkBlocked": "无法打开链接",
+         "claimedIdentity": "{source} 称这个包就是 {identity}，但 Encore 无法核实",
+         "links": {
+            "listing": "Mod 页面",
+            "source": "源代码",
+            "issues": "问题反馈"
+         }
+      },
+      "category": {
+         "core": "核心",
+         "essential": "必备",
+         "leaderboards": "排行榜",
+         "library": "依赖库",
+         "cosmetic": "外观",
+         "practice": "练习",
+         "gameplay": "玩法",
+         "streamtools": "直播工具",
+         "ui": "界面",
+         "lighting": "灯光",
+         "tweaks": "调整",
+         "multiplayer": "多人游戏",
+         "text": "文本",
+         "editor": "编辑器",
+         "other": "其他"
+      },
+      "unavailable": {
+         "title": "没有 Mod 列表"
+      },
+      "empty": {
+         "title": "列表中没有 Mod",
+         "description": "{platform, select, quest {Quest Mod 列表中还没有适用于 Beat Saber {version} 的 Mod} other {你的 Mod 来源中还没有适用于 Beat Saber {version} 的 Mod}}"
+      },
+      "external": {
+         "category": "未管理"
+      },
+      "install": {
+         "action": "{count, plural, =0 {安装} other {安装 # 个 Mod}}",
+         "updateAction": "{count, plural, =0 {更新} other {更新 # 个 Mod}}",
+         "title": "安装 Mod",
+         "description": "{platform, select, quest {下载这些 Mod 及其依赖，并复制到 Quest} other {从 BeatMods 下载这些 Mod，校验哈希后暂存，供游戏加载}}",
+         "dependency": "（依赖）",
+         "downloadSize": "需下载 {size}",
+         "confirm": "安装",
+         "preparing": "正在准备下载",
+         "progress": "已安装 {copied} / {total} - {label}",
+         "result": {
+            "completed": "Mod 安装完成，列表已更新",
+            "cancelled": "安装已取消，有些 Mod 没有装上",
+            "failed": "安装失败"
+         }
+      },
+      "uninstall": {
+         "action": "{count, plural, =0 {卸载} other {卸载 # 个 Mod}}",
+         "allAction": "全部卸载",
+         "title": "卸载 Mod",
+         "description": "删除这些 Mod 放进实例的已知文件，删除后无法在 Encore 中恢复",
+         "fileCount": "{count, plural, other {将删除 # 个文件}}",
+         "externalCount": "{count, plural, other {包含 # 个未管理的文件}}",
+         "confirm": "卸载",
+         "preparing": "正在准备移除",
+         "progress": "已移除 {copied} / {total}",
+         "result": {
+            "completed": "Mod 已移除，列表已更新",
+            "cancelled": "移除已取消，部分文件仍留在磁盘上",
+            "failed": "移除失败"
+         }
+      },
+      "changes": {
+         "action": "应用更改",
+         "title": "应用更改",
+         "description": "查看将要安装和移除的 Mod",
+         "install": "安装",
+         "remove": "移除",
+         "confirm": "应用更改",
+         "preparing": "正在准备更改",
+         "progress": "已应用 {copied} / {total}",
+         "result": {
+            "completed": "更改已应用，列表已更新",
+            "cancelled": "更改已取消，部分更改可能已经生效",
+            "failed": "更改失败"
+         }
+      },
+      "import": {
+         "action": "导入 Mod",
+         "title": "导入 Mod",
+         "description": "{platform, select, quest {这个文件不在 Quest Mod 列表中，会原样复制，不会检查它会做什么} other {这个文件不是来自 BeatMods 的，会原样复制，不会检查它会做什么}}",
+         "source": "文件",
+         "destination": "复制到",
+         "confirm": "导入 Mod",
+         "preparing": "正在准备复制",
+         "progress": "已复制 {copied} / {total}",
+         "result": {
+            "completed": "Mod 已导入，列表已更新",
+            "cancelled": "导入已取消，Mod 没有添加",
+            "failed": "导入失败"
+         },
+         "fileFilter": "Beat Saber Mod"
+      },
+      "warnings": {
+         "bsipa-first": "会先安装 BSIPA，如果它安装失败，其他 Mod 都不会安装",
+         "claimed-identity": "某个自定义仓库称其中一个包就是 BeatMods 上的某个 Mod，但 Encore 无法核实",
+         "missing-dependency": "有个 Mod 的依赖在 BeatMods 上没有适用于这个版本的条目，可能无法加载",
+         "patcher-runs": "会对游戏运行 BSIPA 补丁程序，让 Mod 能够加载",
+         "patcher-unsupported": "BSIPA 补丁程序只能在 Windows 上运行，所以这些文件只会暂存，这里不打补丁",
+         "removes-dependants": "列表里还包括依赖所选 Mod 的其他已安装 Mod",
+         "removes-external": "不是通过 Encore 安装的文件也会一并删除",
+         "replaces-installed": "已安装的 Mod 文件会替换为新版本",
+         "unverified-source": "{platform, select, quest {这个文件不在 Quest Mod 列表中，Encore 无法检查} other {这个文件不是来自 BeatMods 的，Encore 无法检查}}",
+         "unofficial-source": "其中部分 Mod 来自你添加的仓库，Encore 不会检查仓库里的内容"
+      },
+      "issues": {
+         "catalog-unavailable": "{platform, select, quest {无法获取 Quest Mod 列表} other {无法连接 BeatMods，因此无法获取 Mod 列表}}",
+         "conflicting-changes": "这些更改会对同一个 Mod 既安装又移除，请调整选择后重试",
+         "inspect-failed": "无法读取实例文件夹",
+         "not-found": "实例列表中已没有这个实例",
+         "nothing-selected": "未选择任何 Mod",
+         "unknown-version": "无法识别这个实例的 Beat Saber 版本，无法为它挑选 Mod",
+         "unsupported-file": "{platform, select, quest {只能导入 .qmod 文件} other {只能导入 .dll 或 .zip 格式的 Mod 文件}}",
+         "unsupported-target": "这台设备不支持管理 Mod"
+      },
+      "repositories": {
+         "issues": {
+            "denylisted": "这个仓库已被 ScoreSaber 屏蔽，不会读取",
+            "duplicate": "这个仓库已经在列表里了",
+            "fetch-failed": "无法从这个地址读取清单",
+            "invalid-listing": "这个地址返回的内容无法作为清单读取",
+            "invalid-url": "清单地址必须是普通的 https 地址",
+            "not-acknowledged": "添加仓库前，请确认你已了解其中的风险",
+            "not-found": "列表中已经没有这个仓库了",
+            "policy-unavailable": "无法读取 ScoreSaber 的屏蔽列表，非官方仓库暂时保持停用",
+            "unsupported-schema": "当前版本的 Encore 无法读取这种清单格式",
+            "write-failed": "无法保存仓库列表"
+         }
+      },
+      "operations": {
+         "install": "安装 {count, plural, other {# 个 Mod}}",
+         "apply": "应用 Mod 更改",
+         "removeAll": "移除 {name} 中的所有 Mod",
+         "remove": "移除 {count, plural, other {# 个 Mod}}",
+         "import": "导入 {name}"
+      }
+   },
+   "updates": {
+      "check": "检查更新",
+      "checking": "正在检查更新",
+      "upToDate": "Encore 已是最新版本",
+      "available": "下载 Encore {version}",
+      "availableManual": "从发布页面获取 Encore {version}",
+      "downloading": "正在下载更新 {percent}%",
+      "downloaded": "重启以更新到 {version}",
+      "downloadFailed": "{version} 下载失败，点击重试",
+      "installFailed": "{version} 安装失败，点击重试",
+      "checkFailed": "无法检查更新，点击重试",
+      "disabled": {
+         "development": "开发版本中已停用更新",
+         "system-managed": "Encore 由系统软件包管理器负责更新"
+      },
+      "failed": {
+         "check": "无法检查更新",
+         "download": "无法下载更新",
+         "install": "无法安装更新"
+      },
+      "downloadedToast": {
+         "title": "更新已下载",
+         "description": "点击更新按钮重启即可安装"
+      },
+      "releaseNotes": "更新日志",
+      "install": {
+         "title": "重启以更新？",
+         "description": "Encore 会关闭，安装 {version} 后重新打开。正在进行的下载和安装会中断",
+         "confirm": "重启并更新"
+      },
+      "version": {
+         "title": "版本",
+         "check": "检查更新",
+         "checking": "正在检查",
+         "download": "下载",
+         "downloading": "正在下载 {percent}%",
+         "install": "重启以更新",
+         "openRelease": "获取更新",
+         "upToDate": "已是最新"
+      }
+   },
+   "settings": {
+      "pageTitle": "设置",
+      "installation": {
+         "title": "安装"
+      },
+      "advanced": {
+         "title": "高级",
+         "useSymlinks": {
+            "title": "使用符号链接",
+            "description": "连接共享内容时使用目录符号链接，而不是目录连接点"
+         }
+      },
+      "telemetry": {
+         "title": "隐私",
+         "description": "匿名使用数据能帮助我们统计 Beat Saber 社区的整体状况和健康程度。",
+         "disclosure": "点此查看收集了哪些数据",
+         "share": {
+            "title": "分享匿名使用数据"
+         }
+      },
+      "language": {
+         "title": "语言"
+      },
+      "theme": {
+         "title": "主题",
+         "light": "浅色",
+         "dark": "深色",
+         "system": "跟随系统"
+      },
+      "accentColor": {
+         "title": "主题色",
+         "pickerLabel": "选择主题色",
+         "inputLabel": "主题色的十六进制值"
+      },
+      "deepLinks": {
+         "linkLabel": "{name}（{schemes}）",
+         "scheme": "Encore 链接",
+         "mapScheme": "谱面链接",
+         "modelScheme": "模型链接",
+         "playlistScheme": "歌单链接",
+         "launchHandling": {
+            "title": "启动链接",
+            "description": "通过 Encore 快捷方式启动 Beat Saber 时不再确认。带自定义参数或需要管理员权限的链接仍会询问"
+         },
+         "downloadDestination": {
+            "title": "链接下载位置",
+            "description": "设置之后打开谱面、模型和歌单链接时下载到哪里。共享资源库只显示一次",
+            "askEveryTime": "每次询问",
+            "count": "{count} 个实例",
+            "unavailableDescription": "之前保存的实例不可用了，所以会询问下载到哪里"
+         },
+         "registeredPermanent": "Linux 会保留桌面入口，如需撤销，请在系统中删除它",
+         "unavailable": "无法读取链接设置",
+         "protocolsTitle": "在 Encore 中打开",
+         "handlingTitle": "链接处理"
+      },
+      "modRepositories": {
+         "link": {
+            "title": "添加 Mod 来源",
+            "description": "添加到 Encore 之前，请先查看这个来源",
+            "invalid": "来源链接无效"
+         },
+         "unavailable": "无法读取仓库列表",
+         "official": {
+            "label": "官方仓库"
+         },
+         "add": {
+            "label": "添加自定义仓库",
+            "placeholder": "https://example.github.io/mods",
+            "inspect": "读取清单",
+            "confirm": "添加仓库"
+         },
+         "preview": {
+            "summary": "作者：{owner}，{count, plural, =0 {没有 Mod} other {# 个 Mod}}",
+            "hosts": "下载自 {hosts}",
+            "noHosts": "未指明的来源",
+            "package": "{name} {version}",
+            "identityClaim": "— 自称是 {identity}",
+            "identityClaims": "这个仓库称其中 {count, plural, other {# 个包}}与 BeatMods 上的 Mod 相同，但 Encore 无法核实",
+            "unknownOwner": "未署名",
+            "unknownVersion": "无版本",
+            "acknowledge": "我明白 Encore 不会检查这些 Mod，安装风险自负"
+         },
+         "resolution": {
+            "combine": {
+               "title": "合并相同的 Mod",
+               "description": "自定义包如果自称是 BeatMods 上的某个 Mod，就把它们当作同一个 Mod"
+            },
+            "strategy": {
+               "title": "重复时的选择方式",
+               "description": "多个来源提供同一个 Mod 时，决定显示哪一个",
+               "options": {
+                  "highest-version": "最高版本",
+                  "prefer-unofficial": "优先使用自定义仓库"
+               }
+            },
+            "title": "偏好设置"
+         },
+         "list": {
+            "label": "自定义仓库",
+            "learnMore": "了解更多",
+            "meta": "作者：{owner}，{count, plural, =0 {没有 Mod} other {列出了 # 个 Mod}}",
+            "blocked": "已被 ScoreSaber 屏蔽：{reason}",
+            "toggle": "使用此仓库",
+            "open": "打开 {name}",
+            "remove": "移除",
+            "removeConfirm": {
+               "title": "移除此仓库？",
+               "description": "不再显示这个仓库里的 Mod，已经安装的 Mod 不受影响",
+               "name": "仓库",
+               "listing": "清单",
+               "confirm": "移除仓库"
+            }
+         }
+      },
+      "remote": {
+         "errorTitle": "连接失败",
+         "receiver": {
+            "title": "此设备",
+            "network": "网络",
+            "networkAutomatic": "自动",
+            "networkAll": "所有网络",
+            "networkAllWarning": "局域网以外的设备也可能访问到 Encore，请只与信任的设备配对",
+            "portDescription": "只有端口被其他应用占用时才需要修改",
+            "invalidPort": "请输入 1 到 65535 之间的端口",
+            "pairing": "配对码",
+            "showQr": "显示二维码",
+            "qr": {
+               "title": "扫码配对",
+               "description": "在 Steam Frame 或其他带摄像头的设备上，选择“添加设备”，再选“扫描二维码”，然后看向这里",
+               "pairedTitle": "已配对",
+               "pairedDescription": "{name} 已配对，可以回到那台设备上继续了",
+               "finishing": "正在完成配对"
+            },
+            "pairingExpires": "{time} 过期",
+            "deviceName": "设备名称",
+            "deviceSeenAt": "上次在线：{time}",
+            "deviceConnected": "已连接",
+            "rename": "重命名",
+            "revoke": "撤销授权",
+            "revokeConfirm": {
+               "title": "撤销这台设备的授权？",
+               "description": "这台设备将无法再访问，需要重新配对",
+               "name": "设备",
+               "seen": "上次在线",
+               "confirm": "撤销授权"
+            },
+            "secureStorage": "安全存储不可用，Encore 关闭后配对信息会丢失",
+            "port": "端口",
+            "starting": "正在启动",
+            "failed": "无法开启网络访问",
+            "createCode": "生成配对码",
+            "devices": "已配对的设备",
+            "networkAccess": "网络访问",
+            "networkOff": "仅限本机",
+            "reachableAt": "访问地址",
+            "hide": "隐藏",
+            "more": "此设备的更多操作",
+            "changePort": "更改端口（{port}）",
+            "savePort": "保存",
+            "deviceCount": "{count, plural, =0 {没有设备} other {# 台设备}}",
+            "codeActive": "配对码有效",
+            "pairingAttempts": "{count, plural, other {剩余 # 次尝试}}",
+            "revokeAll": "撤销全部授权",
+            "revokeAllConfirm": {
+               "title": "撤销所有设备的授权？",
+               "description": "这些设备将无法再访问，需要重新配对",
+               "confirm": "撤销全部授权"
+            },
+            "devicesEmpty": "没有已配对的设备或配对码",
+            "renameTitle": "重命名设备",
+            "renameAction": "重命名"
+         },
+         "remotes": {
+            "loadError": "无法读取已连接的设备列表",
+            "forgetConfirm": {
+               "title": "忘记此设备？",
+               "description": "只会删除本机保存的配对信息，不会影响另一台设备",
+               "name": "设备",
+               "address": "地址",
+               "confirm": "忘记设备"
+            },
+            "title": "其他设备",
+            "add": "添加设备",
+            "emptyTitle": "还没有设备",
+            "emptyDescription": "添加设备后，就能在这里管理它的 Beat Saber",
+            "version": "Encore {version}",
+            "update": {
+               "action": "更新到 {version}",
+               "checking": "正在检查更新",
+               "downloading": "正在下载更新 {percent}%",
+               "restarting": "正在重启",
+               "manual": "请把那台设备上的 Encore 更新到与本机相同的版本",
+               "confirmTitle": "更新 {name} 上的 Encore？",
+               "confirmDescription": "那台设备上的 Encore 会关闭，安装更新后重新打开",
+               "confirm": "更新"
+            },
+            "forgetAction": "忘记"
+         },
+         "setup": {
+            "title": "添加设备",
+            "description": "输入另一台设备上显示的地址和配对码",
+            "connect": {
+               "host": "Encore 地址",
+               "hostPlaceholder": "192.168.1.50",
+               "code": "配对码",
+               "deviceName": "本设备名称",
+               "defaultDeviceName": "Encore 桌面端",
+               "pair": "配对",
+               "pairing": "正在配对"
+            },
+            "done": {
+               "manageTitle": "已连接到 {name}",
+               "manageDescription": "它上面的 Beat Saber 实例和内容现在会显示在 Encore 里",
+               "finish": "完成",
+               "frameNote": "如果想把这台电脑上的 Beat Saber 复制到 {name}，还需要在 {name} 上的 Encore 中配对这台电脑"
+            },
+            "scan": {
+               "start": "扫描二维码",
+               "type": "改为手动输入",
+               "hint": "在另一台设备上选择“显示二维码”，然后正对着它看",
+               "failed": "无法打开摄像头",
+               "permission": "请允许访问头显摄像头，以便扫描配对码",
+               "wrongCode": "该二维码不是 Encore 配对码",
+               "frameHint": "按下 Steam 按钮隐藏 Encore，然后看向电脑上的二维码"
+            }
+         }
+      },
+      "recovery": {
+         "title": "设置已恢复",
+         "description": "{path} 中有无效的设置，已被忽略。保存时会在同一位置备份原文件",
+         "action": "保存恢复后的设置"
+      },
+      "loadError": {
+         "title": "设置不可用",
+         "description": "无法加载设置"
+      },
+      "writeError": {
+         "title": "设置未保存"
+      },
+      "background": {
+         "label": "让 Encore 在后台运行",
+         "description": "关闭窗口后，Encore 会继续在系统托盘中运行",
+         "noTray": "当前桌面环境没有系统托盘，关闭窗口时会改为最小化"
+      },
+      "combineInstalls": {
+         "label": "合并相同版本的实例",
+         "description": "同一 Beat Saber 版本在侧边栏中只显示一次，放在第一台有该版本的设备下"
+      },
+      "startAtLogin": {
+         "label": "登录时启动 Encore",
+         "description": "开启后台运行时，会直接启动到系统托盘",
+         "noTray": "开启后台运行时，会以最小化方式启动"
+      },
+      "guide": {
+         "label": "设置向导",
+         "action": "重新运行"
+      },
+      "back": "返回",
+      "pages": {
+         "general": "常规",
+         "appearance": "外观",
+         "library": "资源库",
+         "mods": "Mod 来源",
+         "links": "链接",
+         "quest": "Quest 一体机",
+         "remote": "Encore 远程"
+      },
+      "about": {
+         "title": "关于"
+      },
+      "general": {
+         "title": "偏好设置"
+      }
+   },
+   "error": {
+      "somethingWentWrong": "出错了",
+      "unexpectedError": "无法渲染当前视图",
+      "pageNotFound": "页面不存在",
+      "pageNotFoundDesc": "Encore 里没有这个页面"
+   },
+   "quest": {
+      "standalone": "Quest 一体机",
+      "standaloneSetupTitle": "让 Encore 管理此头显",
+      "standaloneHint": "连接一次 Encore，即可给此头显上的 Beat Saber 打补丁",
+      "address": "通过地址连接",
+      "connect": "连接",
+      "enableWireless": "切换到 Wi-Fi",
+      "wirelessReady": "无线连接已在 {endpoint} 就绪，可以拔掉数据线了",
+      "installApp": "在头显上安装 Encore",
+      "installingApp": "正在安装 Encore…",
+      "installed": "Encore 已安装。在头显中打开它并允许调试，之后不用电脑也能用",
+      "disconnect": "断开连接",
+      "invalidAddress": "请输入带端口的头显地址",
+      "forget": "忘记头显",
+      "headsetStatus": {
+         "connected": "{connection, select, wifi {{address, select, none {已通过 Wi-Fi 连接} other {已通过 Wi-Fi 连接（{address}）}}} remote {已通过 {via} 连接} other {已通过 USB 连接}}",
+         "unpaired": "正在等待你在头显中允许调试",
+         "offline": "{connection, select, wifi {离线。戴上头显即可通过 Wi-Fi 重新连接} remote {离线。通常通过 {via} 连接} usb {离线。插上 USB 即可重新连接} other {未连接}}"
+      },
+      "offline": {
+         "title": "{name} 已离线",
+         "unpairedTitle": "在 {name} 上允许调试",
+         "unpaired": "戴上头显，在提示时选择“允许”",
+         "description": "{connection, select, wifi {它通过 Wi-Fi 连接。戴上头显唤醒它，或者用 USB 连到这台电脑} remote {它通过 {via} 连接。请确认那边的 Encore 已打开，或者用 USB 把头显连到这台电脑} usb {它是用 USB 数据线设置的，连到这台电脑即可管理} other {用 USB 连到这台电脑，或者重新设置}}",
+         "setup": "重新设置",
+         "refresh": "再次检查",
+         "forget": "忘记头显"
+      },
+      "gameMissing": {
+         "title": "未安装 Beat Saber",
+         "description": "请在头显上从 Meta 商店安装，装好后会自动识别",
+         "savedPlayerData": "装了 Mod 的游戏中的玩家数据已保存。重新安装 Beat Saber 并打开、关闭一次后，数据会自动合并回来"
+      },
+      "unmod": {
+         "action": "还原原版 Beat Saber",
+         "title": "还原原版 Beat Saber",
+         "description": "先保存玩家数据，再卸载已打补丁的游戏",
+         "songs": "歌曲和 Mod 会留在头显上，下次还能用",
+         "reinstall": "从 Meta 商店重新安装 Beat Saber，然后打开并关闭一次",
+         "merge": "之后玩家数据会自动合并回来，两边的最佳分数都会保留",
+         "confirm": "还原原版",
+         "preparing": "正在保存玩家数据",
+         "result": {
+            "completed": "Beat Saber 已卸载，玩家数据已保存在头显上",
+            "failed": "无法还原原版 Beat Saber",
+            "cancelled": "还原原版已取消"
+         }
+      },
+      "setup": {
+         "title": "设置 Quest 一体机",
+         "description": "为头显上的 Beat Saber 安装 Mod 做准备",
+         "open": "设置头显",
+         "developer": {
+            "title": "开启开发者模式",
+            "body": "在 Meta Horizon 手机应用中打开“设备”，选择你的头显，然后在“头显设置”中开启“开发者模式”",
+            "bluetooth": "使用蓝牙时无需手动操作，会自动开启",
+            "done": "开发者模式已开启",
+            "pluggedIn": "Quest 已连接。请在 Meta Horizon 手机应用中开启开发者模式：打开“设备”，选择你的头显，在“头显设置”中找到该选项"
+         },
+         "connect": {
+            "title": "连接头显",
+            "done": "{name} 已通过 {wifi, select, yes {Wi-Fi} other {USB}} 连接",
+            "cable": "USB 数据线",
+            "bluetooth": "蓝牙",
+            "wireless": "Wi-Fi 地址",
+            "cableBody": "用 USB-C 数据线把头显连到这台电脑（需支持数据传输，不能是仅充电线）",
+            "preparing": "Encore 正在下载 Android 平台工具",
+            "wirelessHint": "已在使用无线调试？请输入头显的 IP 地址和调试端口"
+         },
+         "optional": "可选",
+         "companion": {
+            "title": "在头显上安装 Encore",
+            "body": "直接在头显上管理 Mod，或把它当作 Encore 远程设备使用"
+         },
+         "bluetooth": {
+            "hint": "不需要数据线。用这台 Quest 所属的 Meta 账号登录一次，就能通过蓝牙开启开发者模式和无线调试，之后这台电脑会一直保持授权",
+            "start": "使用 Meta 登录",
+            "code": "在 meta.com 登录并输入此代码",
+            "waiting": "登录完成后 Encore 会继续",
+            "openMeta": "打开 meta.com",
+            "signedIn": "已使用 Meta 登录",
+            "find": "戴上 Quest，保持唤醒并连上 Wi-Fi，然后开始查找。头显重启后需要重新查找",
+            "findAction": "查找头显",
+            "signOut": "清除 Meta 登录信息",
+            "failed": "蓝牙设置已中止",
+            "scanning": "正在查找附近的头显",
+            "connected": "{name} 已通过 Wi-Fi 连接",
+            "allowNext": "戴上头显，如果提示是否允许调试，请选择“允许”",
+            "again": "设置另一台头显",
+            "off": "这台电脑的蓝牙已关闭",
+            "turnOn": "开启蓝牙",
+            "openSettings": "打开蓝牙设置",
+            "turnOnManually": "无法自动开启蓝牙，请在系统设置中手动开启",
+            "nothingYet": "还没找到头显。请让 Quest 保持唤醒，并靠近这台电脑",
+            "connect": "连接",
+            "pairingHint": "如果 Quest 上出现提示，请选择“允许”",
+            "phase": {
+               "connecting": "选择你的 Quest",
+               "handshake": "通过蓝牙连接",
+               "authenticate": "验证 Quest 所有权",
+               "developer-mode": "开启开发者模式",
+               "pairing": "开启无线调试",
+               "adb": "通过 Wi-Fi 连接"
+            }
+         },
+         "local": {
+            "open": "设置此头显",
+            "title": "将 Encore 与此头显配对",
+            "instructions": "在“开发者选项”中进入“无线调试”并开启。点“使用配对码配对设备”，然后在这里输入六位配对码，输入期间不要关闭那个窗口",
+            "settings": "打开 Android 设置",
+            "developerOptions": "在“应用信息”页面点“打开”，进入“关于头显”，连续点“版本号”七次，然后回到这里，再次打开 Android 设置",
+            "code": "六位配对码",
+            "pair": "配对",
+            "pairing": "正在配对…",
+            "paired": "已配对，正在连接此头显…",
+            "connected": "现在可以管理这台头显上的 Beat Saber 了"
+         },
+         "allow": {
+            "title": "允许调试",
+            "done": "已允许调试",
+            "body": "戴上头显，如果出现提示请选择“允许”。勾选“始终允许”，以后就不会再询问了"
+         },
+         "game": {
+            "title": "给 Beat Saber 打补丁",
+            "checking": "正在检查 Beat Saber",
+            "modded": "Beat Saber {version} 已打补丁",
+            "tipRestore": "如果头显提示要恢复 Beat Saber，请跳过，否则 Mod 会被移除"
+         }
+      },
+      "headsets": "头显",
+      "empty": {
+         "title": "未连接头显",
+         "description": "在这台电脑上给 Quest 版 Beat Saber 装 Mod"
+      },
+      "companion": {
+         "title": "头显上的 Encore",
+         "row": "不用电脑也能装 Mod",
+         "description": "在头显上安装 Encore，就能直接在头显上管理 Mod。头显重启后会自动通过 Wi-Fi 重新连到这台电脑，届时选择“切换到 Wi-Fi”，即可把控制权交还给头显上的 Encore"
+      },
+      "operations": {
+         "launch": "启动 Beat Saber",
+         "stop": "停止 Beat Saber",
+         "patch": "给 Beat Saber 打补丁以支持 Mod",
+         "game": "Beat Saber（Quest）",
+         "gameVersion": "Beat Saber {version}（Quest）",
+         "reinstalling": "正在重新安装 Beat Saber（Quest）",
+         "applyChanges": "应用 Mod 更改",
+         "install": "安装 {count, plural, other {# 个 Mod}}",
+         "removeAll": "移除头显上的所有 Mod",
+         "remove": "移除 {count, plural, other {# 个 Mod}}",
+         "import": "导入 {name}",
+         "importTooLarge": "文件太大，无法导入",
+         "restorePlayerData": "恢复玩家数据",
+         "named": "{name}：{message}",
+         "patchSteps": {
+            "preparing": "正在准备",
+            "finding": "正在查找已安装的应用",
+            "pulling": "正在从头显导出应用",
+            "downloading": "正在下载 Mod 加载器",
+            "backingUp": "正在备份歌曲和玩家数据",
+            "downgrading": "正在准备可安装 Mod 的 Beat Saber {version}",
+            "patching": "正在修改应用",
+            "signing": "正在为应用签名",
+            "installing": "正在重新安装 Beat Saber",
+            "restoring": "正在恢复歌曲和玩家数据",
+            "modloader": "正在安装 Mod 加载器",
+            "coreMods": "正在安装核心 Mod",
+            "recovering": "正在还原原始应用"
+         },
+         "unmodSteps": {
+            "uninstalling": "正在卸载 Beat Saber",
+            "clearing": "正在清除补丁备份"
+         },
+         "restoreSteps": {
+            "reading": "正在读取玩家数据",
+            "merging": "正在合并玩家数据",
+            "cleaning": "正在清理"
+         }
+      },
+      "bluetoothPrompt": {
+         "message": "允许与头显建立蓝牙连接？",
+         "pin": "请确认头显上显示的代码是 {pin}",
+         "allow": "允许"
+      },
+      "standaloneDisconnected": "请在头显上打开 Encore，然后在“无线调试”中配对",
+      "receiverName": "Quest 上的 Encore",
+      "catalog": {
+         "coreMod": "Quest Mod 必需的核心 Mod"
+      }
+   },
+   "onboarding": {
+      "step": "第 {current} 步，共 {total} 步",
+      "skip": "跳过设置",
+      "continue": "继续",
+      "finish": "完成",
+      "choose": {
+         "title": "欢迎使用 Encore",
+         "description": "你想给哪个平台装 Mod？",
+         "pc": "电脑",
+         "pcDescription": "Steam 或 Meta PC 应用上的 Beat Saber",
+         "pcMacDescription": "通过 Windows 或 Linux 电脑上的 Encore",
+         "quest": "Quest 一体机",
+         "questDescription": "直接在头显上运行的 Beat Saber",
+         "both": "两个都要",
+         "bothDescription": "你的电脑和 Quest"
+      },
+      "frame": {
+         "title": "欢迎使用 Encore",
+         "description": "直接在 Steam Frame 上给 Beat Saber 装 Mod"
+      },
+      "pc": {
+         "title": "你的 Beat Saber 版本",
+         "description": "每个版本都会在原位置直接管理",
+         "mac": "PC 版的 Mod 需要在 Windows 或 Linux 上的 Encore 中管理。在那边设置好后，再到“设置”里连接这台 Mac",
+         "bsmanager": {
+            "title": "发现 BSManager",
+            "description": "可以直接在原位置管理 BSManager 中的版本",
+            "action": "查看"
+         },
+         "scanning": "正在查找 Beat Saber",
+         "found": "{count, plural, =0 {未找到版本} other {找到 # 个版本}}",
+         "empty": "添加一个版本，就可以开始装 Mod 了",
+         "download": "下载版本",
+         "import": "添加文件夹",
+         "pairPc": {
+            "title": "有游戏电脑吗？",
+            "description": "与 Encore 配对后，就能串流 Beat Saber，还能复制它的 Mod 和谱面",
+            "action": "配对电脑"
+         }
+      },
+      "quest": {
+         "title": "Quest 一体机",
+         "description": "为头显上的 Beat Saber 安装 Mod 做准备",
+         "later": "之后可以随时在“设置”中完成"
+      },
+      "done": {
+         "title": "一切就绪",
+         "pc": "{count, plural, =0 {可以随时从侧边栏添加版本} other {# 个版本已在侧边栏中就绪}}",
+         "pcMac": "可以随时在“设置”中连接你的电脑",
+         "questReady": "头显会显示在侧边栏中",
+         "questLater": "请在“设置”中完成头显设置",
+         "next": "打开一个版本，就可以添加 Mod、谱面、模型和歌单了",
+         "pairPc": "可以随时在“设置”中配对你的电脑"
+      }
+   },
+   "problems": {
+      "android": {
+         "adb": {
+            "disconnected": "ADB 连接已断开",
+            "connection-cancelled": "ADB 连接已关闭",
+            "shell-failed": "设备命令执行失败",
+            "unsupported-command": "设备不支持这个 ADB 命令",
+            "connection-failed": "请在设备上开启无线 ADB，并在提示时允许调试",
+            "endpoint-changed": "设备地址变了，请刷新设备后重试",
+            "failed": "ADB 命令执行失败",
+            "timed-out": "ADB 命令未能完成",
+            "invalid-apk": "无法安全读取已安装的 APK",
+            "invalid-endpoint": "请输入设备地址和端口",
+            "connect-failed": "ADB 无法连接到设备",
+            "disconnect-failed": "ADB 无法断开设备",
+            "invalid-pairing": "配对地址或配对码无效",
+            "pair-failed": "头显未接受配对",
+            "invalid-port": "请输入 1 到 65535 之间的端口",
+            "tcpip-failed": "无线调试未能启动",
+            "wifi-unavailable": "请先将设备连接到 Wi-Fi",
+            "stat-failed": "无法读取文件时间",
+            "hash-empty": "未选择要计算哈希的文件",
+            "hash-failed": "设备无法计算这些文件的哈希",
+            "launch-unavailable": "这个应用没有可启动的 Activity",
+            "launch-failed": "应用未能启动",
+            "uninstall-failed": "无法卸载应用",
+            "install-failed": "无法安装应用",
+            "companion-install-failed": "无法在设备上安装 Encore",
+            "storage-unavailable": "无法创建平台工具文件夹",
+            "install-system": "要在这台设备上使用 Quest，请先通过系统软件包管理器安装 adb（android-tools）",
+            "download-failed": "无法下载 Android 平台工具",
+            "unusable": "下载的 ADB 工具无法启动",
+            "extract-failed": "无法解压 Android 平台工具"
+         },
+         "apk": {
+            "signing-key-failed": "无法加载 APK 签名密钥"
+         },
+         "axml": {
+            "unreadable": "无法读取 Android 清单"
+         }
+      },
+      "url": {
+         "invalid-url": "无法识别这个地址",
+         "unsupported-scheme": "只允许使用 https 地址",
+         "embedded-credentials": "地址中不能包含登录信息",
+         "unsupported-host": "不允许访问这个主机"
+      },
+      "json": {
+         "unreachable": "无法访问这个地址",
+         "not-found": "这个地址上没有内容",
+         "fetch-failed": "服务器返回了错误",
+         "too-many-redirects": "服务器重定向次数过多",
+         "redirect-invalid": "服务器重定向到了一个无法识别的地址",
+         "unexpected-shape": "返回内容的格式不对",
+         "too-large": "返回内容过大",
+         "unreadable": "无法读取返回内容",
+         "invalid": "返回内容不是有效的 JSON"
+      },
+      "filesystem": {
+         "path": {
+            "empty": "路径为空",
+            "outside-root": "不允许写入管理范围之外的位置",
+            "root-target": "不允许覆盖受管理的文件夹",
+            "not-found": "路径不存在",
+            "copy-into-self": "不能把文件夹复制到它自己里面",
+            "exists-check-failed": "无法确认路径是否存在",
+            "inspect-failed": "无法读取路径"
+         },
+         "size": {
+            "failed": "无法计算文件夹大小"
+         },
+         "json": {
+            "read-failed": "无法读取文件",
+            "write-failed": "无法保存文件",
+            "invalid": "文件格式不对"
+         },
+         "operation": {
+            "cancelled": "文件操作已取消",
+            "destination-exists": "目标位置已经有内容了",
+            "create-failed": "无法创建文件夹",
+            "copy-failed": "无法复制文件",
+            "move-failed": "无法移动文件",
+            "delete-failed": "无法删除文件",
+            "write-failed": "无法写入文件"
+         }
+      },
+      "installs": {
+         "import": {
+            "already-registered": "这个文件夹已经由 Encore 管理",
+            "inspect-failed": "无法读取文件夹",
+            "missing-executable": "文件夹中没有 Beat Saber 程序",
+            "missing-game-data": "文件夹中没有 Beat Saber 游戏数据",
+            "not-a-directory": "这个路径不是文件夹",
+            "not-absolute": "请提供完整的文件夹路径",
+            "not-found": "文件夹已不存在",
+            "unknown-version": "无法识别文件夹中的 Beat Saber 版本",
+            "choose-failed": "无法打开文件夹选择器",
+            "register-failed": "无法添加实例"
+         },
+         "manage": {
+            "inspect-failed": "无法读取实例文件夹",
+            "holds-shared-library": "这个文件夹里有其他实例正在使用的共享资源库，请先把资源库移走",
+            "invalid-color": "这个颜色值无效",
+            "invalid-name": "名称长度必须在 1 到 60 个字符之间",
+            "not-found": "实例列表中已没有这个实例",
+            "store-detected": "只要商店里还装着，Steam 和 Oculus 的实例就会一直留在列表中",
+            "store-owned": "这些文件由 Steam 或 Oculus 管理，请到商店中卸载",
+            "unsupported-target": "这台设备不支持管理实例",
+            "already-registered": "这个文件夹已经由 Encore 管理",
+            "save-failed": "无法保存实例",
+            "preview-failed": "无法读取实例",
+            "start-failed": "无法开始操作"
+         },
+         "path": {
+            "unreadable": "无法读取实例文件夹：{path}"
+         },
+         "registry": {
+            "read-failed": "无法读取实例列表（{path}），文件未做任何改动",
+            "write-failed": "无法将实例列表保存到 {path}"
+         },
+         "version": {
+            "unknown": "无法识别 Beat Saber 版本"
+         }
+      },
+      "content": {
+         "source": {
+            "not-a-file": "无法读取所选文件",
+            "too-large": "所选文件超出了允许的大小",
+            "copy-failed": "无法将所选文件复制到暂存区"
+         },
+         "download": {
+            "request-failed": "无法开始下载",
+            "interrupted": "下载提前结束",
+            "empty": "下载服务器没有返回任何内容",
+            "http-error": "下载服务器拒绝了请求",
+            "redirect-missing": "下载服务器重定向时未提供地址",
+            "redirect-invalid": "下载服务器重定向到了一个无法识别的地址",
+            "too-many-redirects": "下载服务器重定向次数过多",
+            "timed-out": "下载服务器已停止响应",
+            "too-large": "下载内容超出了允许的大小",
+            "write-failed": "无法将下载内容写入暂存区",
+            "cancelled": "下载已取消"
+         },
+         "hash": {
+            "read-failed": "无法计算暂存文件的哈希",
+            "mismatch": "下载的文件校验失败"
+         },
+         "staging": {
+            "failed": "无法创建暂存文件夹"
+         },
+         "archive": {
+            "read-failed": "无法读取压缩包",
+            "not-zip": "该文件不是 zip 压缩包",
+            "corrupt": "压缩包已损坏",
+            "changed": "解压过程中压缩包被修改了",
+            "empty": "压缩包中没有文件",
+            "entry-corrupt": "无法解压压缩包中的某个条目",
+            "encrypted": "压缩包受密码保护",
+            "unsupported-compression": "压缩包使用了 Encore 无法读取的压缩方式",
+            "path-too-long": "压缩包中某个条目的路径超出了允许的长度",
+            "duplicate-entry": "压缩包中有两个条目会写入同一路径",
+            "path-clash": "压缩包中有一个文件夹和一个文件使用了相同路径",
+            "too-many-entries": "压缩包中的文件数量超出了允许的范围",
+            "too-large": "压缩包超出了允许的大小",
+            "unpacked-too-large": "压缩包解压后超出了允许的大小",
+            "entry-too-large": "压缩包中某个条目超出了允许的大小",
+            "ratio-exceeded": "压缩包解压后的体积大得异常",
+            "entry-ratio-exceeded": "压缩包中某个条目解压后的体积大得异常",
+            "unsupported-entry": "{kind, select, windowsLink {压缩包中包含 Windows 链接} symbolicLink {压缩包中包含符号链接} other {压缩包中包含设备文件或特殊文件}}",
+            "path-rejected": "{reason, select, empty {压缩包中某个条目没有可用的名称} absolute {压缩包中某个条目使用了绝对路径} drive {压缩包中某个条目使用了带盘符的路径} traversal {压缩包中某个条目指向压缩包之外} reservedName {压缩包中某个条目使用了 Windows 保留的名称} invalidCharacter {压缩包中某个条目的名称包含路径中不允许的字符} other {压缩包中某个条目使用了 Encore 拒绝写入的路径}}"
+         },
+         "extract": {
+            "destination-not-empty": "压缩包只能解压到空的暂存文件夹中",
+            "escaped-root": "压缩包中某个条目试图写入暂存文件夹之外",
+            "size-mismatch": "压缩包中某个条目解压后的大小与声明的不符",
+            "checksum-mismatch": "压缩包中某个条目与其校验和不符",
+            "write-failed": "无法解压该压缩包",
+            "entry-write-failed": "无法写入压缩包中的某个条目",
+            "staging-failed": "无法为该压缩包创建暂存文件夹",
+            "folder-failed": "无法创建压缩包中的某个文件夹",
+            "cancelled": "解压已取消"
+         },
+         "commit": {
+            "failed": "无法将解压后的内容复制到目标位置"
+         },
+         "ingest": {
+            "map-layout": "压缩包中没有谱面。Info.dat 必须位于压缩包根目录",
+            "model-type": "这个文件不是{type, select, avatar {虚拟形象} bloq {方块} platform {场景} saber {光剑} other {墙壁}}",
+            "mod-file-name": "这个文件名不能用在 plugins 文件夹中",
+            "mod-path-rejected": "这个 Mod 包含不允许写入的文件路径",
+            "mod-file-missing": "这个 Mod 列出的文件在压缩包里缺失",
+            "mod-empty": "压缩包中没有 Mod 文件",
+            "mod-outside-folders": "压缩包中包含 Plugins 和 Libs 文件夹之外的文件",
+            "mod-no-plugin": "压缩包中没有插件"
+         },
+         "export": {
+            "cancelled": "导出已取消",
+            "unreadable": "无法读取 {item}",
+            "too-large": "所选内容过大，无法导出为一个压缩包",
+            "empty": "所选内容中没有可读取的文件",
+            "write-failed": "无法写入压缩包"
+         }
+      },
+      "maps": {
+         "already-installed": "这个实例里已经有这个谱面了",
+         "install-not-found": "实例列表中已没有这个实例",
+         "inspect-failed": "无法读取所选的谱面文件夹",
+         "maps-missing": "实例中还没有 CustomLevels 文件夹",
+         "no-selection": "请至少选择一个谱面",
+         "no-source": "未选择压缩包",
+         "not-found": "选中的谱面中有一个已经不在实例里了",
+         "source-unavailable": "BeatSaver 没有返回这个谱面",
+         "unsupported-target": "这台设备不支持管理谱面",
+         "nothing-installed": "没有安装任何谱面",
+         "start-failed": "无法开始谱面操作",
+         "preview-failed": "无法读取所选谱面",
+         "import-unsupported": "这台设备不支持导入谱面",
+         "export-unsupported": "这台设备不支持导出谱面",
+         "link-intake-failed": "无法识别谱面链接",
+         "folder": {
+            "unreadable": "无法读取谱面文件夹"
+         },
+         "info": {
+            "missing": "谱面缺少 Info.dat",
+            "unreadable": "无法读取谱面描述信息",
+            "not-json": "谱面描述信息不是有效的 JSON",
+            "not-a-map": "谱面描述信息的内容不是谱面",
+            "invalid": "谱面描述信息中有无法识别的字段",
+            "unsupported-version": "这个谱面的描述信息版本不受支持",
+            "unsafe-filename": "谱面描述信息引用了谱面文件夹之外的文件"
+         },
+         "hash": {
+            "failed": "谱面列出的某个文件缺失或无法读取",
+            "mismatch": "下载的谱面与 BeatSaver 公布的哈希不符"
+         },
+         "root": {
+            "unreadable": "无法读取 CustomLevels 文件夹"
+         },
+         "write": {
+            "failed": "无法将谱面写入实例"
+         },
+         "upload": {
+            "failed": "谱面上传失败",
+            "too-large": "谱面压缩包太大，无法导入"
+         },
+         "sync": {
+            "unsupported": "这个实例不支持同步谱面",
+            "loading": "谱面列表仍在加载中",
+            "read-failed": "无法读取要复制的谱面",
+            "write-failed": "无法把谱面复制到实例中",
+            "cancelled": "谱面同步已取消",
+            "failed": "谱面同步意外中止"
+         }
+      },
+      "models": {
+         "already-installed": "这个实例里已经有这个模型了",
+         "inspect-failed": "无法读取所选模型",
+         "install-not-found": "实例列表中已没有这个实例",
+         "models-missing": "实例中还没有模型文件夹",
+         "no-selection": "请至少选择一个模型",
+         "no-source": "未选择模型文件",
+         "not-found": "选中的模型中有一个已经不在实例里了",
+         "source-unavailable": "BeatMods 没有返回这个模型",
+         "unsupported-target": "这台设备不支持管理模型",
+         "unsupported-type": "这些文件都不是可识别的模型",
+         "nothing-installed": "没有安装任何模型",
+         "start-failed": "无法开始模型操作",
+         "preview-failed": "无法读取所选模型",
+         "import-unsupported": "这台设备不支持导入模型",
+         "export-unsupported": "这台设备不支持导出模型",
+         "link-intake-failed": "无法识别模型链接",
+         "root": {
+            "unreadable": "无法读取 {type, select, avatar {CustomAvatars} bloq {CustomNotes} platform {CustomPlatforms} saber {CustomSabers} other {CustomWalls}} 文件夹"
+         },
+         "file": {
+            "unreadable": "无法读取模型文件"
+         },
+         "hash": {
+            "failed": "无法读取模型文件",
+            "mismatch": "下载的模型与 BeatMods 上的信息不符"
+         },
+         "write": {
+            "failed": "无法将模型写入实例"
+         }
+      },
+      "playlists": {
+         "install-not-found": "实例列表中已没有这个实例",
+         "inspect-failed": "无法读取所选歌单",
+         "invalid-source": "这个地址没有指向歌单",
+         "no-missing-maps": "此歌单中的所有谱面都已安装",
+         "no-selection": "请至少选择一个歌单",
+         "no-source": "未选择歌单文件",
+         "not-found": "选中的歌单中有一个已经不在实例里了",
+         "playlists-missing": "实例中还没有 Playlists 文件夹",
+         "source-unavailable": "无法下载歌单",
+         "unsupported-target": "这台设备不支持管理歌单",
+         "nothing-installed": "没有安装任何歌单",
+         "start-failed": "无法开始歌单操作",
+         "preview-failed": "无法读取所选歌单",
+         "import-unsupported": "这台设备不支持导入歌单",
+         "export-unsupported": "这台设备不支持导出歌单",
+         "link-intake-failed": "无法识别歌单链接",
+         "file": {
+            "invalid": "这不是歌单文件",
+            "not-json": "文件不是有效的 JSON",
+            "no-title": "歌单没有标题",
+            "invalid-songs": "歌单的歌曲列表无效",
+            "too-large": "歌单太大，无法读取",
+            "unreadable": "无法读取歌单"
+         },
+         "root": {
+            "unreadable": "无法读取 Playlists 文件夹"
+         },
+         "source": {
+            "unreadable": "无法读取文件"
+         },
+         "write": {
+            "failed": "无法写入歌单"
+         }
+      },
+      "shared-content": {
+         "already-linked": "这个文件夹已经共享了",
+         "inspect-failed": "无法读取文件夹",
+         "install-not-found": "实例列表中已没有这个实例",
+         "link-unsupported": "这台电脑暂时无法创建文件夹链接",
+         "not-linked": "这个文件夹没有共享",
+         "nothing-to-connect": "所有文件夹都已就位",
+         "path-blocked": "这个路径上已有非文件夹的内容",
+         "root-inside-install": "共享资源库位于这个实例内部，无法在这里链接",
+         "shared-root-unavailable": "无法创建共享资源库",
+         "unknown-folder": "Encore 不共享这个文件夹",
+         "unknown-root": "这个资源库已不可用",
+         "unsupported-target": "这台设备不支持共享文件夹",
+         "start-failed": "无法开始更改",
+         "preview-failed": "无法读取文件夹",
+         "connect-preview-failed": "无法读取实例"
+      },
+      "shared": {
+         "support": {
+            "failed": "当前文件系统不支持 Encore 所需的链接"
+         },
+         "link": {
+            "create-failed": "无法创建文件夹链接",
+            "remove-failed": "无法移除文件夹链接"
+         },
+         "folder": {
+            "not-empty": "文件夹里还有文件",
+            "unreadable": "无法读取文件夹",
+            "create-failed": "无法创建文件夹"
+         }
+      },
+      "secret-store": {
+         "unavailable": "这台设备上的安全存储不可用",
+         "read-failed": "无法读取已保存的凭据",
+         "decrypt-failed": "无法解密已保存的凭据",
+         "write-failed": "无法安全地保存凭据",
+         "remove-failed": "无法删除已保存的凭据"
+      },
+      "downloads": {
+         "binary-unavailable": "Meta 没有提供这个 Beat Saber 版本的 Meta PC 版",
+         "catalog-unavailable": "无法获取 Beat Saber 版本列表，因此无法下载任何版本",
+         "depot-not-empty": "Steam depot 文件夹里还有不是 Encore 下载的内容，请先把它们移走",
+         "inspect-failed": "无法准备下载",
+         "steam-missing": "这台设备上没有安装 Steam",
+         "steam-signed-out": "这台设备上的 Steam 没有登录，请登录后重试",
+         "unknown-version": "版本列表中没有这个 Beat Saber 版本",
+         "unsupported-platform": "只能在 Windows 上从商店下载",
+         "unsupported-target": "Meta PC 版下载只能在进行 Meta 登录的那台设备上发起",
+         "catalog": {
+            "empty": "Beat Saber 版本列表中没有可下载的版本",
+            "fetch-failed": "无法下载 Beat Saber 版本列表",
+            "invalid": "无法读取 Beat Saber 版本列表",
+            "write-failed": "无法缓存 Beat Saber 版本列表"
+         },
+         "steam": {
+            "launch-failed": "无法启动 Steam",
+            "prepare-failed": "无法准备实例文件夹",
+            "manifest-unavailable": "Steam 没有开始下载，这个 Steam 账号可能已经无法访问该版本",
+            "timed-out": "Steam 下载超时",
+            "unverified": "找不到这个版本的 Steam 清单，无法确认下载是否完整",
+            "incomplete": "Steam 显示下载完成，但有文件缺失或损坏",
+            "cancelled": "已不再等待这个下载，Steam 会在后台继续下载"
+         },
+         "oculus": {
+            "cancelled": "下载已取消",
+            "sign-in-cancelled": "下载开始前 Meta 登录窗口被关闭了",
+            "sign-in-failed": "Meta 登录失败，未获得有效会话",
+            "sign-in-timed-out": "Meta 登录超时",
+            "destination-rejected": "下载文件夹位于实例文件夹之外",
+            "destination-unavailable": "无法创建下载文件夹",
+            "manifest-unavailable": "无法从 Meta 获取 Meta PC 版",
+            "manifest-invalid": "Meta 没有返回这个版本可用的文件列表",
+            "file-rejected": "Meta 的文件列表中有指向实例文件夹之外的路径",
+            "write-failed": "有一个下载的文件无法写入",
+            "integrity-failed": "{name} 校验失败，与 Meta 公布的不一致",
+            "segment-failed": "有部分内容无法从 Meta 下载",
+            "segment-invalid": "有部分下载内容无法解压"
+         },
+         "start-failed": "无法开始下载"
+      },
+      "quest": {
+         "device": {
+            "busy": "头显正忙，请等当前操作完成",
+            "unavailable": "头显未连接或尚未允许调试"
+         },
+         "wireless": {
+            "blocked": "macOS 正在阻止 Encore 访问你的本地网络。请在“系统设置 > 隐私与安全性 > 本地网络”中开启 Encore，然后重试",
+            "unreachable": "这台电脑无法连接位于 {host} 的头显，请确认两者在同一个 Wi-Fi 网络下",
+            "no-connect-port": "头显已配对，但没有提供无线调试端口。请在头显上关闭再重新开启无线调试，然后重试",
+            "not-ready": "头显没有通过 Wi-Fi 连上来，请保持唤醒后重试"
+         },
+         "owner": {
+            "unavailable": "无法连接到 Meta",
+            "unexpected": "Meta 返回了异常的响应",
+            "unexpected-link": "Meta 返回了异常的登录链接",
+            "expired": "登录已过期，请重新登录 Meta",
+            "declined": "Meta 登录被拒绝",
+            "no-headset-access": "此 Meta 账号无法管理头显",
+            "cancelled": "登录已取消",
+            "not-saved": "无法在这台电脑上保存 Meta 登录信息"
+         },
+         "launch": {
+            "invalid-options": "桌面版启动选项不适用于 Quest",
+            "not-found": "头显上未安装 Beat Saber"
+         },
+         "maps": {
+            "patch-required": "安装自定义谱面前，请先给 Beat Saber 打补丁",
+            "cancelled": "谱面下载已取消"
+         },
+         "apk": {
+            "release-failed": "无法从 GitHub 获取最新的 Quest 版本信息",
+            "release-missing": "最新的 Encore 版本中没有 Quest APK",
+            "integrity-failed": "无法用 GitHub 提供的校验和验证 Quest APK",
+            "staging-failed": "无法为 Quest APK 创建临时文件夹",
+            "invalid": "无法打开下载的 Encore APK",
+            "manifest-unreadable": "无法读取 APK 的 Android 清单",
+            "manifest-too-large": "APK 的 Android 清单过大",
+            "wrong-package": "下载的 APK 不是 {packageId} 的安装包"
+         },
+         "bluetooth": {
+            "not-chosen": "未选择头显",
+            "unavailable": "无法通过蓝牙连接 Quest。请打开这台电脑的蓝牙，让 Quest 保持唤醒并放在附近，然后重试",
+            "interrupted": "蓝牙设置被中断，请重试"
+         },
+         "companion": {
+            "malformed": "头显返回的响应无法识别",
+            "write-failed": "蓝牙请求没有完成，请让 Quest 靠近一些后重试",
+            "read-failed": "蓝牙响应中断了，请让 Quest 靠近一些后重试",
+            "drain-failed": "无法读取头显的蓝牙服务",
+            "reset": "头显重新开始发送蓝牙响应",
+            "out-of-order": "蓝牙响应顺序错乱",
+            "too-large": "头显返回的响应过大",
+            "cancelled": "设置已取消",
+            "timed-out": "Quest 没有响应，请保持唤醒后重试",
+            "busy": "另一个应用正在设置此头显。请关闭其他头显工具后重试",
+            "sequence": "头显的响应与请求不匹配",
+            "certificate": "头显证书无效",
+            "signature": "头显握手验证失败。请重新连接后重试",
+            "decrypt": "无法解密头显的响应",
+            "device-error": "Quest 未能{action, select, start {开始无线设置} check {检查开发者模式} enable {开启开发者模式} pair {开启无线调试} other {完成设置}}。{hint, select, owner {请在 Quest 上登录它所属的 Meta 账号} setup {请完成 Quest 的设置和更新} wifi {请将 Quest 连接到可以上网的 Wi-Fi} account {请确认这台 Quest 所属的 Meta 账号可以使用开发者模式} update {请在 Quest 上安装可用的系统更新} other {请保持 Quest 唤醒并解锁}}，然后重试",
+            "pairing-code": "头显发送的配对码无效",
+            "pairing-address": "头显发送的地址无效",
+            "pairing-timed-out": "Quest 没有开启无线调试。请戴上头显，出现提示时选择“允许”，然后重试",
+            "hello": "头显握手未完成",
+            "locked": "请先解锁 Quest，然后重试",
+            "owner": "Quest 拒绝了登录。请使用这台头显所属的 Meta 账号，并保持头显解锁",
+            "developer-mode": "Quest 没能开启开发者模式，请重启头显后重试"
+         },
+         "game": {
+            "not-found": "头显上没有这个实例"
+         },
+         "patch": {
+            "app-missing": "此头显上未安装 Beat Saber",
+            "backup-incomplete": "恢复备份不完整",
+            "backup-version-mismatch": "恢复备份来自另一个 Beat Saber 版本，已保留未动",
+            "backup-failed": "无法保存恢复备份",
+            "backup-invalid": "无法读取保存的 Mod 恢复信息，已保留未动",
+            "backup-apk-failed": "无法备份原始应用",
+            "backup-obb-failed": "无法备份歌曲和资源",
+            "backup-downgraded-failed": "无法备份降级后的游戏资源",
+            "backup-player-data-failed": "无法保存玩家数据备份",
+            "restore-obb-failed": "无法恢复歌曲和资源",
+            "runtime-save-failed": "无法保存上一版本的 Mod",
+            "runtime-restore-failed": "无法恢复原先游戏版本的 Mod",
+            "recovered": "打补丁失败。已还原原始应用，玩家数据备份也已保留",
+            "not-recovered": "打补丁失败。应用和玩家数据的备份已保留，可用于恢复",
+            "copy-failed": "无法为打补丁准备应用",
+            "staging-failed": "无法创建用于打补丁的暂存文件夹",
+            "failed": "无法给 Beat Saber 打补丁",
+            "cancelled": "打补丁已取消",
+            "version-missing": "无法读取 Beat Saber 版本",
+            "sdk-unknown": "无法读取头显的 Android 版本",
+            "downgraded-app-missing": "准备好可装 Mod 的版本后，找不到 Beat Saber 了",
+            "start-failed": "无法开始打补丁",
+            "apk-unreadable": "无法读取 Beat Saber APK",
+            "apk-patch-failed": "无法给 Beat Saber APK 打补丁",
+            "manifest-invalid": "Beat Saber APK 的清单缺少 application 节点",
+            "invalid-version": "无法读取已安装的 Beat Saber 版本",
+            "invalid-core-index": "Quest 核心 Mod 版本列表无效",
+            "invalid-diff-index": "Quest 降级版本列表无效",
+            "version-unsupported": "从 Beat Saber {version} 无法切换到任何支持 Mod 的版本",
+            "resource-failed": "无法准备打补丁所需的文件",
+            "resource-empty": "打补丁所需的文件下载后为空",
+            "unity-index-invalid": "未精简的 Unity 索引无效",
+            "download-failed": "无法下载打补丁所需的文件"
+         },
+         "downgrade": {
+            "invalid-plan": "没有可准备的降级方案",
+            "cancelled": "打补丁已取消",
+            "android-unsupported": "这台头显的 Android 版本无法运行 Quest 降级工具",
+            "agent-checksum": "头显上的降级工具与已验证的下载文件不一致",
+            "agent-download-failed": "无法下载 Quest 降级工具",
+            "no-manifest": "没有收到降级清单",
+            "backup-incomplete": "更改游戏版本前需要一份完整的恢复备份",
+            "version-changed": "准备打补丁期间，已安装的游戏被改动了",
+            "unfinished": "降级工具没能完成版本切换",
+            "install-failed": "降级后的游戏安装失败",
+            "obb-incomplete": "降级后的游戏资源不完整",
+            "request-failed": "无法准备降级请求",
+            "invalid-response": "Quest 降级工具返回了无效数据",
+            "extra-response": "Quest 降级工具返回了多个结果",
+            "incomplete-response": "Quest 降级工具中途停止了",
+            "failed": "Quest 降级工具运行失败"
+         },
+         "player-data": {
+            "unreadable": "无法读取玩家数据",
+            "save-failed": "无法保存合并后的玩家数据",
+            "not-vanilla": "请先从 Meta 商店安装 Beat Saber",
+            "not-created": "请先在头显上打开一次 Beat Saber，然后重试",
+            "missing": "已保存的玩家数据缺失",
+            "write-failed": "无法写入玩家数据，游戏中的原有数据未被替换",
+            "copy-failed": "头显上的玩家数据副本校验不一致"
+         },
+         "unmod": {
+            "not-modded": "这台头显上的 Beat Saber 未打补丁",
+            "start-failed": "无法开始还原原版"
+         },
+         "install": {
+            "staging-failed": "无法为 Quest Mod 创建暂存文件夹",
+            "cancelled": "Mod 更改已取消",
+            "dependency-unavailable": "{name} 需要 {dependency} {range}",
+            "package-mismatch": "{name} 与列表中的信息不符",
+            "incompatible-qmod": "{name} 与此 Beat Saber 版本不兼容",
+            "missing-download": "{name} 没有下载地址",
+            "too-many-dependencies": "Mod 的依赖关系过于复杂",
+            "records-failed": "无法保存已安装的 Mod 列表",
+            "core-mods-unavailable": "无法加载核心 Mod",
+            "no-core-mods": "这个 Beat Saber 版本还没有发布核心 Mod",
+            "unsafe-destination": "{name} 试图把文件放到 Beat Saber 的 Mod 文件夹之外"
+         },
+         "qmod": {
+            "invalid-json": "Mod 清单不是有效的 JSON",
+            "invalid-manifest": "Mod 清单缺少必填字段",
+            "missing-manifest": "qmod 中没有可用的 mod.json",
+            "unreadable": "这不是有效的 qmod 文件",
+            "too-large": "qmod 解压后太大",
+            "missing-file": "qmod 缺少清单中列出的文件",
+            "entry-unreadable": "无法解压 qmod 中的 {entry}",
+            "manifest-unreadable": "无法读取 Mod 清单"
+         },
+         "catalog": {
+            "invalid-listing": "无法读取 Quest Mod 列表",
+            "not-found": "此版本没有 Quest Mod 列表",
+            "fetch-failed": "无法连接 Quest Mod 目录",
+            "empty": "Quest Mod 目录没有返回任何内容"
+         },
+         "mods": {
+            "catalog-unavailable": "无法连接 Quest Mod 仓库",
+            "conflicting-changes": "这些更改会同时安装和移除同一个 Mod。请调整选择后重试",
+            "inspect-failed": "无法检查头显",
+            "not-found": "头显已断开连接",
+            "nothing-selected": "未选择任何 Mod",
+            "unknown-version": "头显上的 Beat Saber 版本未知",
+            "unsupported-file": "Quest 上只能导入 .qmod 文件",
+            "unsupported-target": "这台设备不支持管理 Mod"
+         }
+      },
+      "mobile": {
+         "native-unavailable": "请在头显上打开 Encore 后重试",
+         "wireless-debugging": "在这台头显上找不到“无线调试”",
+         "wireless-settings": "无法打开“开发者选项”，请确认头显已开启开发者模式",
+         "wireless-pairing": "配对失败。请核对配对窗口中的六位数字后重试",
+         "wireless-pairing-window": "在“无线调试”中，选择“使用配对码配对设备”并保持该窗口打开",
+         "file-unsupported": "请选择受支持的文件",
+         "file-too-large": "请选择小于 128 MiB 的文件",
+         "file-picker": "无法打开文件",
+         "open-link": "没有可以打开此链接的应用",
+         "native-failed": "设备未能完成操作",
+         "native-timeout": "设备响应超时",
+         "native-invalid": "设备返回的内容无法识别",
+         "secure-storage-unavailable": "这台设备上的安全存储不可用",
+         "start-failed": "Encore 无法启动",
+         "request-failed": "请求未能完成",
+         "native-required": "请在 Encore 的 Android 或 iOS 应用中打开",
+         "start-timeout": "Encore 启动超时",
+         "secure-storage": "无法打开这台设备的安全存储",
+         "request-timeout": "Encore 响应超时",
+         "send-failed": "请求发送失败"
+      },
+      "daemon": {
+         "start-failed": "Encore 守护进程无法启动",
+         "invalid-config": "守护进程的地址或端口无效"
+      },
+      "launch": {
+         "arm64-unsupported": "这份副本是原生 ARM64 版本，只能在 Steam Frame 等 ARM64 Linux 设备上启动",
+         "executable-missing": "实例文件夹中没有 Beat Saber 程序",
+         "inspect-failed": "无法读取实例文件夹",
+         "invalid-options": "这些启动选项无法传给 Beat Saber",
+         "not-found": "实例列表中已没有这个实例",
+         "store-client-missing": "那台设备上没有安装这个实例所需的商店客户端",
+         "unsupported-target": "这台设备不支持启动实例",
+         "proton-not-set": "Beat Saber 需要 Proton 才能在 Linux 上启动。请通过 Steam 安装，或在“高级”中选择一个 Proton 文件夹",
+         "proton-not-found": "设置中指定的文件夹里没有可用的 Proton",
+         "start-failed": "无法启动 Beat Saber",
+         "stop-failed": "无法停止 Beat Saber",
+         "process": {
+            "spawn-failed": "无法启动 Beat Saber"
+         },
+         "steam": {
+            "missing": "这台设备上没有安装 Steam"
+         },
+         "oculus": {
+            "missing": "这台设备上没有安装 Oculus 客户端"
+         },
+         "watchdog": {
+            "spawn-failed": "Beat Saber 已启动，但 Encore 的资源节省模式无法启动",
+            "unavailable": "Encore 的资源节省模式不可用",
+            "prepare-failed": "无法准备 Encore 的资源节省模式"
+         },
+         "unsupported-platform": "Encore 只能在 Windows 和 Linux 上启动 Beat Saber",
+         "preview-failed": "无法读取实例"
+      },
+      "settings": {
+         "read": {
+            "failed": "无法读取设置",
+            "corrupt": "设置文件不是有效的 JSON",
+            "invalid": "部分设置的值无效，已恢复默认"
+         },
+         "write": {
+            "failed": "无法保存设置"
+         }
+      },
+      "targets": {
+         "unsupported": "这台设备不支持此操作",
+         "response": {
+            "invalid": "设备返回的响应无法识别"
+         },
+         "download": {
+            "failed": "从设备下载失败"
+         }
+      },
+      "shortcuts": {
+         "invalid-options": "这些启动选项无法写入快捷方式",
+         "steam-client-missing": "这台电脑上未安装 Steam 客户端",
+         "steam-file-unreadable": "无法读取 Steam 快捷方式文件，已保持原样未作修改",
+         "steam-user-missing": "找不到 Steam 用户文件夹。请先登录一次 Steam 后重试",
+         "unsupported-kind": "此平台不支持这种快捷方式",
+         "unsupported-platform": "只支持在 Windows 和 Linux 上创建快捷方式，不支持当前平台",
+         "write-failed": "无法写入快捷方式文件",
+         "install-not-found": "实例列表中已没有这个实例",
+         "preview-failed": "无法准备快捷方式",
+         "create-failed": "无法写入快捷方式",
+         "link-intake-failed": "无法识别启动链接"
+      },
+      "operations": {
+         "failed": "操作意外中止",
+         "cancel": {
+            "failed": "无法取消操作"
+         }
+      },
+      "receiver": {
+         "remote": {
+            "host": {
+               "invalid": "请输入主机名或 IP 地址，端口可选",
+               "unsupported": "请使用不含登录信息、路径或查询参数的 https 地址",
+               "out-of-range": "请输入有效的主机名或 IP 地址，以及 1 到 65535 之间的端口"
+            },
+            "protocol": {
+               "unsupported": "此设备运行的 Encore 版本不同。请将两台设备更新到相同版本"
+            },
+            "identity": {
+               "unavailable": "无法读取设备身份",
+               "changed": "设备身份与配对时的不一致",
+               "mismatch": "这台设备的身份与之前配对时不同。请先忘记这台设备，再重新配对"
+            },
+            "response": {
+               "unreadable": "设备返回的响应不是有效的 JSON",
+               "invalid": "设备返回的响应无法识别"
+            },
+            "request": {
+               "failed": "设备没有响应请求"
+            },
+            "upload": {
+               "failed": "上传到设备失败"
+            },
+            "download": {
+               "failed": "从设备下载失败"
+            },
+            "pairing": {
+               "not-started": "请先在另一台设备上开始配对"
+            },
+            "not-found": "找不到这台设备"
+         },
+         "pairing": {
+            "invalid-request": "配对请求无效",
+            "expired": "这个配对码当前无效",
+            "attempts-exhausted": "配对码输错次数过多，请在本机重新生成配对码",
+            "invalid": "配对码错误。{attemptsRemaining, plural, other {剩余 # 次尝试}}",
+            "save-failed": "无法保存配对",
+            "rate-limited": "这个地址输错配对码的次数过多，请稍后再试"
+         },
+         "protocol": {
+            "unsupported": "此设备运行的 Encore 版本不同"
+         },
+         "body": {
+            "invalid": "请求正文无效"
+         },
+         "auth": {
+            "required": "请先配对这台设备"
+         },
+         "route": {
+            "not-found": "不支持该请求"
+         },
+         "target": {
+            "unsupported": "这台设备不支持该请求",
+            "not-found": "这台设备没有连接到这里"
+         },
+         "rpc": {
+            "invalid-request": "请求无效"
+         },
+         "upload": {
+            "invalid-request": "上传请求无效"
+         },
+         "download": {
+            "invalid-request": "下载请求无效"
+         },
+         "lan": {
+            "unavailable": "没有可用的局域网",
+            "interface-missing": "网络 {interfaceName} 不可用"
+         },
+         "listen": {
+            "failed": "无法开启网络访问"
+         },
+         "not-running": "网络访问已关闭",
+         "device": {
+            "not-found": "找不到这台已配对的设备"
+         },
+         "interface": {
+            "not-found": "该网络不可用"
+         }
+      },
+      "mods": {
+         "busy": "请等当前的 Mod 操作完成",
+         "catalog-unavailable": "无法连接 BeatMods，因此无法获取 Mod 列表",
+         "conflicting-changes": "这些更改会对同一个 Mod 既安装又移除，请调整选择后重试",
+         "inspect-failed": "无法读取实例文件夹",
+         "not-found": "实例列表中已没有这个实例",
+         "nothing-selected": "未选择任何 Mod",
+         "unknown-version": "无法识别这个实例的 Beat Saber 版本，无法为它挑选 Mod",
+         "unsupported-file": "只能导入 .dll 或 .zip 格式的 Mod 文件",
+         "unsupported-target": "这台设备不支持管理 Mod",
+         "catalog": {
+            "unreachable": "无法连接 BeatMods",
+            "invalid": "BeatMods 返回的内容无法识别",
+            "fetch-failed": "BeatMods 返回了错误"
+         },
+         "upload": {
+            "not-found": "找不到上传的 Mod",
+            "unavailable": "Mod 上传不可用",
+            "failed": "Mod 上传失败",
+            "mismatch": "上传的 Mod 与所选文件不符",
+            "required": "导入前请先选择一个 Mod 文件"
+         },
+         "patcher": {
+            "unsupported-platform": "BSIPA 补丁程序只能在 Windows 上运行",
+            "missing": "实例文件夹中没有 BSIPA 补丁程序",
+            "failed": "BSIPA 补丁程序未能完成"
+         },
+         "install-failed": "无法安装 {name}",
+         "import-failed": "无法导入 {name}",
+         "preview-failed": "无法读取这些 Mod",
+         "removal-changed": "有其他已安装的 Mod 依赖所选的 Mod，请重新打开移除预览确认",
+         "start-failed": "无法开始操作",
+         "import": {
+            "preview-failed": "无法读取文件"
+         }
+      },
+      "arm64": {
+         "download-failed": "无法下载原生 ARM64 运行时",
+         "verify-failed": "有一个下载的 ARM64 运行时文件校验失败",
+         "install-failed": "无法把原生 ARM64 运行时写入实例",
+         "restore-failed": "无法还原 x64 文件"
+      },
+      "bsmanager": {
+         "inspect-failed": "无法读取 BSManager 文件夹",
+         "not-bsmanager": "这个文件夹看起来不是 BSManager 的文件夹",
+         "not-found": "未找到 BSManager 文件夹",
+         "nothing-selected": "没有选择要添加的版本",
+         "nothing-to-clean": "没有需要清理的 BSManager 链接",
+         "nothing-to-adopt": "这个 BSManager 文件夹里没有任何版本",
+         "register-failed": "无法保存实例列表",
+         "unsupported-target": "这台设备不支持导入 BSManager 配置",
+         "plan-failed": "无法读取 BSManager 文件夹",
+         "adopt-failed": "无法添加这些版本",
+         "convert": {
+            "links-unsupported": "当前文件系统不支持 Encore 所需的链接",
+            "cancelled": "共享内容转换已取消",
+            "link-changed": "转换过程中有文件夹链接被改动了",
+            "folder-changed": "转换过程中有实例文件夹被改动了"
+         }
+      },
+      "ipc": {
+         "invalid-request": "收到了无法识别的请求",
+         "unsupported": "这台设备不支持此操作",
+         "failed": "请求失败"
+      },
+      "mirror": {
+         "install-missing": "这台设备上已经没有这个实例了",
+         "link-missing": "共享文件夹 {path} 的链接已经断开",
+         "file-missing": "{path} 已不存在",
+         "unsupported-platform": "只有 Steam Frame 等 Linux 设备才能镜像实例",
+         "source-unavailable": "无法连接另一台设备",
+         "steam-only": "只能镜像版本已知的 Steam 实例",
+         "steam-missing": "这台设备上没有安装 Steam",
+         "download-failed": "无法复制 {path}",
+         "link-failed": "无法在 {path} 创建共享文件夹链接",
+         "manifest-expired": "复制过程中另一台设备上的文件有变化，请重试",
+         "source-unreadable": "另一台设备上的 {path} 无法读取，本机未做任何更改",
+         "busy": "已经有一个复制任务在运行了",
+         "overlap": "{path} 包含了复制的目标位置，无法移除。请先移走其中一个",
+         "plan-changed": "本机内容在你查看之后有了变化，请重新检查后再复制",
+         "local-unreadable": "本机上的 {path} 无法读取，未做任何更改",
+         "restore-incomplete": "复制失败，而且没能完全还原。缺失的内容可以在 {path} 及其共享文件夹内的 .encore-backup 文件夹中找到"
+      }
+   },
+   "files": {
+      "chooseFolder": "选择文件夹",
+      "chooseFile": "选择文件",
+      "on": "在 {device} 上",
+      "path": "路径",
+      "selectFolder": "选择这个文件夹",
+      "selectFile": "选择",
+      "unsupported": "{device} 不支持浏览文件夹，请直接输入路径",
+      "unavailable": "{device} 没有响应，请直接输入路径或重试",
+      "unreadable": "无法读取文件夹",
+      "empty": "这里是空的",
+      "truncated": "仅显示前 {count} 项"
+   }
+}
