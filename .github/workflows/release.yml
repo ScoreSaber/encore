@@ -293,12 +293,46 @@ jobs:
            run: vp exec --filter encore -- node native/watchdog/build.ts
 
          - name: Package app
-           if: matrix.os != 'windows-latest'
+           if: runner.os == 'Linux'
            shell: bash
            env:
               APPIMAGE_EXTRACT_AND_RUN: '1'
               RELEASE_VERSION: ${{ needs.version.outputs.version }}
            run: vp exec --filter encore -- electron-builder ${{ matrix.package_args }} --config.extraMetadata.version="$RELEASE_VERSION" --publish never
+
+         - name: Sign, notarise and package macOS app
+           if: runner.os == 'macOS'
+           shell: bash
+           env:
+              RELEASE_VERSION: ${{ needs.version.outputs.version }}
+              CSC_LINK: ${{ secrets.ENCORE_MACOS_CERTIFICATE_BASE64 }}
+              CSC_KEY_PASSWORD: ${{ secrets.ENCORE_MACOS_CERTIFICATE_PASSWORD }}
+              ENCORE_APPLE_API_KEY_BASE64: ${{ secrets.ENCORE_APPLE_API_KEY_BASE64 }}
+              APPLE_API_KEY_ID: ${{ secrets.ENCORE_APPLE_API_KEY_ID }}
+              APPLE_API_ISSUER: ${{ secrets.ENCORE_APPLE_API_ISSUER }}
+           run: |
+              set -euo pipefail
+
+              for name in CSC_LINK CSC_KEY_PASSWORD ENCORE_APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+                 if [[ -z "${!name}" ]]; then
+                    echo "::error::Set the macOS signing secrets before releasing ($name is empty)."
+                    exit 1
+                 fi
+              done
+
+              umask 077
+              export APPLE_API_KEY="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+              trap 'rm -f "$APPLE_API_KEY"' EXIT
+              printf '%s' "$ENCORE_APPLE_API_KEY_BASE64" | base64 --decode > "$APPLE_API_KEY"
+
+              vp exec --filter encore -- electron-builder ${{ matrix.package_args }} \
+                 --config.extraMetadata.version="$RELEASE_VERSION" --config.forceCodeSigning=true --publish never
+
+              for app in apps/main/release/mac*/Encore.app; do
+                 codesign --verify --deep --strict "$app"
+                 xcrun stapler validate "$app"
+                 spctl --assess --type execute --verbose "$app"
+              done
 
          - name: Set up uv
            if: matrix.artifact == 'encore-linux-arm64'
@@ -479,6 +513,60 @@ jobs:
                  --target "$SHA" \
                  --title "Encore v$VERSION" \
                  --notes-file release-notes.md
+
+   homebrew:
+      name: Update Homebrew cask
+      needs:
+         - version
+         - release
+      runs-on: ubuntu-latest
+      steps:
+         - name: Checkout tap
+           uses: actions/checkout@v5
+           with:
+              repository: ScoreSaber/homebrew-tap
+              ssh-key: ${{ secrets.ENCORE_HOMEBREW_TAP_DEPLOY_KEY }}
+
+         - name: Bump cask
+           env:
+              GH_TOKEN: ${{ github.token }}
+              TAG: ${{ needs.version.outputs.tag }}
+              VERSION: ${{ needs.version.outputs.version }}
+           run: |
+              set -euo pipefail
+
+              digest() {
+                 gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+                    --jq ".assets[] | select(.name == \"Encore-$VERSION-macos-$1.dmg\") | .digest | ltrimstr(\"sha256:\")"
+              }
+              arm="$(digest arm64)"
+              intel="$(digest x64)"
+
+              if [[ ! "$arm" =~ ^[0-9a-f]{64}$ || ! "$intel" =~ ^[0-9a-f]{64}$ ]]; then
+                 echo "::error::Couldn't read macOS DMG checksums from $TAG."
+                 exit 1
+              fi
+
+              sed -i -E \
+                 -e "s/^(  version )\"[^\"]+\"/\1\"$VERSION\"/" \
+                 -e "s/^(  sha256 arm: +)\"[0-9a-f]{64}\"/\1\"$arm\"/" \
+                 -e "s/^( +intel: )\"[0-9a-f]{64}\"/\1\"$intel\"/" \
+                 Casks/encore.rb
+
+              if ! grep -q "\"$VERSION\"" Casks/encore.rb || ! grep -q "$arm" Casks/encore.rb || ! grep -q "$intel" Casks/encore.rb; then
+                 echo "::error::Casks/encore.rb no longer matches the expected layout."
+                 exit 1
+              fi
+
+              if git diff --quiet; then
+                 echo "Cask is already at $VERSION"
+                 exit 0
+              fi
+
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -am "encore $VERSION"
+              git push
 
    finalize:
       name: Record release version

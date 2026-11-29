@@ -6,6 +6,8 @@ import type { AppPackaging } from '@/modules/app/contract';
 import type { AppLogWriter } from '@/modules/support/main/app-log';
 import type { UpdateState } from '@/modules/updates/contract';
 
+import { once } from 'node:events';
+
 const initialCheckDelayMs = 3_000;
 const checkIntervalMs = 5 * 60_000;
 const quitDelayMs = 500;
@@ -46,7 +48,7 @@ export function createUpdater(options: {
    let started = false;
    let disposed = false;
 
-   let phase: UpdaterPhase = options.packaging.updateChecks
+   let phase: UpdaterPhase = options.packaging.selfUpdates
       ? { status: 'idle' }
       : { status: 'disabled', reason: options.packaging.packaged ? 'system-managed' : 'development' };
    let state: UpdateState = projectState(phase);
@@ -262,10 +264,21 @@ export function createUpdater(options: {
 export async function loadElectronUpdater(appLog: AppLogWriter) {
    const { autoUpdater } = await import('electron-updater');
    autoUpdater.autoDownload = false;
-   autoUpdater.autoInstallOnAppQuit = false;
+   autoUpdater.autoInstallOnAppQuit = process.platform === 'darwin';
    autoUpdater.autoRunAppAfterInstall = true;
    autoUpdater.disableWebInstaller = true;
    autoUpdater.logger = createUpdateLogger(appLog);
+
+   if (process.platform === 'darwin') {
+      const { autoUpdater: squirrel } = await import('electron');
+      const download = autoUpdater.downloadUpdate.bind(autoUpdater);
+      autoUpdater.downloadUpdate = (cancellationToken) => {
+         const abort = new AbortController();
+         return Promise.all([download(cancellationToken), once(squirrel, 'update-downloaded', { signal: abort.signal })])
+            .then(([files]) => files)
+            .finally(() => abort.abort());
+      };
+   }
 
    return autoUpdater;
 }

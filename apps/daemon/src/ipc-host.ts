@@ -76,7 +76,7 @@ export function createEncoreIpcHost(options: { core: MobileCore; quest?: QuestDa
       name: 'Encore',
       version: appVersion,
       release: { channel: 'alpha', version: appVersion, label: `alpha ${appVersion}`, source: 'release' },
-      packaging: { packaged: true, format: 'unknown', selfUpdates: false, updateChecks: false, protocols: [], fileAssociations: [] },
+      packaging: { packaged: true, format: 'unknown', selfUpdates: false, protocols: [], fileAssociations: [] },
       platform: options.platform,
       arch: process.arch,
       electron: '',

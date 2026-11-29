@@ -124,14 +124,14 @@
          "darkModeSupport": true,
          "extendInfo": {
             "NSBluetoothAlwaysUsageDescription": "Encore uses Bluetooth to set up your Quest without a cable",
+            "NSCameraUsageDescription": "Encore uses your camera to scan pairing QR codes",
             "NSLocalNetworkUsageDescription": "Encore connects to your Quest over Wi-Fi",
             "NSBonjourServices": [
                "_adb-tls-connect._tcp",
                "_adb-tls-pairing._tcp"
             ]
          },
-         "identity": null,
-         "notarize": false,
+         "entitlements": "packaging/macos/entitlements.plist",
          "artifactName": "${productName}-${version}-macos-${arch}.${ext}"
       },
       "dmg": {

@@ -14,7 +14,6 @@ export type AppPackaging = {
    format: PackageFormat;
    // system package managers own updates for their package formats
    selfUpdates: boolean;
-   updateChecks: boolean;
    protocols: readonly string[];
    fileAssociations: readonly string[];
 };

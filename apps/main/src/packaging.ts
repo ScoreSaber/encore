@@ -23,14 +23,11 @@ function detectPackageFormat({ packaged, platform, env }: PackageEnvironment): P
 
 export function createAppPackaging(environment: PackageEnvironment): AppPackaging {
    const format = detectPackageFormat(environment);
-   // unsigned macOS builds can check for updates but Squirrel cannot install them
-   const selfUpdates = format === 'appimage' || format === 'nsis';
 
    return {
       packaged: environment.packaged,
       format,
-      selfUpdates,
-      updateChecks: selfUpdates || format === 'macos',
+      selfUpdates: format === 'appimage' || format === 'nsis' || format === 'macos',
       protocols: packagedProtocolSchemes,
       fileAssociations: packagedFileAssociations
    };
