@@ -116,6 +116,7 @@
          }
       ],
       "mac": {
+         "icon": "../../assets/encore-icon-padded.png",
          "target": [
             "dmg",
             "zip"
@@ -155,6 +156,7 @@
          "differentialPackage": true
       },
       "linux": {
+         "icon": "../../assets/encore-icon-padded.png",
          "target": [
             "AppImage",
             "deb",

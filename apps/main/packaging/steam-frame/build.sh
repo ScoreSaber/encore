@@ -4,7 +4,7 @@ set -eu
 appimage="$(realpath "$1")"
 output="$(realpath -m "$2")"
 here="$(dirname "$(realpath "$0")")"
-icon="$here/../../../../assets/encore-icon.png"
+icon="$here/../../../../assets/encore-icon-padded.png"
 id=com.scoresaber.encore.Installer
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
