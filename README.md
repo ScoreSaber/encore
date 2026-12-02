@@ -20,7 +20,16 @@ curl -fsSL https://encore.scoresaber.com/install.sh | sh
 
 This installs the latest Encore for your system and launches it
 
-### Nix (optional)
+### Install with Homebrew (optional)
+
+On macOS you can install and update Encore with [Homebrew](https://brew.sh):
+
+```sh
+brew tap scoresaber/tap
+brew install --cask encore
+```
+
+### Install with Nix (optional)
 
 Run Encore directly using flakes:
 

@@ -5,10 +5,7 @@ import { queryRegistryValue } from '@/lib/windows-registry';
 
 import { join } from 'node:path';
 
-const oculusRegistryRoots = [
-   { key: 'HKLM\\SOFTWARE\\WOW6432Node\\Oculus VR, LLC\\Oculus', value: 'InstallLocation' },
-   { key: 'HKLM\\SOFTWARE\\Oculus VR, LLC\\Oculus', value: 'InstallLocation' }
-];
+const oculusRegistryKeys = ['HKLM\\SOFTWARE\\WOW6432Node\\Oculus VR, LLC\\Oculus', 'HKLM\\SOFTWARE\\Oculus VR, LLC\\Oculus'];
 const defaultOculusRoot = 'C:\\Program Files\\Oculus';
 const oculusClientPaths = [join('Support', 'oculus-client', 'OculusClient.exe'), 'OculusClient.exe'];
 
@@ -31,9 +28,10 @@ export async function readOculusClientState(): Promise<OculusClientState> {
 
 async function getOculusClientRoots() {
    const roots: string[] = [];
+   if (process.env.OculusBase) roots.push(process.env.OculusBase);
 
-   for (const registryRoot of oculusRegistryRoots) {
-      const value = await queryRegistryValue(registryRoot.key, registryRoot.value);
+   for (const key of oculusRegistryKeys) {
+      const value = await queryRegistryValue(key, 'Base');
       if (Result.isOk(value) && value.value.value) roots.push(value.value.value);
    }
 

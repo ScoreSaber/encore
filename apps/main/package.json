@@ -1,6 +1,6 @@
 {
    "name": "encore",
-   "version": "0.2.7",
+   "version": "0.2.9",
    "private": true,
    "description": "A lightweight desktop companion for managing Beat Saber installs, mods and other user generated content",
    "homepage": "https://encore.scoresaber.com",
@@ -66,7 +66,7 @@
       "@types/yauzl": "3.4.0",
       "@vitejs/plugin-react": "6.0.3",
       "electron": "43.0.0",
-      "electron-builder": "26.15.3",
+      "electron-builder": "26.16.1",
       "tailwindcss": "4.3.2",
       "tw-animate-css": "1.4.0",
       "typescript": "5.9.3",
@@ -116,6 +116,7 @@
          }
       ],
       "mac": {
+         "icon": "../../assets/encore-icon-padded.png",
          "target": [
             "dmg",
             "zip"
@@ -124,14 +125,14 @@
          "darkModeSupport": true,
          "extendInfo": {
             "NSBluetoothAlwaysUsageDescription": "Encore uses Bluetooth to set up your Quest without a cable",
+            "NSCameraUsageDescription": "Encore uses your camera to scan pairing QR codes",
             "NSLocalNetworkUsageDescription": "Encore connects to your Quest over Wi-Fi",
             "NSBonjourServices": [
                "_adb-tls-connect._tcp",
                "_adb-tls-pairing._tcp"
             ]
          },
-         "identity": null,
-         "notarize": false,
+         "entitlements": "packaging/macos/entitlements.plist",
          "artifactName": "${productName}-${version}-macos-${arch}.${ext}"
       },
       "dmg": {
@@ -155,6 +156,7 @@
          "differentialPackage": true
       },
       "linux": {
+         "icon": "../../assets/encore-icon-padded.png",
          "target": [
             "AppImage",
             "deb",

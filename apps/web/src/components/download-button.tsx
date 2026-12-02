@@ -40,7 +40,14 @@ const RELEASE_API_URL =
   import.meta.env.VITE_ENCORE_RELEASE_URL ??
   "https://api.github.com/repos/ScoreSaber/encore/releases/latest";
 const RELEASE_CACHE_KEY = "encore-latest-release";
-const INSTALL_COMMAND = "curl -fsSL https://encore.scoresaber.com/install.sh | sh";
+const SCRIPT_COMMAND = {
+  label: "Copy install command",
+  command: "curl -fsSL https://encore.scoresaber.com/install.sh | sh",
+};
+const HOMEBREW_COMMAND = {
+  label: "Copy Homebrew command",
+  command: "brew tap scoresaber/tap && brew install --cask encore",
+};
 
 async function detectPlatforms(): Promise<Platform[]> {
   const userAgent = navigator.userAgent.toLowerCase();
@@ -155,7 +162,7 @@ const BUTTON_CLASS_NAME = `inline-flex min-h-8 items-center justify-center gap-2
 
 function InstallCommandButton({ platform, href }: { platform: Platform; href: string }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -173,6 +180,11 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [open]);
+
+  const commands =
+    platform === "Apple silicon" || platform === "Intel Mac"
+      ? [HOMEBREW_COMMAND, SCRIPT_COMMAND]
+      : [SCRIPT_COMMAND];
 
   return (
     <div ref={root} className="relative inline-flex" data-install-command>
@@ -194,27 +206,34 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
       </button>
       {open && (
         <div className="absolute top-full right-0 z-50 mt-1.5 w-max rounded-[calc(var(--spacing)*2.25)] border border-white/12 bg-[#0b0d13]/95 p-1 text-left shadow-[0_12px_32px_rgb(0_0_0/45%)] backdrop-blur-md">
-          <button
-            type="button"
-            className="flex w-full cursor-pointer flex-col gap-1 rounded-[calc(var(--spacing)*1.5)] px-2.5 py-2 text-left text-white transition-colors hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none"
-            onClick={() =>
-              void navigator.clipboard.writeText(INSTALL_COMMAND).then(() => {
-                setCopied(true);
-                setTimeout(() => {
-                  setCopied(false);
-                  setOpen(false);
-                }, 1200);
-              })
-            }
-          >
-            <span className="inline-flex items-center gap-2 text-[0.8rem] font-semibold">
-              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              {copied ? "Copied" : "Copy install command"}
-            </span>
-            <code className="font-mono text-[0.7rem] whitespace-nowrap text-white/45">
-              {INSTALL_COMMAND}
-            </code>
-          </button>
+          {commands.map(({ label, command }) => (
+            <button
+              key={command}
+              type="button"
+              className="flex w-full cursor-pointer flex-col gap-1 rounded-[calc(var(--spacing)*1.5)] px-2.5 py-2 text-left text-white transition-colors hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none"
+              onClick={() =>
+                void navigator.clipboard.writeText(command).then(() => {
+                  setCopied(command);
+                  setTimeout(() => {
+                    setCopied(null);
+                    setOpen(false);
+                  }, 1200);
+                })
+              }
+            >
+              <span className="inline-flex items-center gap-2 text-[0.8rem] font-semibold">
+                {copied === command ? (
+                  <Check className="size-3.5" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+                {copied === command ? "Copied" : label}
+              </span>
+              <code className="font-mono text-[0.7rem] whitespace-nowrap text-white/45">
+                {command}
+              </code>
+            </button>
+          ))}
         </div>
       )}
     </div>

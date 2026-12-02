@@ -5,7 +5,7 @@ import { createUpdater } from '@/modules/updates/main/updater';
 
 import { EventEmitter } from 'node:events';
 
-const packaging: AppPackaging = { packaged: true, format: 'nsis', selfUpdates: true, updateChecks: true, protocols: [], fileAssociations: [] };
+const packaging: AppPackaging = { packaged: true, format: 'nsis', selfUpdates: true, protocols: [], fileAssociations: [] };
 
 function createEngine(download: () => Promise<string[]>) {
    return {
