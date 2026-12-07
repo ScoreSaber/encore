@@ -104,7 +104,7 @@ export function createBeatModsApi(options: { fetchJson?: JsonDocumentFetch } = {
             version: versions
                .filter((version) => version !== null)
                .filter((version) => version.projectId === projectId && compatiblePlatforms.includes(version.platform) && accepts(version))
-               .toSorted((left, right) => semver.rcompare(left.semver, right.semver))
+               .sort((left, right) => semver.rcompare(left.semver, right.semver))
                .at(0)
          }));
       }
@@ -130,16 +130,18 @@ export function createBeatModsApi(options: { fetchJson?: JsonDocumentFetch } = {
 
       const requested = new Set(entries.keys());
       for (;;) {
-         const missing = Map.groupBy(
-            [...entries.values()].flatMap(({ version }) => version.dependencies).filter(({ pId }) => !requested.has(pId)),
-            ({ pId }) => pId
-         );
+         const missing = new Map<number, string[]>();
+         for (const { version } of entries.values()) {
+            for (const { pId, sv } of version.dependencies) {
+               if (!requested.has(pId)) missing.set(pId, [...(missing.get(pId) ?? []), sv]);
+            }
+         }
          if (missing.size === 0) break;
 
          const resolved = await Promise.all(
             [...missing].map(([projectId, ranges]) => {
                requested.add(projectId);
-               return readProject(projectId, (version) => ranges.every(({ sv }) => semver.satisfies(version.semver, sv)));
+               return readProject(projectId, (version) => ranges.every((range) => semver.satisfies(version.semver, range)));
             })
          );
          for (const result of resolved) {
