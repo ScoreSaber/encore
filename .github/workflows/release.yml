@@ -31,14 +31,13 @@ jobs:
          sha: ${{ steps.version.outputs.sha }}
       steps:
          - name: Checkout
-           uses: actions/checkout@v5
+           uses: actions/checkout@v7
            with:
               fetch-depth: 0
 
          - name: Setup Vite+
-           uses: voidzero-dev/setup-vp@v1.17.0
+           uses: voidzero-dev/setup-vp@v1.22.0
            with:
-              node-version-file: .node-version
               run-install: false
 
          - name: Resolve release version
@@ -127,14 +126,13 @@ jobs:
       runs-on: ubuntu-latest
       steps:
          - name: Checkout
-           uses: actions/checkout@v5
+           uses: actions/checkout@v7
            with:
               ref: ${{ needs.version.outputs.sha }}
 
          - name: Setup Vite+
-           uses: voidzero-dev/setup-vp@v1.17.0
+           uses: voidzero-dev/setup-vp@v1.22.0
            with:
-              node-version-file: .node-version
               cache: true
               run-install: false
 
@@ -151,7 +149,7 @@ jobs:
            run: tar -C apps/main -czf encore-out.tar.gz out
 
          - name: Upload app build
-           uses: actions/upload-artifact@v6
+           uses: actions/upload-artifact@v7
            with:
               name: app-out
               path: encore-out.tar.gz
@@ -227,19 +225,18 @@ jobs:
                  linux_packages: flatpak flatpak-builder musl-tools xz-utils
       steps:
          - name: Checkout
-           uses: actions/checkout@v5
+           uses: actions/checkout@v7
            with:
               ref: ${{ needs.version.outputs.sha }}
 
          - name: Setup Vite+
-           uses: voidzero-dev/setup-vp@v1.17.0
+           uses: voidzero-dev/setup-vp@v1.22.0
            with:
-              node-version-file: .node-version
               cache: true
               run-install: false
 
          - name: Cache package downloads
-           uses: actions/cache@v5
+           uses: actions/cache@v6
            with:
               path: |
                  ~/.cache/electron
@@ -256,7 +253,7 @@ jobs:
            run: vp install --frozen-lockfile --ignore-scripts
 
          - name: Download app build
-           uses: actions/download-artifact@v7
+           uses: actions/download-artifact@v8
            with:
               name: app-out
               path: .release-build
@@ -269,10 +266,10 @@ jobs:
 
          - name: Cache Flatpak runtimes
            if: matrix.flatpak
-           uses: actions/cache@v5
+           uses: actions/cache@v6
            with:
               path: ~/.local/share/flatpak
-              key: flatpak-25.08-${{ runner.os }}
+              key: flatpak-26.08-${{ runner.os }}
 
          - name: Install Linux package tools
            if: matrix.linux_packages != ''
@@ -285,9 +282,9 @@ jobs:
            run: |
               flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
               flatpak install --user --noninteractive --arch=x86_64 flathub \
-                 org.freedesktop.Platform//25.08 \
-                 org.freedesktop.Sdk//25.08 \
-                 org.electronjs.Electron2.BaseApp//25.08
+                 org.freedesktop.Platform//26.08 \
+                 org.freedesktop.Sdk//26.08 \
+                 org.electronjs.Electron2.BaseApp//26.08
 
          - name: Build launch watchdog
            run: vp exec --filter encore -- node native/watchdog/build.ts
@@ -336,7 +333,7 @@ jobs:
 
          - name: Set up uv
            if: matrix.artifact == 'encore-linux-arm64'
-           uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+           uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
            with:
               enable-cache: false
 
@@ -380,7 +377,7 @@ jobs:
               vp exec --filter encore -- electron-builder @arguments
 
          - name: Upload release asset
-           uses: actions/upload-artifact@v6
+           uses: actions/upload-artifact@v7
            with:
               name: ${{ matrix.artifact }}
               path: ${{ matrix.artifact_paths }}
@@ -396,14 +393,13 @@ jobs:
          contents: read
       steps:
          - name: Checkout
-           uses: actions/checkout@v5
+           uses: actions/checkout@v7
            with:
               ref: ${{ needs.version.outputs.sha }}
 
          - name: Setup Vite+
-           uses: voidzero-dev/setup-vp@v1.17.0
+           uses: voidzero-dev/setup-vp@v1.22.0
            with:
-              node-version-file: .node-version
               cache: true
               run-install: false
 
@@ -416,7 +412,7 @@ jobs:
          - name: Install Android SDK packages
            run: |
               "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-                 "platforms;android-36" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+                 "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
          - name: Install dependencies
            run: vp install --frozen-lockfile --ignore-scripts
@@ -458,7 +454,7 @@ jobs:
               trap 'rm -f "$keystore"' EXIT
               printf '%s' "$ENCORE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
 
-              apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+              apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
               mkdir -p release-quest
               apk="release-quest/Encore-$RELEASE_VERSION-quest.apk"
               "$apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:ENCORE_ANDROID_KEYSTORE_PASSWORD \
@@ -466,7 +462,7 @@ jobs:
               "$apksigner" verify "$apk"
 
          - name: Upload Quest release asset
-           uses: actions/upload-artifact@v6
+           uses: actions/upload-artifact@v7
            with:
               name: encore-quest
               path: release-quest/*-quest.apk
@@ -483,7 +479,7 @@ jobs:
       runs-on: ubuntu-latest
       steps:
          - name: Download release assets
-           uses: actions/download-artifact@v7
+           uses: actions/download-artifact@v8
            with:
               path: artifacts
               pattern: encore-*
@@ -522,7 +518,7 @@ jobs:
       runs-on: ubuntu-latest
       steps:
          - name: Checkout tap
-           uses: actions/checkout@v5
+           uses: actions/checkout@v7
            with:
               repository: ScoreSaber/homebrew-tap
               ssh-key: ${{ secrets.ENCORE_HOMEBREW_TAP_DEPLOY_KEY }}
@@ -576,14 +572,13 @@ jobs:
       runs-on: ubuntu-latest
       steps:
          - name: Checkout release branch
-           uses: actions/checkout@v5
+           uses: actions/checkout@v7
            with:
               ref: ${{ github.ref_name }}
 
          - name: Setup Vite+
-           uses: voidzero-dev/setup-vp@v1.17.0
+           uses: voidzero-dev/setup-vp@v1.22.0
            with:
-              node-version-file: .node-version
               run-install: false
 
          - name: Update package version

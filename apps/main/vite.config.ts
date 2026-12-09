@@ -59,10 +59,7 @@ const electronPlugins = await electron({
          customLogger: logger,
          resolve: mainResolve,
          build: {
-            outDir: mainOutPath,
-            rolldownOptions: {
-               external: ['electron']
-            }
+            outDir: mainOutPath
          }
       }
    },
@@ -76,7 +73,6 @@ const electronPlugins = await electron({
          build: {
             outDir: preloadOutPath,
             rolldownOptions: {
-               external: ['electron'],
                output: {
                   format: 'cjs',
                   entryFileNames: '[name].cjs'
@@ -106,9 +102,6 @@ export default {
       viteReact(),
       tailwindcss()
    ],
-   server: {
-      sourcemapIgnoreList: (sourcePath: string) => sourcePath.includes('/node_modules/')
-   },
    build: {
       outDir: rendererOutPath,
       emptyOutDir: true,

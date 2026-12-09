@@ -56,88 +56,82 @@ type Resolve = (
 ) => Result<{ targetId: string; implementation: ApiImplementation | undefined }, HttpFailure>;
 
 function defineProcedureRoutes(api: DomainApi, resolve: Resolve) {
-   return Object.entries(api.procedures).map(
-      ([method, procedure]): Route => ({
-         method: 'POST',
-         path: receiverProcedurePath(api.namespace, method),
-         authenticated: true,
-         handle: async (request, response, context) => {
-            const target = resolve(request, context, api, procedure.capability);
-            if (Result.isError(target)) return writeError(response, target.error);
-            const handler = target.value.implementation?.procedures.get(method);
-            if (!handler) return writeError(response, unsupported);
+   return Object.entries(api.procedures).map(([method, procedure]): Route => ({
+      method: 'POST',
+      path: receiverProcedurePath(api.namespace, method),
+      authenticated: true,
+      handle: async (request, response, context) => {
+         const target = resolve(request, context, api, procedure.capability);
+         if (Result.isError(target)) return writeError(response, target.error);
+         const handler = target.value.implementation?.procedures.get(method);
+         if (!handler) return writeError(response, unsupported);
 
-            const body = procedure.input ? await readJsonBody(request) : Result.ok({});
-            if (Result.isError(body)) return writeError(response, body.error);
+         const body = procedure.input ? await readJsonBody(request) : Result.ok({});
+         if (Result.isError(body)) return writeError(response, body.error);
 
-            const parsed = procedure.input ? procedure.input.safeParse(body.value) : { success: true, data: {} };
-            if (!parsed.success) return writeError(response, failure(400, 'receiver.rpc.invalid-request'));
-            const input = apiInputSchema.parse(parsed.data);
-            if (!namesServedTargets(input, context)) return writeError(response, nestedTargetNotFound);
+         const parsed = procedure.input ? procedure.input.safeParse(body.value) : { success: true, data: {} };
+         if (!parsed.success) return writeError(response, failure(400, 'receiver.rpc.invalid-request'));
+         const input = apiInputSchema.parse(parsed.data);
+         if (!namesServedTargets(input, context)) return writeError(response, nestedTargetNotFound);
 
-            const value = await handler(target.value.targetId, input);
-            writeJson(response, 200, { protocolVersion: receiverProtocolVersion, value });
-         }
-      })
-   );
+         const value = await handler(target.value.targetId, input);
+         writeJson(response, 200, { protocolVersion: receiverProtocolVersion, value });
+      }
+   }));
 }
 
 function defineUploadRoutes(api: DomainApi, resolve: Resolve) {
-   return Object.entries(api.uploads ?? {}).map(
-      ([method, upload]): Route => ({
-         method: 'POST',
-         path: receiverUploadPath(api.namespace, method),
-         authenticated: true,
-         handle: async (request, response, context) => {
-            const target = resolve(request, context, api, upload.capability);
-            if (Result.isError(target)) return writeError(response, target.error);
-            const handler = target.value.implementation?.uploads.get(method);
-            if (!handler) return writeError(response, unsupported);
+   return Object.entries(api.uploads ?? {}).map(([method, upload]): Route => ({
+      method: 'POST',
+      path: receiverUploadPath(api.namespace, method),
+      authenticated: true,
+      handle: async (request, response, context) => {
+         const target = resolve(request, context, api, upload.capability);
+         if (Result.isError(target)) return writeError(response, target.error);
+         const handler = target.value.implementation?.uploads.get(method);
+         if (!handler) return writeError(response, unsupported);
 
-            const encoded = new URL(request.url ?? '/', 'https://receiver.local').searchParams.get('input');
-            const input = Result.try({
-               try: () => apiInputSchema.parse(upload.input.parse(JSON.parse(encoded ?? ''))),
-               catch: () => failure(400, 'receiver.upload.invalid-request')
-            });
-            if (Result.isError(input)) return writeError(response, input.error);
-            if (!namesServedTargets(input.value, context)) return writeError(response, nestedTargetNotFound);
+         const encoded = new URL(request.url ?? '/', 'https://receiver.local').searchParams.get('input');
+         const input = Result.try({
+            try: () => apiInputSchema.parse(upload.input.parse(JSON.parse(encoded ?? ''))),
+            catch: () => failure(400, 'receiver.upload.invalid-request')
+         });
+         if (Result.isError(input)) return writeError(response, input.error);
+         if (!namesServedTargets(input.value, context)) return writeError(response, nestedTargetNotFound);
 
-            const uploaded = await handler(target.value.targetId, input.value, request);
-            if (Result.isError(uploaded)) return writeError(response, serviceFailure(uploaded.error));
+         const uploaded = await handler(target.value.targetId, input.value, request);
+         if (Result.isError(uploaded)) return writeError(response, serviceFailure(uploaded.error));
 
-            writeJson(response, 200, { protocolVersion: receiverProtocolVersion });
-         }
-      })
-   );
+         writeJson(response, 200, { protocolVersion: receiverProtocolVersion });
+      }
+   }));
 }
 
 function defineDownloadRoutes(api: DomainApi, resolve: Resolve) {
-   return Object.entries(api.downloads ?? {}).map(
-      ([method, download]): Route => ({
-         method: 'POST',
-         path: receiverDownloadPath(api.namespace, method),
-         authenticated: true,
-         handle: async (request, response, context) => {
-            const target = resolve(request, context, api, download.capability);
-            if (Result.isError(target)) return writeError(response, target.error);
-            const handler = target.value.implementation?.downloads.get(method);
-            if (!handler) return writeError(response, unsupported);
+   return Object.entries(api.downloads ?? {}).map(([method, download]): Route => ({
+      method: 'POST',
+      path: receiverDownloadPath(api.namespace, method),
+      authenticated: true,
+      handle: async (request, response, context) => {
+         const target = resolve(request, context, api, download.capability);
+         if (Result.isError(target)) return writeError(response, target.error);
+         const handler = target.value.implementation?.downloads.get(method);
+         if (!handler) return writeError(response, unsupported);
 
-            const body = await readJsonBody(request);
-            if (Result.isError(body)) return writeError(response, body.error);
-            const parsed = download.input.safeParse(body.value);
-            if (!parsed.success) return writeError(response, failure(400, 'receiver.download.invalid-request'));
-            const input = apiInputSchema.parse(parsed.data);
-            if (!namesServedTargets(input, context)) return writeError(response, nestedTargetNotFound);
+         const body = await readJsonBody(request);
+         if (Result.isError(body)) return writeError(response, body.error);
+         const parsed = download.input.safeParse(body.value);
+         if (!parsed.success) return writeError(response, failure(400, 'receiver.download.invalid-request'));
+         const input = apiInputSchema.parse(parsed.data);
+         if (!namesServedTargets(input, context)) return writeError(response, nestedTargetNotFound);
 
-            const opened = await handler(target.value.targetId, input);
-            if (Result.isError(opened)) return writeError(response, serviceFailure(opened.error));
+         const opened = await handler(target.value.targetId, input);
+         if (Result.isError(opened)) return writeError(response, serviceFailure(opened.error));
 
-            response.writeHead(200, { 'content-type': 'application/octet-stream' });
-            await Result.tryPromise(() => pipeline(Readable.from(opened.value), response));
-         }
-      })
-   );
+         response.writeHead(200, { 'content-type': 'application/octet-stream' });
+         await Result.tryPromise(() => pipeline(Readable.from(opened.value), response));
+      }
+   }));
 }
 
 function namesServedTargets(value: IpcTransportValue, context: ReceiverRouteContext): boolean {

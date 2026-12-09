@@ -14,8 +14,8 @@ mkdir -p "$app/files/bin" "$app/files/share/encore" "$app/files/share/applicatio
 cat > "$app/metadata" <<METADATA
 [Application]
 name=$id
-runtime=org.freedesktop.Platform/aarch64/25.08
-sdk=org.freedesktop.Sdk/aarch64/25.08
+runtime=org.freedesktop.Platform/aarch64/26.08
+sdk=org.freedesktop.Sdk/aarch64/26.08
 command=encore-installer
 METADATA
 

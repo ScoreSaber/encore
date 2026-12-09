@@ -65,9 +65,7 @@ export function useVersionDownload() {
    );
 
    const refresh = useCallback(async () => {
-      await Result.tryPromise(() =>
-         queryClient.fetchQuery({ queryKey, queryFn: async () => unwrapTarget(await downloads.refreshCatalog({ targetId })) })
-      );
+      await Result.tryPromise(() => queryClient.query({ queryKey, queryFn: async () => unwrapTarget(await downloads.refreshCatalog({ targetId })) }));
    }, [downloads, queryClient, queryKey, targetId]);
 
    const check = useCallback(

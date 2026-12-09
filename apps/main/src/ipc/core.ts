@@ -14,7 +14,7 @@ export const linkRegistrationSchema = z.object({ registered: z.boolean() });
 export type LinkProtocolState = { scheme: string; registered: boolean; canUnregister: boolean };
 export type LinkProtocolResult = IpcResult<LinkProtocolState>;
 
-export class IpcInvokeError extends TaggedError('IpcInvokeError')<{ code: string; message: string }>() {}
+export class IpcInvokeError extends TaggedError('IpcInvokeError')<{ code: string; message: string }> {}
 
 export type IpcResult<Value = IpcSerializable> =
    | {

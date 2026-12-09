@@ -74,7 +74,7 @@ function createReceiverRouteContext(
    };
    const getAttachedTargets = () =>
       listAttached().flatMap((target) =>
-         target.kind === 'quest' && receiverAttachedTargetIdSchema.safeParse(target.id).success
+         target.kind === 'quest' && receiverAttachedTargetIdSchema.validate(target.id)
             ? [{ ...target, kind: target.kind, capabilities: servedCapabilities(target) }]
             : []
       );

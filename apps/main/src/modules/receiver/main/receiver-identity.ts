@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { SecretStore } from '@/lib/security/secret-store';
 
-import { createPrivateKey, X509Certificate } from 'node:crypto';
+import { createPrivateKey, KeyObject, X509Certificate } from 'node:crypto';
 import { hostname } from 'node:os';
 
 const identitySecretKey = 'receiver:identity';
@@ -85,9 +85,9 @@ export function createReceiverIdentityStore(options: { secretStore: SecretStore 
 }
 
 async function generateReceiverIdentity(name: string) {
+   await import('reflect-metadata');
    const x509 = await import('@peculiar/x509');
    const crypto = globalThis.crypto;
-   x509.cryptoProvider.set(crypto);
 
    const keys = await crypto.subtle.generateKey(keyAlgorithm, true, ['sign', 'verify']);
    const now = Date.now();
@@ -109,11 +109,8 @@ async function generateReceiverIdentity(name: string) {
       crypto
    );
 
-   const privateKey = await crypto.subtle.exportKey('pkcs8', keys.privateKey);
    const certificatePem = certificate.toString('pem');
-   const privateKeyPem = createPrivateKey({ key: Buffer.from(privateKey), format: 'der', type: 'pkcs8' })
-      .export({ format: 'pem', type: 'pkcs8' })
-      .toString();
+   const privateKeyPem = KeyObject.from(keys.privateKey).export({ format: 'pem', type: 'pkcs8' });
 
    return {
       certificatePem,

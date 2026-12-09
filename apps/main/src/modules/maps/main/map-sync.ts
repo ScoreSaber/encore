@@ -32,9 +32,8 @@ export function createMapSyncService(options: {
 
    function plan(request: MapSyncRequest) {
       return Result.gen(async function* () {
-         const [listedFirst, listedSecond] = await Promise.all([listMaps(request.first), listMaps(request.second)]);
-         const first = yield* listedFirst;
-         const second = yield* listedSecond;
+         const listings = await Promise.all([listMaps(request.first), listMaps(request.second)]);
+         const [first, second] = yield* Result.all(listings);
          const inFirst = new Set(first.map((map) => map.hash));
          const inSecond = new Set(second.map((map) => map.hash));
          return Result.ok<Transfer[]>([

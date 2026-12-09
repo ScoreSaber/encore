@@ -114,7 +114,7 @@ export function createTargetRegistry(options: {
 
    async function dispatch(api: DomainApi, method: string, targetId: TargetId, input: ApiInput): Promise<TargetCallResult<IpcTransportValue>> {
       const { remote, result } = await forward(api, method, targetId, input);
-      if (!remote || result.status !== 'ok' || getProcedure(api, method).output.safeParse(result.value).success) return result;
+      if (!remote || result.status !== 'ok' || getProcedure(api, method).output.validate(result.value)) return result;
 
       return { status: 'unavailable', targetId, error: createProblem('targets.response.invalid', { cause: `${api.namespace}.${method}` }) };
    }

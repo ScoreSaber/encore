@@ -19,7 +19,7 @@ export function receiverAddressUrl({ host, port }: ReceiverAddress) {
 export function parseReceiverHost(address: string): Result<ReceiverAddress, Problem> {
    const trimmed = address.trim();
    const explicitScheme = trimmed.includes('://');
-   const host = z.ipv6().safeParse(trimmed).success ? `[${trimmed}]` : trimmed;
+   const host = z.ipv6().validate(trimmed) ? `[${trimmed}]` : trimmed;
    const parsed = Result.try({
       try: () => new URL(explicitScheme ? host : `https://${host}`),
       catch: () => createProblem('receiver.remote.host.invalid')
@@ -34,7 +34,7 @@ export function parseReceiverHost(address: string): Result<ReceiverAddress, Prob
    const hostname = url.hostname.replace(/^\[|\]$/g, '');
    const explicitPort = host.split('/')[explicitScheme ? 2 : 0]?.match(/:(\d+)$/)?.[1];
    const port = explicitPort ? Number(explicitPort) : explicitScheme ? 443 : defaultReceiverPort;
-   if (!receiverBindHostSchema.safeParse(hostname).success || !receiverPortSchema.safeParse(port).success) {
+   if (!receiverBindHostSchema.validate(hostname) || !receiverPortSchema.validate(port)) {
       return Result.err(createProblem('receiver.remote.host.out-of-range'));
    }
 

@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 
@@ -49,8 +49,9 @@ function MasterDetailList({ className, itemIds, selectedId, onSelect, scrollToIn
          role="listbox"
          tabIndex={0}
          aria-activedescendant={selectedId === null ? undefined : `master-detail-row-${selectedId}`}
+         contentClassName="block! w-full! min-w-0!"
          className={cn(
-            'min-h-0 min-w-0 border-r outline-none [&>[data-slot=scroll-area-viewport]>div]:!block [&>[data-slot=scroll-area-viewport]>div]:!w-full [&>[data-slot=scroll-area-viewport]>div]:!min-w-0 [&>[data-slot=scroll-area-scrollbar]]:z-20 [&>[data-slot=scroll-area-scrollbar]]:w-2 [&>[data-slot=scroll-area-scrollbar]]:border-l-0 [&>[data-slot=scroll-area-scrollbar]]:bg-transparent [&>[data-slot=scroll-area-scrollbar]]:p-0.5',
+            'min-h-0 min-w-0 border-r outline-none [&>[data-slot=scroll-area-scrollbar]]:z-20 [&>[data-slot=scroll-area-scrollbar]]:w-2 [&>[data-slot=scroll-area-scrollbar]]:border-l-0 [&>[data-slot=scroll-area-scrollbar]]:bg-transparent [&>[data-slot=scroll-area-scrollbar]]:p-0.5',
             className
          )}
          onKeyDown={(event) => {
@@ -63,6 +64,11 @@ function MasterDetailList({ className, itemIds, selectedId, onSelect, scrollToIn
       </ScrollArea>
    );
 }
+
+type VirtualListStyle = CSSProperties & {
+   '--master-detail-height': string;
+   '--master-detail-row-transform'?: string;
+};
 
 function VirtualMasterDetailList<Item>({
    items,
@@ -86,25 +92,25 @@ function VirtualMasterDetailList<Item>({
       estimateSize: () => estimateSize,
       overscan: 12
    });
+   const listStyle: VirtualListStyle = { '--master-detail-height': `${virtualizer.getTotalSize()}px` };
 
    return (
-      <MasterDetailList
-         {...props}
-         viewportRef={viewport}
-         itemIds={itemIds}
-         scrollToIndex={(index) => virtualizer.scrollToIndex(index, { align: 'auto' })}
-      >
+      <MasterDetailList {...props} viewportRef={viewport} itemIds={itemIds} scrollToIndex={virtualizer.scrollToIndex}>
          {header}
-         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+         <div className="relative h-(--master-detail-height) w-full" style={listStyle}>
             {virtualizer.getVirtualItems().map((row) => {
                const item = items[row.index];
                if (!item) return null;
+               const rowStyle: VirtualListStyle = {
+                  '--master-detail-height': `${row.size}px`,
+                  '--master-detail-row-transform': `translateY(${row.start}px)`
+               };
 
                return (
                   <div
                      key={getItemId(item)}
-                     className="absolute top-0 left-0 w-full"
-                     style={{ height: row.size, transform: `translateY(${row.start}px)` }}
+                     className="absolute top-0 left-0 h-(--master-detail-height) w-full transform-(--master-detail-row-transform)"
+                     style={rowStyle}
                   >
                      {children(item)}
                   </div>
@@ -137,8 +143,9 @@ function MasterDetailPane({ className, ...props }: ComponentProps<'div'>) {
    return (
       <ScrollArea
          data-slot="master-detail-pane"
+         contentClassName="block! h-full! w-full! min-w-0!"
          className={cn(
-            'bg-card min-h-0 min-w-0 [&>[data-slot=scroll-area-viewport]>div]:!block [&>[data-slot=scroll-area-viewport]>div]:!h-full [&>[data-slot=scroll-area-viewport]>div]:!w-full [&>[data-slot=scroll-area-viewport]>div]:!min-w-0 [&>[data-slot=scroll-area-scrollbar]]:w-2 [&>[data-slot=scroll-area-scrollbar]]:border-l-0 [&>[data-slot=scroll-area-scrollbar]]:bg-transparent [&>[data-slot=scroll-area-scrollbar]]:p-0.5',
+            'bg-card min-h-0 min-w-0 [&>[data-slot=scroll-area-scrollbar]]:w-2 [&>[data-slot=scroll-area-scrollbar]]:border-l-0 [&>[data-slot=scroll-area-scrollbar]]:bg-transparent [&>[data-slot=scroll-area-scrollbar]]:p-0.5',
             className
          )}
       >

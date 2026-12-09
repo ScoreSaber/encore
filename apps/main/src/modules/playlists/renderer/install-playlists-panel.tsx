@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
 import { Result } from 'better-result';
 import { FolderOpen, Plus } from 'lucide-react';
 import { useTranslations } from 'use-intl';
@@ -12,7 +11,7 @@ import { matchesQuery, selectionState, useCollectionSelection, type CollectionSe
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 
 import type { TargetPlaylistCollectionRequest } from '@/modules/playlists/api';
 import {
@@ -100,7 +99,7 @@ function InstallPlaylistsPanel({
       setFolderResult(Result.isError(opened) ? 'failed' : opened.value.status === 'opened' ? null : opened.value.status);
    };
 
-   const columns: ColumnDef<LocalPlaylistSummary>[] = [
+   const columns: DataTableColumn<LocalPlaylistSummary>[] = [
       {
          id: 'select',
          size: 40,

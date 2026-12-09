@@ -104,7 +104,7 @@ export function useInstallEditor(request: InstallActionRequest) {
       );
    }, [installs, request, state]);
 
-   const canSave = (state.status === 'editing' || state.status === 'failed') && installNameSchema.safeParse(state.name).success;
+   const canSave = (state.status === 'editing' || state.status === 'failed') && installNameSchema.validate(state.name);
 
    return { state, canSave, open, close, edit, choosePath, save, dialog: chooser.dialog };
 }

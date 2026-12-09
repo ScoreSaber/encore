@@ -217,7 +217,7 @@ export function parseModelLink(value: string): ModelLinkParse {
    if (!url || url.protocol.slice(0, -1).toLowerCase() !== modelLinkScheme) return { status: 'invalid', issue: 'unsupported-link' };
 
    const [first, second] = `${url.host}${url.pathname}`.split('/').filter(Boolean);
-   const isTypedLink = first === 'note_bloq' || modelTypeSchema.safeParse(first).success;
+   const isTypedLink = first === 'note_bloq' || modelTypeSchema.validate(first);
    const id = modelAssetIdSchema.safeParse(isTypedLink ? second : first);
    if (!id.success || url.username || url.password) return { status: 'invalid', issue: 'invalid-id' };
 

@@ -64,7 +64,12 @@ export function createQuestOwnerAuth(secrets: SecretStore) {
       return restored;
    }
 
-   async function post<Schema extends z.ZodType>(url: string, body: Record<string, string>, schema: Schema, signal: AbortSignal) {
+   async function post<Schema extends z.ZodType>(
+      url: string,
+      body: Record<string, string>,
+      schema: Schema,
+      signal: AbortSignal
+   ): Promise<Result<z.output<Schema>, Problem>> {
       const response = await Result.tryPromise({
          try: async () => {
             const sent = await fetch(url, {
