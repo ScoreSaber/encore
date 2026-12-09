@@ -1,10 +1,9 @@
-import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslations } from 'use-intl';
 
 import { RefreshButton } from '@/components/refresh-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import type { BSManagerVersion, ReadyBSManagerPlan } from '@/modules/bsmanager/contract';
@@ -119,7 +118,7 @@ function BSManagerPlanBody({
 }) {
    const t = useTranslations('bsmanager');
 
-   const columns: ColumnDef<BSManagerVersion>[] = [
+   const columns: DataTableColumn<BSManagerVersion>[] = [
       {
          id: 'select',
          size: 40,

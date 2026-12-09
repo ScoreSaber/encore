@@ -9,15 +9,22 @@ import { cn } from '@/components/utils';
 function ScrollArea({
    className,
    children,
+   contentClassName,
    viewportRef,
    ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
+   contentClassName?: string;
    viewportRef?: React.Ref<React.ComponentRef<typeof ScrollAreaPrimitive.Viewport>>;
 }) {
    return (
       <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn('relative', className)} {...props}>
-         <ScrollAreaPrimitive.Viewport ref={viewportRef} data-slot="scroll-area-viewport" className="size-full rounded-[inherit] outline-none">
-            {children}
+         <ScrollAreaPrimitive.Viewport
+            ref={viewportRef}
+            data-slot="scroll-area-viewport"
+            disableImplicitContentElement
+            className="size-full rounded-[inherit] outline-none"
+         >
+            <ScrollAreaPrimitive.Content className={contentClassName}>{children}</ScrollAreaPrimitive.Content>
          </ScrollAreaPrimitive.Viewport>
          <ScrollBar />
          <ScrollAreaPrimitive.Corner />

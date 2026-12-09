@@ -8,12 +8,12 @@
       "start": "node dist/cli.cjs"
    },
    "dependencies": {
-      "better-result": "2.8.2",
-      "zod": "4.4.3"
+      "better-result": "3.0.1",
+      "zod": "4.6.7"
    },
    "devDependencies": {
-      "@types/node": "24.12.2",
+      "@types/node": "26.6.11",
       "esbuild": "0.28.2",
-      "typescript": "5.9.3"
+      "typescript": "7.0.2"
    }
 }

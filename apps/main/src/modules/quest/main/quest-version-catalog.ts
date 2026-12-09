@@ -47,7 +47,7 @@ export function createQuestVersionCatalog(options: { fetchJson?: QuestCatalogFet
    const fetchJson = options.fetchJson ?? fetchQuestJson;
 
    async function plan(installedVersion: string): Promise<Result<QuestVersionPlan, Problem>> {
-      if (!gameVersionSchema.safeParse(installedVersion).success) {
+      if (!gameVersionSchema.validate(installedVersion)) {
          return Result.err(createProblem('quest.patch.invalid-version'));
       }
       const cores = await fetchJson(questCoreModsUrl);

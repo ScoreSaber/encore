@@ -1,6 +1,5 @@
-import { createHashHistory } from '@tanstack/history';
 import { QueryClient } from '@tanstack/react-query';
-import { createRouter } from '@tanstack/react-router';
+import { createHashHistory, createRouter } from '@tanstack/react-router';
 import { AlertCircle } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 

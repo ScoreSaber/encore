@@ -66,7 +66,10 @@ export const beatModsEntrySchema = z
 export type BeatModsEntry = z.infer<typeof beatModsEntrySchema>;
 
 const beatModsListSchema = z.array(beatModsEntrySchema.nullable().catch(null));
-const beatModsProjectVersionsSchema = z.object({ versions: z.array(versionSchema.nullable().catch(null)) });
+const beatModsProjectSchema = z.object({
+   project: projectSchema.nullable().catch(null),
+   versions: z.array(versionSchema.nullable().catch(null))
+});
 const beatModsHashLookupSchema = z.record(
    md5Schema,
    z
@@ -92,24 +95,30 @@ export function createBeatModsApi(options: { fetchJson?: JsonDocumentFetch } = {
          return listed.error.code === 'json.not-found' ? Result.ok([]) : Result.err(toBeatModsProblem(listed.error));
       }
 
+      async function readProject(projectId: number, accepts: (version: BeatModsEntry['version']) => boolean) {
+         const url = new URL(`${apiPath}/mods/${projectId}`, beatModsOrigin);
+         url.searchParams.set('status', 'verified');
+         const read = await readJson(url, beatModsProjectSchema);
+         return read.map(({ project, versions }) => ({
+            project,
+            version: versions
+               .filter((version) => version !== null)
+               .filter((version) => version.projectId === projectId && compatiblePlatforms.includes(version.platform) && accepts(version))
+               .sort((left, right) => semver.rcompare(left.semver, right.semver))
+               .at(0)
+         }));
+      }
+
       const compatible = await Promise.all(
          listed.value
             .filter((entry) => entry !== null)
             .map(async (entry) => {
                if (compatiblePlatforms.includes(entry.version.platform)) return Result.ok(entry);
 
-               const detailUrl = new URL(`${apiPath}/mods/${entry.project.id}`, beatModsOrigin);
-               detailUrl.searchParams.set('status', 'verified');
-               const detail = await readJson(detailUrl, beatModsProjectVersionsSchema);
-               return detail.map(({ versions }) => {
-                  const version = versions.find(
-                     (version) =>
-                        version?.projectId === entry.project.id &&
-                        compatiblePlatforms.includes(version.platform) &&
-                        version.supportedGameVersions.some(({ version }) => version === input.gameVersion)
-                  );
-                  return version ? { project: entry.project, version } : null;
-               });
+               const detail = await readProject(entry.project.id, (version) =>
+                  version.supportedGameVersions.some(({ version }) => version === input.gameVersion)
+               );
+               return detail.map(({ version }) => (version ? { project: entry.project, version } : null));
             })
       );
 
@@ -117,6 +126,29 @@ export function createBeatModsApi(options: { fetchJson?: JsonDocumentFetch } = {
       for (const result of compatible) {
          if (Result.isError(result)) return Result.err(toBeatModsProblem(result.error));
          if (result.value) entries.set(result.value.project.id, result.value);
+      }
+
+      const requested = new Set(entries.keys());
+      for (;;) {
+         const missing = new Map<number, string[]>();
+         for (const { version } of entries.values()) {
+            for (const { pId, sv } of version.dependencies) {
+               if (!requested.has(pId)) missing.set(pId, [...(missing.get(pId) ?? []), sv]);
+            }
+         }
+         if (missing.size === 0) break;
+
+         const resolved = await Promise.all(
+            [...missing].map(([projectId, ranges]) => {
+               requested.add(projectId);
+               return readProject(projectId, (version) => ranges.every((range) => semver.satisfies(version.semver, range)));
+            })
+         );
+         for (const result of resolved) {
+            if (Result.isError(result)) return Result.err(toBeatModsProblem(result.error));
+            const { project, version } = result.value;
+            if (project && version) entries.set(project.id, { project, version });
+         }
       }
 
       for (;;) {

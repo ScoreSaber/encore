@@ -56,6 +56,6 @@ export function createQuestIpcModule(devices: QuestDeviceService, headsets: Ques
          await headsets.retry();
          await devices.refresh();
       },
-      forgetHeadset: async ({ targetId }) => (await headsets.forget(targetId)).map(() => null)
+      forgetHeadset: async ({ targetId }) => Result.map(await headsets.forget(targetId), () => null)
    });
 }

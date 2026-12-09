@@ -15,7 +15,7 @@ import { createProblem, type Problem } from '@/lib/errors';
 import { createSecretStore } from '@/lib/security/secret-store';
 import { questWirelessSettingsPageSchema } from '@/modules/quest/contract';
 
-import { randomUUID, webcrypto } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 const appVersion = appPackage.version;
 const nativeErrorSchema = z.object({
@@ -61,8 +61,6 @@ type BootState =
 
 const pendingNative = createPendingCalls();
 let bootState: BootState = { status: 'awaiting-bootstrap' };
-
-if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto, writable: true, configurable: true });
 
 function reportFatal(cause: unknown) {
    console.error(cause);
@@ -179,11 +177,11 @@ async function start(platform: 'android' | 'darwin', bootstrap: z.infer<typeof b
          openLink: async (url) => (await callNative('openLink', { url })).andThen((value) => readNative(openedLinkSchema, value))
       }
    });
-   const [daemonStarted, hostRestored] = await Promise.all([
+   const checks = await Promise.all([
       Result.tryPromise({ try: async () => quest?.start(), catch: (cause) => createProblem('mobile.start-failed', { cause }) }),
       Result.tryPromise({ try: () => host.ready, catch: (cause) => createProblem('mobile.start-failed', { cause }) })
    ]);
-   const started = daemonStarted.andThen(() => hostRestored);
+   const started = Result.all(checks);
    if (Result.isError(started)) {
       host.dispose();
       await Result.tryPromise({ try: async () => quest?.stop(), catch: (cause) => cause });

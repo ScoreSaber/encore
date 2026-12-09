@@ -53,8 +53,7 @@ export function createSupportIpcModule(support: SupportService) {
          const excerpt = await support.readLog(request);
          if (excerpt.status !== 'ready') return { status: 'failed', detail: excerpt.issue };
 
-         clipboard.writeText(excerpt.text);
-         return { status: 'copied' };
+         return copyText(excerpt.text);
       },
       saveLog: async (request, event): Promise<SupportExportResult> => {
          const excerpt = await support.readLog(request);
@@ -67,8 +66,7 @@ export function createSupportIpcModule(support: SupportService) {
       previewDiagnostics: (request) => support.buildDiagnostics(request),
       exportDiagnostics: async (request, event): Promise<SupportExportResult> => {
          if (request.destination === 'clipboard') {
-            clipboard.writeText(request.text);
-            return { status: 'copied' };
+            return copyText(request.text);
          }
 
          return saveTextFile(event, posix.basename(request.fileName), request.text, [
@@ -76,6 +74,11 @@ export function createSupportIpcModule(support: SupportService) {
          ]);
       }
    });
+}
+
+async function copyText(text: string): Promise<SupportExportResult> {
+   const copied = await Result.tryPromise({ try: () => clipboard.writeText(text), catch: causeMessage });
+   return Result.isError(copied) ? { status: 'failed', detail: copied.error } : { status: 'copied' };
 }
 
 async function openPath(path: string): Promise<SupportLogOpenResult> {

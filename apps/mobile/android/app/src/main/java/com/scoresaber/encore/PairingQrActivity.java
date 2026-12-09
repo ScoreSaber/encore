@@ -12,8 +12,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.camera.camera2.interop.Camera2CameraInfo;
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop;
+import androidx.camera.camera2.interop.Camera2Interop;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
@@ -90,11 +89,10 @@ public class PairingQrActivity extends AppCompatActivity {
         setContentView(layout);
     }
 
-    @ExperimentalCamera2Interop
     private void bindCamera(ProcessCameraProvider provider, PreviewView view) {
         CameraSelector camera = new CameraSelector.Builder()
             .addCameraFilter(cameras -> cameras.stream()
-                .filter(info -> Integer.valueOf(PASSTHROUGH).equals(Camera2CameraInfo.from(info).getCameraCharacteristic(CAMERA_SOURCE)))
+                .filter(info -> Integer.valueOf(PASSTHROUGH).equals(Camera2Interop.getCameraCharacteristics(info).get(CAMERA_SOURCE)))
                 .collect(Collectors.toCollection(ArrayList::new)))
             .build();
         Preview preview = new Preview.Builder().build();

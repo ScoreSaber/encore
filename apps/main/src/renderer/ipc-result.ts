@@ -7,13 +7,13 @@ import { createProblem, type Problem } from '@/lib/errors';
 export class TargetCallError extends TaggedError('TargetCallError')<{
    status: 'unsupported' | 'unavailable';
    message: string;
-}>() {}
+}> {}
 
 class IpcHandlerError extends TaggedError('IpcHandlerError')<{
    code: string;
    message: string;
    detail?: string;
-}>() {}
+}> {}
 
 export function unwrapTarget<Value>(response: TargetCallResult<Value>) {
    if (response.status === 'ok') return response.value;

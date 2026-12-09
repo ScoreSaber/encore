@@ -157,7 +157,7 @@ function overlay(base: Json, incoming: Json): Json {
       );
    }
    if (Array.isArray(base) && Array.isArray(incoming)) return incoming;
-   return scalarSchemas.some((schema) => schema.safeParse(base).success && schema.safeParse(incoming).success) ? incoming : base;
+   return scalarSchemas.some((schema) => schema.validate(base) && schema.validate(incoming)) ? incoming : base;
 }
 
 export function archiveSavedPlayerData({ client, serial }: QuestConnection) {

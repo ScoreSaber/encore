@@ -1,13 +1,18 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 
 import {
+   columnResizingFeature,
+   columnSizingFeature,
+   createSortedRowModel,
    flexRender,
    functionalUpdate,
-   getCoreRowModel,
-   getSortedRowModel,
-   useReactTable,
+   metaHelper,
+   rowSortingFeature,
+   sortFns,
+   tableFeatures,
+   useTable,
    type ColumnDef,
    type Row,
    type RowData,
@@ -21,14 +26,23 @@ import { cn } from '@/components/utils';
 
 import { readTableSorting, writeTableSorting } from '@/renderer/collection/table-sort';
 
-declare module '@tanstack/react-table' {
-   interface ColumnMeta<TData extends RowData, TValue> {
-      className?: string;
-      cellClassName?: string;
-      flex?: boolean;
-      control?: boolean;
-   }
-}
+type DataTableColumnMeta = { className?: string; cellClassName?: string; flex?: boolean; control?: boolean };
+type DataTableStyle = CSSProperties & {
+   '--data-table-height'?: string;
+   '--data-table-min-width'?: string;
+   '--data-table-column-width'?: string;
+};
+
+const features = tableFeatures({
+   columnMeta: metaHelper<DataTableColumnMeta>(),
+   columnResizingFeature,
+   columnSizingFeature,
+   rowSortingFeature,
+   sortFns,
+   sortedRowModel: createSortedRowModel()
+});
+
+export type DataTableColumn<T extends RowData> = ColumnDef<typeof features, T>;
 
 type SortLabel = NonNullable<React.AriaAttributes['aria-sort']>;
 
@@ -44,7 +58,7 @@ const sortLabels: SortLabels = {
    false: 'none'
 };
 
-export function DataTable<T>({
+export function DataTable<T extends RowData>({
    columns,
    data,
    getRowId,
@@ -56,14 +70,14 @@ export function DataTable<T>({
    virtual = true,
    className
 }: {
-   columns: ColumnDef<T>[];
+   columns: DataTableColumn<T>[];
    data: T[];
    getRowId: (item: T) => string;
    label: string;
    tableId?: string;
    defaultSorting?: SortingState;
    rowHeight?: number;
-   rowProps?: (item: T) => React.ComponentProps<'tr'>;
+   rowProps?: (item: T) => Omit<React.ComponentProps<'tr'>, 'style'>;
    virtual?: boolean;
    className?: string;
 }) {
@@ -72,7 +86,8 @@ export function DataTable<T>({
       const remembered = tableId ? readTableSorting(tableId) : [];
       return remembered.length > 0 ? remembered : defaultSorting;
    });
-   const table = useReactTable({
+   const table = useTable({
+      features,
       data,
       columns,
       state: { sorting },
@@ -84,14 +99,12 @@ export function DataTable<T>({
          scrollRef.current?.scrollTo({ top: 0 });
       },
       getRowId,
-      getCoreRowModel: getCoreRowModel(),
-      getSortedRowModel: getSortedRowModel(),
       columnResizeMode: 'onChange',
       defaultColumn: { size: 160, minSize: 64 }
    });
    const rows = table.getRowModel().rows;
-   const columnCount = table.getVisibleLeafColumns().length;
-   const resizing = table.getState().columnSizingInfo.isResizingColumn !== false;
+   const leafColumns = table.getAllLeafColumns();
+   const resizing = table.state.columnResizing.isResizingColumn !== false;
 
    const virtualizer = useVirtualizer({
       count: virtual ? rows.length : 0,
@@ -103,13 +116,17 @@ export function DataTable<T>({
    const lastRow = virtualRows.at(-1);
    const paddingTop = virtualRows[0]?.start ?? 0;
    const paddingBottom = lastRow ? virtualizer.getTotalSize() - lastRow.end : 0;
+   const paddingTopStyle: DataTableStyle = { '--data-table-height': `${paddingTop}px` };
+   const paddingBottomStyle: DataTableStyle = { '--data-table-height': `${paddingBottom}px` };
+   const tableStyle: DataTableStyle = { '--data-table-min-width': `${table.getTotalSize()}px` };
 
-   const renderRow = (row: Row<T>, height: number | undefined) => {
+   const renderRow = (row: Row<typeof features, T>, height: number | undefined) => {
       const extra = rowProps?.(row.original);
+      const rowStyle: DataTableStyle = { '--data-table-height': height === undefined ? undefined : `${height}px` };
 
       return (
-         <TableRow key={row.id} {...extra} style={{ height, ...extra?.style }}>
-            {row.getVisibleCells().map((cell) => {
+         <TableRow key={row.id} {...extra} className={cn('h-(--data-table-height)', extra?.className)} style={rowStyle}>
+            {row.getAllCells().map((cell) => {
                const meta = cell.column.columnDef.meta;
 
                return (
@@ -127,13 +144,16 @@ export function DataTable<T>({
          <table
             data-slot="table"
             aria-label={label}
-            className={cn('w-full table-fixed caption-bottom text-sm', resizing && 'select-none')}
-            style={{ minWidth: table.getTotalSize() }}
+            className={cn('w-full min-w-(--data-table-min-width) table-fixed caption-bottom text-sm', resizing && 'select-none')}
+            style={tableStyle}
          >
             <colgroup>
-               {table.getVisibleLeafColumns().map((column) => (
-                  <col key={column.id} style={column.columnDef.meta?.flex ? undefined : { width: column.getSize() }} />
-               ))}
+               {leafColumns.map((column) => {
+                  const columnStyle: DataTableStyle = {
+                     '--data-table-column-width': column.columnDef.meta?.flex ? undefined : `${column.getSize()}px`
+                  };
+                  return <col key={column.id} className="w-(--data-table-column-width)" style={columnStyle} />;
+               })}
             </colgroup>
 
             <TableHeader className="bg-card sticky top-0 z-10">
@@ -194,7 +214,7 @@ export function DataTable<T>({
             <TableBody>
                {paddingTop > 0 ? (
                   <tr aria-hidden="true">
-                     <td colSpan={columnCount} style={{ height: paddingTop }} />
+                     <td colSpan={leafColumns.length} className="h-(--data-table-height)" style={paddingTopStyle} />
                   </tr>
                ) : null}
 
@@ -208,7 +228,7 @@ export function DataTable<T>({
 
                {paddingBottom > 0 ? (
                   <tr aria-hidden="true">
-                     <td colSpan={columnCount} style={{ height: paddingBottom }} />
+                     <td colSpan={leafColumns.length} className="h-(--data-table-height)" style={paddingBottomStyle} />
                   </tr>
                ) : null}
             </TableBody>
