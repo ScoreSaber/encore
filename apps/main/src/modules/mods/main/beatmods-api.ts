@@ -67,7 +67,6 @@ export type BeatModsEntry = z.infer<typeof beatModsEntrySchema>;
 
 const beatModsListSchema = z.array(beatModsEntrySchema.nullable().catch(null));
 const beatModsProjectSchema = z.object({
-   project: projectSchema.nullable().catch(null),
    versions: z.array(versionSchema.nullable().catch(null))
 });
 const beatModsHashLookupSchema = z.record(
@@ -79,6 +78,10 @@ const beatModsHashLookupSchema = z.record(
 );
 
 export type BeatModsApi = ReturnType<typeof createBeatModsApi>;
+
+export function supportsGameVersion(version: BeatModsEntry['version'], gameVersion: string) {
+   return version.supportedGameVersions.some((game) => game.version === gameVersion);
+}
 
 export function createBeatModsApi(options: { fetchJson?: JsonDocumentFetch } = {}) {
    async function listMods(input: { gameVersion: string; platform: ModPlatform }): Promise<Result<BeatModsEntry[], BeatModsProblem>> {
@@ -95,72 +98,42 @@ export function createBeatModsApi(options: { fetchJson?: JsonDocumentFetch } = {
          return listed.error.code === 'json.not-found' ? Result.ok([]) : Result.err(toBeatModsProblem(listed.error));
       }
 
-      async function readProject(projectId: number, accepts: (version: BeatModsEntry['version']) => boolean) {
-         const url = new URL(`${apiPath}/mods/${projectId}`, beatModsOrigin);
-         url.searchParams.set('status', 'verified');
-         const read = await readJson(url, beatModsProjectSchema);
-         return read.map(({ project, versions }) => ({
-            project,
-            version: versions
-               .filter((version) => version !== null)
-               .filter((version) => version.projectId === projectId && compatiblePlatforms.includes(version.platform) && accepts(version))
-               .sort((left, right) => semver.rcompare(left.semver, right.semver))
-               .at(0)
-         }));
+      function compatible(version: BeatModsEntry['version']) {
+         return compatiblePlatforms.includes(version.platform) && supportsGameVersion(version, input.gameVersion);
       }
 
-      const compatible = await Promise.all(
-         listed.value
-            .filter((entry) => entry !== null)
-            .map(async (entry) => {
-               if (compatiblePlatforms.includes(entry.version.platform)) return Result.ok(entry);
+      const matches = await Promise.all(
+         listed.value.map(async (entry) => {
+            if (!entry || compatible(entry.version)) return Result.ok(entry);
 
-               const detail = await readProject(entry.project.id, (version) =>
-                  version.supportedGameVersions.some(({ version }) => version === input.gameVersion)
-               );
-               return detail.map(({ version }) => (version ? { project: entry.project, version } : null));
-            })
+            const detailUrl = new URL(`${apiPath}/mods/${entry.project.id}`, beatModsOrigin);
+            detailUrl.searchParams.set('status', 'verified');
+            const detail = await readJson(detailUrl, beatModsProjectSchema);
+            return detail.map(({ versions }) => {
+               let version: BeatModsEntry['version'] | undefined;
+               for (const candidate of versions) {
+                  if (candidate?.projectId !== entry.project.id || !compatible(candidate)) continue;
+                  if (!version || semver.gt(candidate.semver, version.semver)) version = candidate;
+               }
+               return version ? { project: entry.project, version } : null;
+            });
+         })
       );
 
       const entries = new Map<number, BeatModsEntry>();
-      for (const result of compatible) {
+      for (const result of matches) {
          if (Result.isError(result)) return Result.err(toBeatModsProblem(result.error));
          if (result.value) entries.set(result.value.project.id, result.value);
-      }
-
-      const requested = new Set(entries.keys());
-      for (;;) {
-         const missing = new Map<number, string[]>();
-         for (const { version } of entries.values()) {
-            for (const { pId, sv } of version.dependencies) {
-               if (!requested.has(pId)) missing.set(pId, [...(missing.get(pId) ?? []), sv]);
-            }
-         }
-         if (missing.size === 0) break;
-
-         const resolved = await Promise.all(
-            [...missing].map(([projectId, ranges]) => {
-               requested.add(projectId);
-               return readProject(projectId, (version) => ranges.every((range) => semver.satisfies(version.semver, range)));
-            })
-         );
-         for (const result of resolved) {
-            if (Result.isError(result)) return Result.err(toBeatModsProblem(result.error));
-            const { project, version } = result.value;
-            if (project && version) entries.set(project.id, { project, version });
-         }
       }
 
       for (;;) {
          const previousCount = entries.size;
          for (const [id, entry] of entries) {
-            if (
-               entry.version.dependencies.some(({ pId, sv }) => {
-                  const dependency = entries.get(pId);
-                  return !dependency || !semver.satisfies(dependency.version.semver, sv);
-               })
-            ) {
+            for (const { pId, sv } of entry.version.dependencies) {
+               const dependency = entries.get(pId);
+               if (dependency && semver.satisfies(dependency.version.semver, sv)) continue;
                entries.delete(id);
+               break;
             }
          }
          if (entries.size === previousCount) return Result.ok([...entries.values()]);

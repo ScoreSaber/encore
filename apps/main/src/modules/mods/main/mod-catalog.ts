@@ -3,7 +3,14 @@ import { z } from 'zod';
 
 import { createPersistentCache, readRecent, setRecent } from '@/lib/content/content-cache';
 import { officialModSourceId, officialModSourceName, type ModCatalogSource, type ModPlatform, type ModSourceStatus } from '@/modules/mods/contract';
-import { beatModsEntrySchema, createBeatModsApi, type BeatModsApi, type BeatModsEntry, type BeatModsProblem } from '@/modules/mods/main/beatmods-api';
+import {
+   beatModsEntrySchema,
+   createBeatModsApi,
+   supportsGameVersion,
+   type BeatModsApi,
+   type BeatModsEntry,
+   type BeatModsProblem
+} from '@/modules/mods/main/beatmods-api';
 import {
    composeModIndex,
    modIndexKey,
@@ -67,18 +74,14 @@ export function createModCatalogService(options: ModCatalogOptions) {
       let cached = readRecent(catalogs, key);
       if (!cached) {
          const stored = await persisted.get(key);
-         if (stored) {
-            cached = stored;
-            setRecent(catalogs, key, stored, maxCachedCatalogs);
-         }
-      }
-      if (cached) {
-         if (Date.now() - cached.fetchedAt >= ttlMs) void refresh(request);
+         if (!stored?.entries.every(({ version }) => supportsGameVersion(version, request.gameVersion))) return refresh(request);
 
-         return compose(request, cached.entries, 'cache', cached.fetchedAt);
+         cached = stored;
+         setRecent(catalogs, key, stored, maxCachedCatalogs);
       }
 
-      return refresh(request);
+      if (Date.now() - cached.fetchedAt >= ttlMs) void refresh(request);
+      return compose(request, cached.entries, 'cache', cached.fetchedAt);
    }
 
    function refresh(request: ModCatalogRequest): Promise<Result<ModIndex, BeatModsProblem>> {
