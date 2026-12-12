@@ -179,29 +179,29 @@ function RemoteTargetRow({ target, disabled, onForget }: { target: Target; disab
          <div className="flex shrink-0 items-center gap-1">
             {offerUpdate && remote?.selfUpdates ? (
                <Tooltip>
-                  <TooltipTrigger asChild>
-                     <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={t('update.action', { version: remote.availableVersion ?? localVersion ?? '' })}
-                        disabled={disabled}
-                        onClick={() => setUpdateOpen(true)}
-                     >
-                        <CircleArrowUp />
-                     </Button>
+                  <TooltipTrigger
+                     render={
+                        <Button
+                           type="button"
+                           variant="ghost"
+                           size="icon-xs"
+                           aria-label={t('update.action', { version: remote.availableVersion ?? localVersion ?? '' })}
+                           disabled={disabled}
+                           onClick={() => setUpdateOpen(true)}
+                        />
+                     }
+                  >
+                     <CircleArrowUp />
                   </TooltipTrigger>
                   <TooltipContent>{t('update.action', { version: remote.availableVersion ?? localVersion ?? '' })}</TooltipContent>
                </Tooltip>
             ) : null}
             <DropdownMenu>
-               <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={disabled}>
-                     <MoreHorizontal />
-                  </Button>
+               <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={disabled} />}>
+                  <MoreHorizontal />
                </DropdownMenuTrigger>
                <DropdownMenuContent align="end">
-                  <DropdownMenuItem variant="destructive" onSelect={() => setForgetOpen(true)}>
+                  <DropdownMenuItem variant="destructive" onClick={() => setForgetOpen(true)}>
                      <Trash2 />
                      {t('forgetAction')}
                   </DropdownMenuItem>

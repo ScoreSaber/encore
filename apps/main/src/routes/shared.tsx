@@ -135,10 +135,8 @@ function SharedContentHelp() {
 
    return (
       <Dialog>
-         <DialogTrigger asChild>
-            <Button type="button" variant="menu" size="icon" className="size-7 rounded-full" aria-label={t('label')}>
-               <CircleHelp />
-            </Button>
+         <DialogTrigger render={<Button type="button" variant="menu" size="icon" round className="size-7" aria-label={t('label')} />}>
+            <CircleHelp />
          </DialogTrigger>
          <DialogContent>
             <DialogHeader>

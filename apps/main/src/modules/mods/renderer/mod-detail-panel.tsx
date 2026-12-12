@@ -85,10 +85,11 @@ function ModDetail({ mods, mod }: { mods: InstallMods; mod: ModSummary }) {
                <RemoteImage
                   src={mod.iconUrl}
                   alt=""
+                  variant="framed"
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  className="bg-muted size-10 shrink-0 rounded-md border object-cover"
+                  className="size-10 shrink-0 object-cover"
                />
             ) : null}
             <div className="min-w-0 flex-1">

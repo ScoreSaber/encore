@@ -52,6 +52,10 @@ function OpenSelectInstallModsDialog({
    const chosen = sources.find((candidate) => sourceKey(candidate) === selectedKey) ?? sources[0];
    const request = { targetId: chosen?.targetId ?? '', installId: chosen?.install.id ?? '' };
    const manyDevices = new Set(sources.map((candidate) => candidate.targetId)).size > 1;
+   const sourceItems = sources.map((candidate) => ({
+      value: sourceKey(candidate),
+      label: manyDevices ? `${candidate.install.name} · ${candidate.targetName}` : candidate.install.name
+   }));
    const source = useQuery({
       ...targetQuery(installKey('mods', request, 'refreshMods'), () => window.encore.mods.refreshMods(request)),
       enabled: chosen !== undefined,
@@ -77,15 +81,21 @@ function OpenSelectInstallModsDialog({
             <div className="flex flex-col gap-3 text-sm">
                <div className="flex flex-col gap-2">
                   <Label htmlFor="mods-source-install">{t('install')}</Label>
-                  <Select value={chosen ? sourceKey(chosen) : ''} onValueChange={setSelectedKey}>
+                  <Select
+                     items={sourceItems}
+                     value={chosen ? sourceKey(chosen) : ''}
+                     onValueChange={(value) => {
+                        if (value !== null) setSelectedKey(value);
+                     }}
+                  >
                      <SelectTrigger id="mods-source-install">
                         <SelectValue />
                      </SelectTrigger>
                      <SelectContent>
                         <SelectGroup>
-                           {sources.map((candidate) => (
-                              <SelectItem key={sourceKey(candidate)} value={sourceKey(candidate)}>
-                                 {manyDevices ? `${candidate.install.name} · ${candidate.targetName}` : candidate.install.name}
+                           {sourceItems.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                 {item.label}
                               </SelectItem>
                            ))}
                         </SelectGroup>

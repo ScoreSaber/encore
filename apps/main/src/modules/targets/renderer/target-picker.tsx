@@ -23,8 +23,17 @@ export function TargetPicker({
    const targetName = useTargetName();
    if (targets.length < 2) return null;
 
+   const items = targets.map((target) => ({ value: target.id, label: targetName(target) }));
+
    return (
-      <Select value={value} disabled={status === 'loading'} onValueChange={onChange}>
+      <Select
+         items={items}
+         value={value}
+         disabled={status === 'loading'}
+         onValueChange={(next) => {
+            if (next !== null) onChange(next);
+         }}
+      >
          <SelectTrigger id={id} className={className} aria-label={label}>
             <SelectValue />
          </SelectTrigger>

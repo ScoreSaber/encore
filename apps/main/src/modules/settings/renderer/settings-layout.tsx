@@ -42,10 +42,10 @@ export function FoldedSettingsSection({
    children: React.ReactNode;
 }) {
    return (
-      <Collapsible open={open} onOpenChange={onOpenChange} asChild>
-         <section className="bg-card/40 border-border/60 min-w-0 rounded-xl border shadow-xs">
+      <section className="bg-card/40 border-border/60 min-w-0 rounded-xl border shadow-xs">
+         <Collapsible open={open} onOpenChange={onOpenChange}>
             <div className="flex items-center gap-4 px-3 sm:px-4">
-               <CollapsibleTrigger className="focus-visible:ring-ring flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md py-2 text-left outline-none focus-visible:ring-2">
+               <CollapsibleTrigger variant="section" className="min-h-11 min-w-0 flex-1">
                   <ChevronRight
                      aria-hidden="true"
                      className={cn(
@@ -58,9 +58,9 @@ export function FoldedSettingsSection({
                </CollapsibleTrigger>
                {control ? <div className="flex shrink-0 items-center gap-2">{control}</div> : null}
             </div>
-            <CollapsibleContent className="border-border/50 [&>*+*]:border-border/50 border-t [&>*+*]:border-t">{children}</CollapsibleContent>
-         </section>
-      </Collapsible>
+            <CollapsibleContent variant="divided">{children}</CollapsibleContent>
+         </Collapsible>
+      </section>
    );
 }
 

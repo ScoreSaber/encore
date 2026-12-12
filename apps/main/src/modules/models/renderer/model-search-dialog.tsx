@@ -66,7 +66,7 @@ function SearchResultRow({ model, onDownload }: { model: CatalogModelSummary; on
 
    return (
       <div className="flex items-center gap-3 rounded-md border p-2">
-         {model.thumbnailUrl ? <RemoteImage src={model.thumbnailUrl} alt="" className="size-12 shrink-0 rounded-sm object-cover" /> : null}
+         {model.thumbnailUrl ? <RemoteImage src={model.thumbnailUrl} alt="" variant="thumbnail" className="size-12 shrink-0 object-cover" /> : null}
 
          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">

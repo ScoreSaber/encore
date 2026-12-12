@@ -85,11 +85,9 @@ function FrameSetupHint({ onMirror, pcId }: { onMirror: InstallMirror['open']; p
             onDismiss={() => void settings.updateApp({ dismissedHints: [...dismissed, hint] })}
             dismissLabel={common('notNow')}
          >
-            <Button asChild size="sm">
-               <AppLink to="/settings/remote" search={{ add: true }}>
-                  <Cable data-icon="inline-start" />
-                  {t('pairAction')}
-               </AppLink>
+            <Button size="sm" nativeButton={false} render={<AppLink to="/settings/remote" search={{ add: true }} />}>
+               <Cable data-icon="inline-start" />
+               {t('pairAction')}
             </Button>
          </HintCard>
       );
@@ -112,7 +110,13 @@ function FrameSetupHint({ onMirror, pcId }: { onMirror: InstallMirror['open']; p
          dismissLabel={common('notNow')}
       >
          {options.length > 1 ? (
-            <Select value={selected.key} onValueChange={setPicked}>
+            <Select
+               items={options.map((option) => ({ value: option.key, label: optionLabel(option) }))}
+               value={selected.key}
+               onValueChange={(value) => {
+                  if (value !== null) setPicked(value);
+               }}
+            >
                <SelectTrigger size="sm" className="w-52" aria-label={t('version')}>
                   <SelectValue />
                </SelectTrigger>
@@ -157,7 +161,7 @@ function HintCard({
          </div>
          <div className="flex flex-wrap items-center gap-2">
             {children}
-            <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onDismiss}>
+            <Button type="button" variant="menu" size="sm" onClick={onDismiss}>
                {dismissLabel}
             </Button>
          </div>

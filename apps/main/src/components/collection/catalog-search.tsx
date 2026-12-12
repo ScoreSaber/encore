@@ -101,7 +101,7 @@ export function CatalogSearchDialog<Item, Issue>({
                <div className="flex items-baseline gap-3">
                   <DialogTitle>{labels.title}</DialogTitle>
                   <CopyPathContextMenu pathType="url" value={browse.url}>
-                     <Button type="button" variant="link-muted" className="h-auto p-0 text-xs font-normal" onClick={browse.open}>
+                     <Button type="button" variant="link-muted" size="inline" onClick={browse.open}>
                         {labels.browse}
                         <ExternalLink className="size-3" />
                      </Button>

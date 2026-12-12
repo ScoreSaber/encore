@@ -35,37 +35,39 @@ export function RefreshButton({
 
    return (
       <Tooltip>
-         <TooltipTrigger asChild>
-            <Button
-               type="button"
-               variant="outline"
-               size="icon-sm"
-               aria-label={label}
-               aria-busy={spinning}
-               disabled={spinning || disabled}
-               onClick={() => {
-                  if (pendingRef.current) return;
+         <TooltipTrigger
+            render={
+               <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={label}
+                  aria-busy={spinning}
+                  disabled={spinning || disabled}
+                  onClick={() => {
+                     if (pendingRef.current) return;
 
-                  const result = onClick();
-                  if (!(result instanceof Promise)) return;
+                     const result = onClick();
+                     if (!(result instanceof Promise)) return;
 
-                  pendingRef.current = true;
-                  setPending(true);
-                  const minimumDelay = new Promise<void>((resolve) => {
-                     timerRef.current = setTimeout(() => {
-                        timerRef.current = null;
-                        resolve();
-                     }, minimumSpinMs);
-                  });
-                  void Promise.allSettled([result, minimumDelay]).then(() => {
-                     pendingRef.current = false;
-                     if (mountedRef.current) setPending(false);
-                  });
-               }}
-               {...props}
-            >
-               <RefreshCw className={cn(spinning && 'animate-spin')} />
-            </Button>
+                     pendingRef.current = true;
+                     setPending(true);
+                     const minimumDelay = new Promise<void>((resolve) => {
+                        timerRef.current = setTimeout(() => {
+                           timerRef.current = null;
+                           resolve();
+                        }, minimumSpinMs);
+                     });
+                     void Promise.allSettled([result, minimumDelay]).then(() => {
+                        pendingRef.current = false;
+                        if (mountedRef.current) setPending(false);
+                     });
+                  }}
+                  {...props}
+               />
+            }
+         >
+            <RefreshCw className={cn(spinning && 'animate-spin')} />
          </TooltipTrigger>
          <TooltipContent>{label}</TooltipContent>
       </Tooltip>

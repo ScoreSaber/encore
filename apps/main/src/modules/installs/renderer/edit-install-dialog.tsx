@@ -78,28 +78,29 @@ export function EditInstallDialog({ editor }: { editor: InstallEditor }) {
                            {state.color === null ? <Check className="size-3.5" /> : null}
                         </button>
 
-                        {installColors.map((color) => (
-                           <button
-                              key={color}
-                              type="button"
-                              disabled={busy}
-                              aria-label={color}
-                              aria-pressed={state.color === color}
-                              style={{ backgroundColor: color }}
-                              className={cn(
-                                 'size-7 cursor-pointer rounded-full disabled:opacity-50',
-                                 state.color === color && 'ring-ring ring-2 ring-offset-2'
-                              )}
-                              onClick={() => editor.edit({ color })}
-                           />
-                        ))}
+                        {installColors.map((color) => {
+                           const swatch: React.CSSProperties & { '--swatch-color': string } = { '--swatch-color': color };
+                           return (
+                              <button
+                                 key={color}
+                                 type="button"
+                                 disabled={busy}
+                                 aria-label={color}
+                                 aria-pressed={state.color === color}
+                                 style={swatch}
+                                 className={cn(
+                                    'bg-swatch size-7 cursor-pointer rounded-full disabled:opacity-50',
+                                    state.color === color && 'ring-ring ring-2 ring-offset-2'
+                                 )}
+                                 onClick={() => editor.edit({ color })}
+                              />
+                           );
+                        })}
 
                         <div className="ml-1 flex items-center gap-1.5">
                            <ColorPicker
-                              className={cn(
-                                 'size-7 rounded-full p-0',
-                                 state.color !== null && !installColors.includes(state.color) && 'ring-ring ring-2 ring-offset-2'
-                              )}
+                              variant="swatch"
+                              selected={state.color !== null && !installColors.includes(state.color)}
                               disabled={busy}
                               label={t('customColor')}
                               inputLabel={t('colorInputLabel')}

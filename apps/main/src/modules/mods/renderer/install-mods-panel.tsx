@@ -189,18 +189,21 @@ function ReadyMods({
             rescan={{ label: common('refresh'), busy: mods.status === 'loading', disabled: busy, onClick: mods.refresh }}
             menu={
                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                     <Button type="button" variant="ghost" size="icon-sm" aria-label={t('moreActions')} disabled={busy}>
-                        <MoreHorizontal />
-                     </Button>
-                  </DropdownMenuTrigger>
+                  <DropdownMenuTrigger
+                     disabled={busy}
+                     render={
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('moreActions')} disabled={busy}>
+                           <MoreHorizontal />
+                        </Button>
+                     }
+                  />
                   <DropdownMenuContent align="end">
-                     <DropdownMenuItem onSelect={() => void mods.chooseImport()}>
+                     <DropdownMenuItem onClick={() => void mods.chooseImport()}>
                         <FolderInput />
                         {t('import.action')}
                      </DropdownMenuItem>
                      <DropdownMenuItem
-                        onSelect={() => {
+                        onClick={() => {
                            sourcesChanged.current = false;
                            setSourcesOpen(true);
                         }}
@@ -209,13 +212,13 @@ function ReadyMods({
                         {t('sources.manage.action')}
                      </DropdownMenuItem>
                      {otherInstalls.length > 0 ? (
-                        <DropdownMenuItem onSelect={() => setInstallSelectionOpen(true)}>
+                        <DropdownMenuItem onClick={() => setInstallSelectionOpen(true)}>
                            <ListChecks />
                            {t('selectFromInstall.action')}
                         </DropdownMenuItem>
                      ) : null}
                      <DropdownMenuSeparator />
-                     <DropdownMenuItem variant="destructive" disabled={nothingInstalled} onSelect={() => void mods.previewUninstall('all', [])}>
+                     <DropdownMenuItem variant="destructive" disabled={nothingInstalled} onClick={() => void mods.previewUninstall('all', [])}>
                         <Trash2 />
                         {t('uninstall.allAction')}
                      </DropdownMenuItem>

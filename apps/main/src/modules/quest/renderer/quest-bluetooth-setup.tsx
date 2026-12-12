@@ -164,7 +164,7 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
          <div className="flex flex-col gap-3">
             <p>{t('code')}</p>
             <div className="bg-muted/40 flex items-center rounded-lg border px-4 py-3">
-               <CopyableText text={state.userCode} className="text-foreground font-mono text-2xl font-semibold tracking-[0.3em]" />
+               <CopyableText text={state.userCode} className="text-foreground tracking-pin font-mono text-2xl font-semibold" />
             </div>
             <p className="text-xs">{t('waiting')}</p>
             <div className="flex flex-wrap items-center gap-2">
@@ -191,16 +191,18 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
                <CheckCircle2 className="text-status-success size-3.5" />
                {t('signedIn')}
                <Tooltip>
-                  <TooltipTrigger asChild>
-                     <button
-                        type="button"
-                        aria-label={t('signOut')}
-                        disabled={busy}
-                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-5 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
-                        onClick={() => void signOut()}
-                     >
-                        <LogOut className="size-3" />
-                     </button>
+                  <TooltipTrigger
+                     render={
+                        <button
+                           type="button"
+                           aria-label={t('signOut')}
+                           disabled={busy}
+                           className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-5 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
+                           onClick={() => void signOut()}
+                        />
+                     }
+                  >
+                     <LogOut className="size-3" />
                   </TooltipTrigger>
                   <TooltipContent>{t('signOut')}</TooltipContent>
                </Tooltip>
@@ -305,25 +307,27 @@ function BluetoothOff({ onChanged }: { onChanged: () => void }) {
       <Alert variant="warning">
          <AlertTriangle />
          <AlertTitle>{t('off')}</AlertTitle>
-         <AlertDescription className="flex flex-col items-start gap-2">
-            {manual ? <p>{t('turnOnManually')}</p> : null}
-            <Button
-               type="button"
-               variant="outline"
-               size="sm"
-               disabled={turningOn}
-               onClick={async () => {
-                  if (turningOn) return;
-                  setTurningOn(true);
-                  const turnedOn = await Result.tryPromise(() => quest().turnOnBluetooth());
-                  setTurningOn(false);
-                  setManual(!(Result.isOk(turnedOn) && turnedOn.value) && !mac);
-                  onChanged();
-               }}
-            >
-               <Bluetooth data-icon="inline-start" />
-               {t(mac ? 'openSettings' : 'turnOn')}
-            </Button>
+         <AlertDescription>
+            <div className="flex flex-col items-start gap-2">
+               {manual ? <p>{t('turnOnManually')}</p> : null}
+               <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={turningOn}
+                  onClick={async () => {
+                     if (turningOn) return;
+                     setTurningOn(true);
+                     const turnedOn = await Result.tryPromise(() => quest().turnOnBluetooth());
+                     setTurningOn(false);
+                     setManual(!(Result.isOk(turnedOn) && turnedOn.value) && !mac);
+                     onChanged();
+                  }}
+               >
+                  <Bluetooth data-icon="inline-start" />
+                  {t(mac ? 'openSettings' : 'turnOn')}
+               </Button>
+            </div>
          </AlertDescription>
       </Alert>
    );

@@ -272,7 +272,7 @@ function SidebarInstallRow({
    return (
       <div
          draggable={canReorder && !disabled}
-         className={cn(sidebarItemClassName, activeSidebarRowClassName, 'group/install relative w-full transition-opacity', dragging && 'opacity-50')}
+         className={cn(sidebarItemClassName, activeSidebarRowClassName, 'group/reveal relative w-full transition-opacity', dragging && 'opacity-50')}
          onDragStart={(event) => {
             if (!canReorder || disabled || (event.target instanceof Element && event.target.closest('button'))) {
                event.preventDefault();
@@ -317,19 +317,22 @@ function SidebarInstallRow({
 
          {canOrganise ? (
             <Tooltip>
-               <TooltipTrigger asChild>
-                  <Button
-                     type="button"
-                     variant="ghost"
-                     size="icon-xs"
-                     disabled={disabled}
-                     draggable={false}
-                     className="absolute right-1 hidden shrink-0 cursor-pointer opacity-0 group-focus-within/install:opacity-100 group-hover/install:opacity-100 sm:flex"
-                     aria-label={t(install.pinned ? 'unpin' : 'pin', { name: install.name })}
-                     onClick={onPin}
-                  >
-                     {install.pinned ? <PinOff /> : <Pin />}
-                  </Button>
+               <TooltipTrigger
+                  render={
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        reveal
+                        disabled={disabled}
+                        draggable={false}
+                        className="absolute right-1 hidden shrink-0 cursor-pointer sm:flex"
+                        aria-label={t(install.pinned ? 'unpin' : 'pin', { name: install.name })}
+                        onClick={onPin}
+                     />
+                  }
+               >
+                  {install.pinned ? <PinOff /> : <Pin />}
                </TooltipTrigger>
                <TooltipContent side="right">{t(install.pinned ? 'unpin' : 'pin', { name: install.name })}</TooltipContent>
             </Tooltip>

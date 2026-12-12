@@ -103,6 +103,8 @@ function InstallMapsPanel({
    );
    const visibleIds = visible.map((map) => map.id);
    const selectedVisible = visibleIds.filter((mapId) => selected.has(mapId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
+   const sortItems = mapSortSchema.options.map((option) => ({ value: option, label: t(`sort.${option}`) }));
    const activeMap = maps.find((map) => map.id === activeMapId) ?? null;
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
 
@@ -133,30 +135,38 @@ function InstallMapsPanel({
          leading={
             maps.length > 1 ? (
                <div className="flex gap-1">
-                  <Select value={sort} onValueChange={(value) => setSort(mapSortSchema.parse(value))}>
+                  <Select
+                     items={sortItems}
+                     value={sort}
+                     onValueChange={(value) => {
+                        if (value !== null) setSort(mapSortSchema.parse(value));
+                     }}
+                  >
                      <SelectTrigger size="compact" className="h-8 min-w-28" aria-label={t('sort.label')}>
                         <SelectValue />
                      </SelectTrigger>
                      <SelectContent>
-                        {mapSortSchema.options.map((option) => (
-                           <SelectItem key={option} value={option}>
-                              {t(`sort.${option}`)}
+                        {sortItems.map((item) => (
+                           <SelectItem key={item.value} value={item.value}>
+                              {item.label}
                            </SelectItem>
                         ))}
                      </SelectContent>
                   </Select>
                   <Tooltip>
-                     <TooltipTrigger asChild>
-                        <Button
-                           type="button"
-                           variant="ghost"
-                           size="icon-sm"
-                           aria-label={t(`sort.${sortDirection}`)}
-                           onClick={() => setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'))}
-                        >
-                           {sortDirection === 'ascending' ? <ArrowUp /> : <ArrowDown />}
-                        </Button>
-                     </TooltipTrigger>
+                     <TooltipTrigger
+                        render={
+                           <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t(`sort.${sortDirection}`)}
+                              onClick={() => setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'))}
+                           >
+                              {sortDirection === 'ascending' ? <ArrowUp /> : <ArrowDown />}
+                           </Button>
+                        }
+                     />
                      <TooltipContent>{t(`sort.${sortDirection}`)}</TooltipContent>
                   </Tooltip>
                </div>
@@ -214,7 +224,8 @@ function InstallMapsPanel({
                   <div className="bg-muted/20 text-muted-foreground sticky top-0 z-10 flex min-h-10 items-center gap-2 border-b px-3 py-2 text-xs backdrop-blur">
                      <Checkbox
                         aria-label={t('selectAll')}
-                        checked={selectionState(selectedVisible, visible.length)}
+                        checked={allSelectedState === true}
+                        indeterminate={allSelectedState === 'indeterminate'}
                         onCheckedChange={() => selection.toggleAll(visibleIds)}
                      />
                      <span>{t('selectCount', { count: visible.length })}</span>

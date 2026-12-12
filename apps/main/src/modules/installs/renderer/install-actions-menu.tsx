@@ -44,10 +44,8 @@ export function InstallActionsMenu({
    return (
       <>
          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-               <Button type="button" variant="outline" size="icon-sm" aria-label={common('more')}>
-                  <MoreHorizontal />
-               </Button>
+            <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label={common('more')} />}>
+               <MoreHorizontal />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
                {supportsManagement ? (
@@ -112,7 +110,7 @@ function ActionItem({
    onSelect: () => void;
 }) {
    return (
-      <DropdownMenuItem variant={destructive ? 'destructive' : 'default'} disabled={disabled} onSelect={onSelect}>
+      <DropdownMenuItem variant={destructive ? 'destructive' : 'default'} disabled={disabled} onClick={onSelect}>
          <Icon />
          {label}
       </DropdownMenuItem>

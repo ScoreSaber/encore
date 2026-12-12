@@ -67,14 +67,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div
                className={cn(
                   'bg-background text-foreground h-dvh',
-                  window.encore.runtime === 'mobile' && 'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+                  window.encore.runtime === 'mobile' && 'pt-safe pb-safe',
                   usesCustomTitleBar
                      ? 'grid grid-cols-[4.5rem_minmax(0,1fr)] grid-rows-[2rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]'
                      : 'flex flex-col'
                )}
             >
                {window.encore.runtime === 'desktop' && !runsOnSteamFrame(targetList.targets) ? (
-                  <div className={cn(usesCustomTitleBar && 'col-start-2 row-start-1 border-b-[0.5px]')}>
+                  <div className={cn(usesCustomTitleBar && 'col-start-2 row-start-1 border-b-hairline')}>
                      <header className="window-title-bar bg-background h-8 shrink-0" />
                   </div>
                ) : null}
@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                      usesCustomTitleBar
                         ? 'contents'
-                        : 'grid min-h-0 flex-1 grid-cols-[4.5rem_minmax(0,1fr)] border-t-[0.5px] sm:grid-cols-[15rem_minmax(0,1fr)]'
+                        : 'grid min-h-0 flex-1 grid-cols-[4.5rem_minmax(0,1fr)] border-t-hairline sm:grid-cols-[15rem_minmax(0,1fr)]'
                   )}
                >
                   <aside

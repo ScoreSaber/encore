@@ -198,10 +198,10 @@ function InstallFolderDetail({ request, isLocal }: { request: TargetSharedConten
                            ) : null}
                            {folder.risky ? (
                               <Tooltip>
-                                 <TooltipTrigger asChild>
-                                    <span role="img" aria-label={shared('risky')} className="text-muted-foreground inline-flex shrink-0">
-                                       <Info className="size-3.5" />
-                                    </span>
+                                 <TooltipTrigger
+                                    render={<span role="img" aria-label={shared('risky')} className="text-muted-foreground inline-flex shrink-0" />}
+                                 >
+                                    <Info className="size-3.5" />
                                  </TooltipTrigger>
                                  <TooltipContent className="max-w-64">{shared('riskyHint')}</TooltipContent>
                               </Tooltip>

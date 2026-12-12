@@ -183,6 +183,7 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
    return (
       <>
          <Tabs
+            spacing="flush"
             value={resolvedTab}
             onValueChange={(value) => {
                const tab = installTabSchema.safeParse(value);
@@ -191,7 +192,7 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
                setActiveTab(tab.data);
                setLoadedTabs((current) => (current.has(tab.data) ? current : new Set([...current, tab.data])));
             }}
-            className="flex min-h-0 flex-1 flex-col gap-0"
+            className="flex min-h-0 flex-1 flex-col"
          >
             <InstallTopBar
                detail={detail}
@@ -248,10 +249,12 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
                const Tab = installTabs[tab];
 
                return (
-                  <TabsContent key={tab} forceMount value={tab} className={`${tabBodyClassName} data-[state=inactive]:hidden`}>
-                     {loadedTabs.has(tab) || resolvedTab === tab ? (
-                        <Tab key={`${chosenTargetId}\0${chosenInstallId}`} request={chosenRequest} active={resolvedTab === tab} />
-                     ) : null}
+                  <TabsContent key={tab} keepMounted value={tab} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                     <div className={tabBodyClassName}>
+                        {loadedTabs.has(tab) || resolvedTab === tab ? (
+                           <Tab key={`${chosenTargetId}\0${chosenInstallId}`} request={chosenRequest} active={resolvedTab === tab} />
+                        ) : null}
+                     </div>
                   </TabsContent>
                );
             })}

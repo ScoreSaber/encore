@@ -17,18 +17,16 @@ export function LinkStateIcon({ linked, tone, label }: { linked: boolean; tone: 
 
    return (
       <Tooltip>
-         <TooltipTrigger asChild>
-            <span role="img" aria-label={label} className="pointer-events-auto inline-flex shrink-0">
-               <Icon
-                  className={cn(
-                     'size-4',
-                     tone === 'good' && 'text-status-success',
-                     tone === 'warning' && 'text-status-warning',
-                     tone === 'bad' && 'text-destructive',
-                     tone === 'muted' && 'text-muted-foreground/60'
-                  )}
-               />
-            </span>
+         <TooltipTrigger render={<span role="img" aria-label={label} className="pointer-events-auto inline-flex shrink-0" />}>
+            <Icon
+               className={cn(
+                  'size-4',
+                  tone === 'good' && 'text-status-success',
+                  tone === 'warning' && 'text-status-warning',
+                  tone === 'bad' && 'text-destructive',
+                  tone === 'muted' && 'text-muted-foreground/60'
+               )}
+            />
          </TooltipTrigger>
          <TooltipContent>{label}</TooltipContent>
       </Tooltip>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 import { useNavigate } from '@tanstack/react-router';
 import { CircleCheck, FolderPlus, Monitor, PackageOpen, Plus } from 'lucide-react';
@@ -27,7 +27,6 @@ type Step = 'choose' | 'bsmanager' | 'pc' | 'quest' | 'done';
 
 const allSteps: Step[] = ['choose', 'bsmanager', 'pc', 'quest', 'done'];
 const rowEnter = 'animate-in fade-in slide-in-from-bottom-1 fill-mode-both duration-300 ease-out motion-reduce:animate-none';
-const stagger = (index: number) => ({ animationDelay: `${index * 45}ms` });
 
 export function Onboarding({ importer, downloader }: { importer: InstallImporter; downloader: VersionDownloader }) {
    const t = useTranslations('onboarding');
@@ -203,17 +202,17 @@ function ChooseStep({ choice, onChoose }: { choice: SetupChoice | null; onChoose
                   type="button"
                   role="radio"
                   aria-checked={choice === option.id}
-                  style={stagger(index)}
+                  style={{ '--stagger-delay': `${index * 45}ms` } as CSSProperties}
                   className={cn(
                      rowEnter,
-                     'hover:bg-accent flex flex-col items-center justify-center gap-3 rounded-xl border p-5 text-center transition-[background-color,border-color,box-shadow,scale] active:scale-[0.98] sm:aspect-square',
+                     'delay-stagger hover:bg-accent transition-onboarding-card flex flex-col items-center justify-center gap-3 rounded-xl border p-5 text-center active:scale-[0.98] sm:aspect-square',
                      choice === option.id && 'border-primary bg-primary/5 hover:bg-primary/10 ring-primary ring-1'
                   )}
                   onClick={() => onChoose(option.id)}
                >
                   <span
                      className={cn(
-                        'flex gap-1.5 transition-[color,scale] duration-300',
+                        'transition-onboarding-icon flex gap-1.5 duration-300',
                         choice === option.id ? 'text-primary scale-110' : 'text-muted-foreground'
                      )}
                   >
@@ -280,14 +279,17 @@ function BSManagerStep({ adopter }: { adopter: BSManagerAdopter }) {
                </ul>
 
                {state.status === 'adopted' ? (
-                  <p className={cn(rowEnter, 'flex items-center gap-2 text-sm font-medium')} style={stagger(selected.length)}>
+                  <p
+                     className={cn(rowEnter, 'delay-stagger flex items-center gap-2 text-sm font-medium')}
+                     style={{ '--stagger-delay': `${selected.length * 45}ms` } as CSSProperties}
+                  >
                      <CircleCheck className="text-primary size-4" />
                      {t('result.adopted', { count: state.outcome.adopted })}
                   </p>
                ) : (
                   <label
-                     className={cn(rowEnter, 'flex items-start justify-between gap-4 rounded-xl border p-4')}
-                     style={stagger(state.plan.versions.length)}
+                     className={cn(rowEnter, 'delay-stagger flex items-start justify-between gap-4 rounded-xl border p-4')}
+                     style={{ '--stagger-delay': `${state.plan.versions.length * 45}ms` } as CSSProperties}
                   >
                      <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-sm font-medium">{t('shareContent')}</span>
@@ -324,10 +326,16 @@ function BSManagerVersionRow({
    const selectable = version.status === 'ready';
 
    return (
-      <li className={cn(rowEnter, 'flex items-center gap-3 px-4 py-3 text-sm', !selectable && 'text-muted-foreground')} style={stagger(index)}>
+      <li
+         className={cn(rowEnter, 'delay-stagger flex items-center gap-3 px-4 py-3 text-sm', !selectable && 'text-muted-foreground')}
+         style={{ '--stagger-delay': `${index * 45}ms` } as CSSProperties}
+      >
          <span className="grid size-4 shrink-0 place-items-center">
             {added ? (
-               <CircleCheck className="text-primary animate-in zoom-in-50 fade-in fill-mode-both size-4 duration-300" style={stagger(index)} />
+               <CircleCheck
+                  className="text-primary delay-stagger animate-in zoom-in-50 fade-in fill-mode-both size-4 duration-300"
+                  style={{ '--stagger-delay': `${index * 45}ms` } as CSSProperties}
+               />
             ) : (
                <Checkbox
                   id={id}
@@ -401,7 +409,11 @@ function PcStep({
             {list.length > 0 ? (
                <ul className="divide-y overflow-hidden rounded-xl border">
                   {list.map((install, index) => (
-                     <li key={install.id} className={cn(rowEnter, 'flex items-center gap-3 px-4 py-2.5 text-sm')} style={stagger(index)}>
+                     <li
+                        key={install.id}
+                        className={cn(rowEnter, 'delay-stagger flex items-center gap-3 px-4 py-2.5 text-sm')}
+                        style={{ '--stagger-delay': `${index * 45}ms` } as CSSProperties}
+                     >
                         <InstallColorSwatch color={install.color} />
                         <InstallPlatformIcon store={install.store} className="text-muted-foreground" />
                         <span className="min-w-0 flex-1 truncate">{install.name}</span>
@@ -470,7 +482,11 @@ function DoneStep({
          <StepHeading title={t('title')} />
          <ul className="text-muted-foreground flex flex-col gap-2 text-sm">
             {items.map((item, index) => (
-               <li key={item} className={cn(rowEnter, 'flex items-start gap-2')} style={stagger(index + 2)}>
+               <li
+                  key={item}
+                  className={cn(rowEnter, 'delay-stagger flex items-start gap-2')}
+                  style={{ '--stagger-delay': `${(index + 2) * 45}ms` } as CSSProperties}
+               >
                   <span aria-hidden className="bg-muted-foreground/40 mt-2 size-1 shrink-0 rounded-full" />
                   {item}
                </li>

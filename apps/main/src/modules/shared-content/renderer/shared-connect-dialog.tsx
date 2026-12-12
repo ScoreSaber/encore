@@ -86,7 +86,7 @@ function ConnectPreview({ preview }: { preview: ReadySharedConnectPreview }) {
                </TableHeader>
                <TableBody>
                   {preview.folders.map((folder) => (
-                     <TableRow key={folder.id} className={folder.step === 'skip' ? 'opacity-60' : undefined}>
+                     <TableRow key={folder.id} variant={folder.step === 'skip' ? 'dimmed' : undefined}>
                         <TableCell className="min-w-0 whitespace-normal">
                            <div className="flex flex-wrap items-center gap-2">
                               <span className="font-medium">{folderLabel(folder.id, folder.relativePath)}</span>
@@ -96,8 +96,8 @@ function ConnectPreview({ preview }: { preview: ReadySharedConnectPreview }) {
                         <TableCell>
                            <SharedFolderStateBadge state={folder.state} />
                         </TableCell>
-                        <TableCell className="text-xs">{t(`steps.${folder.step}`)}</TableCell>
-                        <TableCell className="text-muted-foreground text-right text-xs whitespace-nowrap">
+                        <TableCell size="xs">{t(`steps.${folder.step}`)}</TableCell>
+                        <TableCell variant="muted" size="xs" className="text-right whitespace-nowrap">
                            {folder.step !== 'skip' && folder.files > 0
                               ? actions('contentsValue', { size: format.bytes(folder.bytes), files: folder.files })
                               : null}
@@ -132,10 +132,10 @@ function ContentsChoice({ preview, onChange }: { preview: ReadySharedConnectPrev
          <div className="font-medium">{t(`contentsChoice.${preview.action === 'disconnect' ? 'unlink' : 'link'}`)}</div>
          <ToggleGroup
             className="flex-wrap justify-start"
-            type="single"
             spacing={2}
-            value={preview.contents}
-            onValueChange={(next) => {
+            value={[preview.contents]}
+            onValueChange={(values) => {
+               const next = values[0];
                if (next) onChange(sharedContentsModeSchema.parse(next));
             }}
          >

@@ -14,17 +14,23 @@ export function AlphaWarningDialog() {
    const busy = settings.saving;
 
    return (
-      <Dialog open={open} onOpenChange={() => undefined}>
-         <DialogContent
-            showCloseButton={false}
-            onEscapeKeyDown={(event) => event.preventDefault()}
-            onPointerDownOutside={(event) => event.preventDefault()}
-         >
+      <Dialog
+         open={open}
+         disablePointerDismissal
+         onOpenChange={(nextOpen, details) => {
+            if (!nextOpen && details.reason === 'escape-key') {
+               details.cancel();
+            }
+         }}
+      >
+         <DialogContent showCloseButton={false}>
             <DialogHeader className="items-center text-center sm:text-center">
-               <DialogTitle className="flex items-center gap-2">
-                  <img src={alarmaUrl} alt="" aria-hidden="true" draggable={false} className="size-7 rounded-sm" />
-                  {t('title')}
-                  <img src={alarmaUrl} alt="" aria-hidden="true" draggable={false} className="size-7 rounded-sm" />
+               <DialogTitle>
+                  <div className="flex items-center gap-2">
+                     <img src={alarmaUrl} alt="" aria-hidden="true" draggable={false} className="size-7 rounded-sm" />
+                     {t('title')}
+                     <img src={alarmaUrl} alt="" aria-hidden="true" draggable={false} className="size-7 rounded-sm" />
+                  </div>
                </DialogTitle>
                <DialogDescription variant="visible" className="whitespace-pre-line">
                   {t('body')}

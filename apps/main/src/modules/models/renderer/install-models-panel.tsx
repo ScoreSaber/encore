@@ -105,6 +105,7 @@ function InstallModelsPanel({
    const visibleIds = visible.map((model) => model.id);
    const searchable = isCatalogModelType(type);
    const selectedVisible = visibleIds.filter((modelId) => selected.has(modelId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
    const activeFolderResult = folderResult?.type === type ? folderResult.status : null;
 
@@ -125,7 +126,8 @@ function InstallModelsPanel({
             <Checkbox
                aria-label={t('selectAll')}
                disabled={busy}
-               checked={selectionState(selectedVisible, visible.length)}
+               checked={allSelectedState === true}
+               indeterminate={allSelectedState === 'indeterminate'}
                onCheckedChange={() => selection.toggleAll(visibleIds)}
             />
          ),

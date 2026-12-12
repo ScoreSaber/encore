@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { cva, type VariantProps } from 'class-variance-authority';
+
 import { cn } from '@/components/utils';
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
@@ -24,8 +26,21 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
    return <tfoot data-slot="table-footer" className={cn('bg-muted/50 border-t font-medium [&>tr]:last:border-b-0', className)} {...props} />;
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-   return <tr data-slot="table-row" className={cn('data-[state=selected]:bg-muted border-b transition-colors', className)} {...props} />;
+const tableRowVariants = cva('data-[state=selected]:bg-muted border-b transition-colors', {
+   variants: {
+      variant: {
+         default: '',
+         muted: 'text-muted-foreground',
+         dimmed: 'opacity-60'
+      }
+   },
+   defaultVariants: {
+      variant: 'default'
+   }
+});
+
+function TableRow({ className, variant, ...props }: React.ComponentProps<'tr'> & VariantProps<typeof tableRowVariants>) {
+   return <tr data-slot="table-row" className={cn(tableRowVariants({ variant }), className)} {...props} />;
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
@@ -41,14 +56,26 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
    );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
-   return (
-      <td
-         data-slot="table-cell"
-         className={cn('p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5', className)}
-         {...props}
-      />
-   );
+const tableCellVariants = cva('p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-0.5', {
+   variants: {
+      variant: {
+         default: '',
+         muted: 'text-muted-foreground'
+      },
+      size: {
+         default: '',
+         xs: 'text-xs',
+         compact: 'py-1.5'
+      }
+   },
+   defaultVariants: {
+      variant: 'default',
+      size: 'default'
+   }
+});
+
+function TableCell({ className, variant, size, ...props }: React.ComponentProps<'td'> & VariantProps<typeof tableCellVariants>) {
+   return <td data-slot="table-cell" className={cn(tableCellVariants({ variant, size }), className)} {...props} />;
 }
 
 function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) {

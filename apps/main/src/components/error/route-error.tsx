@@ -20,8 +20,8 @@ export function RouteError({ reset }: ErrorComponentProps) {
          description={t('unexpectedError')}
          actions={
             <>
-               <Button asChild size="sm" variant="secondary">
-                  <AppLink to="/">{common('goHome')}</AppLink>
+               <Button render={<AppLink to="/" />} nativeButton={false} size="sm" variant="secondary">
+                  {common('goHome')}
                </Button>
                <RefreshButton
                   label={common('retry')}

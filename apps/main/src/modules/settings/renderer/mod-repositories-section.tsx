@@ -250,16 +250,22 @@ export function ModRepositoriesFields({
                   htmlFor="settings-mod-source-resolution"
                   control={
                      <Select
+                        items={modIdentityResolutionStrategySchema.options.map((strategy) => ({
+                           value: strategy,
+                           label: t(`resolution.strategy.options.${strategy}`)
+                        }))}
                         value={snapshot.resolution.strategy}
                         disabled={manageBusy || !snapshot.resolution.combine}
-                        onValueChange={(value) =>
-                           void apply(() =>
-                              mods.setModSourceResolution({
-                                 ...snapshot.resolution,
-                                 strategy: modIdentityResolutionStrategySchema.parse(value)
-                              })
-                           )
-                        }
+                        onValueChange={(value) => {
+                           if (value !== null) {
+                              void apply(() =>
+                                 mods.setModSourceResolution({
+                                    ...snapshot.resolution,
+                                    strategy: modIdentityResolutionStrategySchema.parse(value)
+                                 })
+                              );
+                           }
+                        }}
                      >
                         <SelectTrigger id="settings-mod-source-resolution" size="sm" className="w-full sm:w-56">
                            <SelectValue />

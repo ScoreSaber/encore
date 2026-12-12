@@ -92,6 +92,7 @@ function InstallPlaylistsPanel({
    );
    const visibleIds = visible.map((playlist) => playlist.id);
    const selectedVisible = visibleIds.filter((playlistId) => selected.has(playlistId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
 
    const openFolder = async () => {
@@ -109,7 +110,8 @@ function InstallPlaylistsPanel({
             <Checkbox
                aria-label={t('selectAll')}
                disabled={busy}
-               checked={selectionState(selectedVisible, visible.length)}
+               checked={allSelectedState === true}
+               indeterminate={allSelectedState === 'indeterminate'}
                onCheckedChange={() => selection.toggleAll(visibleIds)}
             />
          ),

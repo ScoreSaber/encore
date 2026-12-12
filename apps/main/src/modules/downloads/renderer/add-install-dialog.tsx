@@ -91,13 +91,15 @@ export function AddInstallDialog({
             downloader.dismiss();
          }}
       >
-         <DialogContent className="sm:max-w-md" onOpenAutoFocus={(event) => event.preventDefault()}>
+         <DialogContent className="sm:max-w-md" initialFocus={false}>
             <DialogHeader>
-               <DialogTitle className="flex flex-wrap items-baseline gap-x-2">
-                  <span>{t('title')}</span>
-                  <span className="text-muted-foreground text-sm font-normal">
-                     <span aria-hidden="true">·</span> {t('step', { current: currentStep, total: 3 + offset })}
-                  </span>
+               <DialogTitle>
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                     <span>{t('title')}</span>
+                     <span className="text-muted-foreground text-sm font-normal">
+                        <span aria-hidden="true">·</span> {t('step', { current: currentStep, total: 3 + offset })}
+                     </span>
+                  </div>
                </DialogTitle>
                <DialogDescription variant={phase === 'where' || phase === 'stores' || phase === 'stores-loading' ? 'muted' : 'hidden'}>
                   {phase === 'where' ? t('where.description') : t(canImport ? 'descriptionWithFolder' : 'description', { name })}
@@ -161,7 +163,7 @@ export function AddInstallDialog({
                            <p className="text-muted-foreground mt-1 text-xs">{t('stores.steam.requirements', { name })}</p>
                         ) : null}
                      </div>
-                     <ScrollArea className="bg-muted/20 h-72 rounded-lg border">
+                     <ScrollArea variant="framed" className="h-72">
                         <VersionList
                            versions={catalog.versions}
                            store={step.store}
@@ -217,11 +219,9 @@ export function AddInstallDialog({
 
             <DialogFooter className={cn(phase === 'where' && offerRemote && 'sm:justify-between')}>
                {phase === 'where' && offerRemote ? (
-                  <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                     <AppLink to="/settings/remote" onClick={downloader.dismiss}>
-                        <Wifi data-icon="inline-start" />
-                        {t('where.connectRemote')}
-                     </AppLink>
+                  <Button variant="menu" size="sm" nativeButton={false} render={<AppLink to="/settings/remote" onClick={downloader.dismiss} />}>
+                     <Wifi data-icon="inline-start" />
+                     {t('where.connectRemote')}
                   </Button>
                ) : null}
 

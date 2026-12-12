@@ -27,7 +27,7 @@ export function CreateShortcutSubmenu({ shortcuts }: { shortcuts: InstallShortcu
             {shortcutKinds
                .filter((kind) => support.kinds.includes(kind))
                .map((kind) => (
-                  <DropdownMenuItem key={kind} onSelect={() => void shortcuts.start(kind)}>
+                  <DropdownMenuItem key={kind} onClick={() => void shortcuts.start(kind)}>
                      {kind === 'steam' ? <Gamepad2 /> : <MonitorDown />}
                      {t(`kinds.${kind}.action`)}
                   </DropdownMenuItem>

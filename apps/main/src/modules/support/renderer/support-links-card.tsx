@@ -24,7 +24,7 @@ export function SupportLinksCard({ support }: { support: Support }) {
                         <CopyPathContextMenu key={id} pathType="url" value={supportLinkUrls[id]}>
                            <Button type="button" variant="outline" size="sm" className="cursor-pointer" onClick={() => void support.openLink(id)}>
                               {id === 'support-encore' ? (
-                                 <Heart className="fill-pink-300 text-pink-400" data-icon="inline-start" />
+                                 <Heart className="fill-heart-fill text-heart" data-icon="inline-start" />
                               ) : (
                                  <ExternalLink data-icon="inline-start" />
                               )}

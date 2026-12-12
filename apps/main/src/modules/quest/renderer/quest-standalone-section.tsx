@@ -117,15 +117,13 @@ function HeadsetMenu({ headset, busy, onRun }: { headset: Target; busy: boolean;
 
    return (
       <DropdownMenu>
-         <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={busy}>
-               <MoreHorizontal />
-            </Button>
+         <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={busy} />}>
+            <MoreHorizontal />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
             {headset.status !== 'ready' ? null : address ? (
                <DropdownMenuItem
-                  onSelect={() =>
+                  onClick={() =>
                      onRun({
                         owner: headset.id,
                         run: async () => {
@@ -140,7 +138,7 @@ function HeadsetMenu({ headset, busy, onRun }: { headset: Target; busy: boolean;
                </DropdownMenuItem>
             ) : (
                <DropdownMenuItem
-                  onSelect={() =>
+                  onClick={() =>
                      onRun({
                         owner: headset.id,
                         run: async () => {
@@ -156,7 +154,7 @@ function HeadsetMenu({ headset, busy, onRun }: { headset: Target; busy: boolean;
             )}
             {headset.status === 'ready' ? <DropdownMenuSeparator /> : null}
             <DropdownMenuItem
-               onSelect={() =>
+               onClick={() =>
                   onRun({
                      owner: headset.id,
                      run: async () => {

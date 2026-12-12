@@ -40,8 +40,15 @@ const inputGroupAddonVariants = cva(
             'inline-end': 'order-last pr-3 has-[>button]:mr-[-0.45rem] has-[>kbd]:mr-[-0.35rem]',
             'block-start': 'order-first w-full justify-start px-3 pt-3 [.border-b]:pb-3 group-has-[>input]/input-group:pt-2.5',
             'block-end': 'order-last w-full justify-start px-3 pb-3 [.border-t]:pt-3 group-has-[>input]/input-group:pb-2.5'
+         },
+         compact: {
+            true: 'gap-0'
          }
       },
+      compoundVariants: [
+         { align: 'inline-start', compact: true, className: 'pl-1' },
+         { align: 'inline-end', compact: true, className: 'pr-1' }
+      ],
       defaultVariants: {
          align: 'inline-start'
       }
@@ -51,6 +58,7 @@ const inputGroupAddonVariants = cva(
 function InputGroupAddon({
    className,
    align = 'inline-start',
+   compact,
    ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof inputGroupAddonVariants>) {
    return (
@@ -58,7 +66,7 @@ function InputGroupAddon({
          role="group"
          data-slot="input-group-addon"
          data-align={align}
-         className={cn(inputGroupAddonVariants({ align }), className)}
+         className={cn(inputGroupAddonVariants({ align, compact }), className)}
          onClick={(e) => {
             if (e.target instanceof Element && e.target.closest('button')) {
                return;

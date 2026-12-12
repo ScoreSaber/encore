@@ -34,16 +34,9 @@ export function CollectionToolbar({
             <InputGroupAddon>
                <Search />
             </InputGroupAddon>
-            <InputGroupAddon align="inline-end" className="gap-0 pr-1">
+            <InputGroupAddon align="inline-end" compact>
                {menu}
-               <RefreshButton
-                  label={rescan.label}
-                  busy={rescan.busy}
-                  disabled={rescan.disabled}
-                  variant="ghost"
-                  className="border-0 shadow-none"
-                  onClick={rescan.onClick}
-               />
+               <RefreshButton label={rescan.label} busy={rescan.busy} disabled={rescan.disabled} variant="ghost" onClick={rescan.onClick} />
             </InputGroupAddon>
          </InputGroup>
 

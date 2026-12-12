@@ -14,12 +14,12 @@ type InstallColorSwatchProps = {
 
 export function InstallColorSwatch({ color, className, label, onClick }: InstallColorSwatchProps) {
    const appearance = cn(
-      'size-2.5 shrink-0 rounded-full ring-1 ring-black/25',
+      'bg-swatch size-2.5 shrink-0 rounded-full ring-1 ring-black/25',
       onClick &&
          'cursor-pointer transition-transform hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
       className
    );
-   const style = { backgroundColor: color ?? defaultInstallColor };
+   const style: React.CSSProperties & { '--swatch-color': string } = { '--swatch-color': color ?? defaultInstallColor };
 
    return onClick ? (
       <button type="button" className={appearance} style={style} aria-label={label} onClick={onClick} />

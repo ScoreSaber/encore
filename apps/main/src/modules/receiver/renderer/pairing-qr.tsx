@@ -25,10 +25,10 @@ export function PairingQrCode({ value, className }: { value: string; className?:
    return (
       <svg
          viewBox={`0 0 ${size} ${size}`}
-         className={cn('shrink-0 rounded-md bg-[#7ab8ff] [shape-rendering:crispEdges]', className)}
+         className={cn('bg-qr-surface text-qr-ink shrink-0 rounded-md [shape-rendering:crispEdges]', className)}
          aria-hidden="true"
       >
-         <path d={path} fill="#000" />
+         <path d={path} fill="currentColor" />
       </svg>
    );
 }

@@ -37,22 +37,22 @@ export function SharedRootsPanel({
 
          <div className="flex w-full gap-2">
             <DropdownMenu>
-               <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" className="h-auto min-w-0 flex-1 justify-between py-2 text-left" disabled={busy}>
-                     {selectedRoot ? <LibraryLabel root={selectedRoot} /> : <span className="text-muted-foreground">{t('select')}</span>}
-                     <ChevronDown className="text-muted-foreground" />
-                  </Button>
+               <DropdownMenuTrigger
+                  render={<Button type="button" variant="outline" className="h-auto min-w-0 flex-1 justify-between text-left" disabled={busy} />}
+               >
+                  {selectedRoot ? <LibraryLabel root={selectedRoot} /> : <span className="text-muted-foreground">{t('select')}</span>}
+                  <ChevronDown className="text-muted-foreground" />
                </DropdownMenuTrigger>
-               <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width)" align="start">
+               <DropdownMenuContent className="w-(--anchor-width)" align="start">
                   {roots.map((root) => (
-                     <DropdownMenuItem key={root.path} className="items-start py-2" onSelect={() => onSelectRoot(root.path)}>
+                     <DropdownMenuItem key={root.path} size="lg" className="items-start" onClick={() => onSelectRoot(root.path)}>
                         <LibraryLabel root={root} />
                         {root.path === selectedRootPath ? <Check className="mt-1 ml-auto" /> : null}
                      </DropdownMenuItem>
                   ))}
 
                   {bsmanagerNudgePath ? (
-                     <DropdownMenuItem className="items-start py-2" disabled={busy} onSelect={() => void manager.add(bsmanagerNudgePath, false)}>
+                     <DropdownMenuItem size="lg" className="items-start" disabled={busy} onClick={() => void manager.add(bsmanagerNudgePath, false)}>
                         <div className="min-w-0 flex-1">
                            <div className="flex flex-wrap items-center gap-2">
                               <span className="font-medium break-all">{rootBasename(bsmanagerNudgePath)}</span>
@@ -64,7 +64,7 @@ export function SharedRootsPanel({
                   ) : null}
 
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="justify-center" aria-label={t('add')} disabled={busy} onSelect={() => void manager.choose()}>
+                  <DropdownMenuItem className="justify-center" aria-label={t('add')} disabled={busy} onClick={() => void manager.choose()}>
                      <Plus />
                      <span className="sr-only">{t('add')}</span>
                   </DropdownMenuItem>
@@ -111,26 +111,28 @@ function LibraryActions({ root, manager, isLocal, busy }: { root: SharedRootOver
 
    return (
       <DropdownMenu>
-         <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" size="icon" className="h-auto w-9 self-stretch" aria-label={common('more')} disabled={busy}>
-               <MoreHorizontal />
-            </Button>
+         <DropdownMenuTrigger
+            render={
+               <Button type="button" variant="outline" size="icon" className="h-auto w-9 self-stretch" aria-label={common('more')} disabled={busy} />
+            }
+         >
+            <MoreHorizontal />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
             {!root.active ? (
-               <DropdownMenuItem onSelect={() => void manager.activate(root.path)}>
+               <DropdownMenuItem onClick={() => void manager.activate(root.path)}>
                   <Star data-icon="inline-start" />
                   {t('setActive')}
                </DropdownMenuItem>
             ) : null}
             {isLocal ? (
-               <DropdownMenuItem onSelect={() => void manager.openRoot(root.path)}>
+               <DropdownMenuItem onClick={() => void manager.openRoot(root.path)}>
                   <FolderOpen data-icon="inline-start" />
                   {common('openFolder.action')}
                </DropdownMenuItem>
             ) : null}
             {!root.active ? (
-               <DropdownMenuItem variant="destructive" onSelect={() => void manager.forget(root.path)}>
+               <DropdownMenuItem variant="destructive" onClick={() => void manager.forget(root.path)}>
                   <Trash2 data-icon="inline-start" />
                   {t('forget')}
                </DropdownMenuItem>

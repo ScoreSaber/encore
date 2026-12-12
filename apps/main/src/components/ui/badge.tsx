@@ -1,7 +1,6 @@
-import * as React from 'react';
-
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Slot } from 'radix-ui';
 
 import { cn } from '@/components/utils';
 
@@ -14,6 +13,7 @@ const badgeVariants = cva(
             secondary: 'bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90',
             destructive: 'bg-destructive text-white [a&]:hover:bg-destructive/90 dark:bg-destructive/60',
             outline: 'border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+            muted: 'border-border text-muted-foreground font-normal [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
             ghost: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
             link: 'text-primary underline-offset-4 [a&]:hover:underline'
          },
@@ -29,18 +29,15 @@ const badgeVariants = cva(
    }
 );
 
-function Badge({
-   className,
-   variant = 'default',
-   size = 'default',
-   asChild = false,
-   ...props
-}: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-   const Comp = asChild ? Slot.Root : 'span';
+type BadgeProps = useRender.ComponentProps<'span'> & VariantProps<typeof badgeVariants>;
 
-   return <Comp data-slot="badge" data-variant={variant} className={cn(badgeVariants({ variant, size }), className)} {...props} />;
+function Badge({ className, variant = 'default', size = 'default', render, ...props }: BadgeProps) {
+   return useRender({
+      defaultTagName: 'span',
+      props: mergeProps<'span'>({ className: cn(badgeVariants({ variant, size }), className) }, props),
+      render,
+      state: { slot: 'badge', variant }
+   });
 }
-
-type BadgeProps = React.ComponentProps<'span'> & VariantProps<typeof badgeVariants> & { asChild?: boolean };
 
 export { Badge, badgeVariants, type BadgeProps };

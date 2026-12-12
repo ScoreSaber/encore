@@ -98,35 +98,39 @@ function MapDetail({
                   {onOpenFolder ? (
                      <Tooltip>
                         <CopyPathContextMenu pathType="path" value={map.path}>
-                           <TooltipTrigger asChild>
-                              <Button
-                                 type="button"
-                                 variant="outline"
-                                 size="icon-sm"
-                                 disabled={disabled}
-                                 aria-label={common('openFolder.action')}
-                                 onClick={() => onOpenFolder(map.id)}
-                              >
-                                 <FolderOpen />
-                              </Button>
-                           </TooltipTrigger>
+                           <TooltipTrigger
+                              render={
+                                 <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon-sm"
+                                    disabled={disabled}
+                                    aria-label={common('openFolder.action')}
+                                    onClick={() => onOpenFolder(map.id)}
+                                 >
+                                    <FolderOpen />
+                                 </Button>
+                              }
+                           />
                         </CopyPathContextMenu>
                         <TooltipContent>{common('openFolder.action')}</TooltipContent>
                      </Tooltip>
                   ) : null}
                   <Tooltip>
-                     <TooltipTrigger asChild>
-                        <Button
-                           type="button"
-                           variant="outline"
-                           size="icon-sm"
-                           disabled={disabled}
-                           aria-label={t('delete')}
-                           onClick={() => onDelete(map.id)}
-                        >
-                           <Trash2 />
-                        </Button>
-                     </TooltipTrigger>
+                     <TooltipTrigger
+                        render={
+                           <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-sm"
+                              disabled={disabled}
+                              aria-label={t('delete')}
+                              onClick={() => onDelete(map.id)}
+                           >
+                              <Trash2 />
+                           </Button>
+                        }
+                     />
                      <TooltipContent>{t('delete')}</TooltipContent>
                   </Tooltip>
                   {metadata.data?.beatSaver ? (

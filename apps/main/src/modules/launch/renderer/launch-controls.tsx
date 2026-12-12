@@ -60,13 +60,7 @@ export function LaunchAction({ launch }: { launch: InstallLaunch }) {
             </Button>
          ) : null}
 
-         <Button
-            type="button"
-            size="lg"
-            className="shadow-primary/20 hover:shadow-primary/30 min-w-52 cursor-pointer gap-2.5 font-semibold shadow-lg"
-            disabled={!launch.canLaunch}
-            onClick={launch.launch}
-         >
+         <Button type="button" variant="launch-glow" size="lg" className="min-w-52" disabled={!launch.canLaunch} onClick={launch.launch}>
             {launch.launching ? <Loader2 /> : <Play />}
             {launch.launching ? t('result.starting') : t('start')}
          </Button>
@@ -83,11 +77,13 @@ export function LaunchProgress({ launch }: { launch: InstallLaunch }) {
    const status =
       progress?.phase === 'arm64-download' ? t('arm64-download', { percent }) : progress?.phase === 'arm64-runtime' ? t('arm64-runtime') : null;
 
+   const progressStyle: React.CSSProperties & { '--progress': string } = { '--progress': `${percent}%` };
+
    return (
       <>
          {status ? <p className="text-muted-foreground text-center text-xs">{status}</p> : null}
          <span aria-hidden className="bg-primary/20 absolute inset-x-0 bottom-0 h-0.5">
-            <span className="bg-primary block h-full transition-[width] duration-300" style={{ width: `${percent}%` }} />
+            <span className="bg-primary transition-width w-progress block h-full duration-300" style={progressStyle} />
          </span>
       </>
    );
@@ -129,11 +125,9 @@ export function LaunchAdvancedTrigger() {
    const t = useTranslations('launch');
 
    return (
-      <CollapsibleTrigger asChild>
-         <Button type="button" variant="menu" size="sm" className="group">
-            <ChevronRight className="transition-transform group-data-[state=open]:rotate-90" />
-            {t('advanced')}
-         </Button>
+      <CollapsibleTrigger render={<Button type="button" variant="menu" size="sm" className="group" />}>
+         <ChevronRight className="transition-transform group-data-panel-open:rotate-90" />
+         {t('advanced')}
       </CollapsibleTrigger>
    );
 }
@@ -143,23 +137,26 @@ export function LaunchAdvanced({ launch }: { launch: InstallLaunch }) {
    const disabled = launch.launching || !launch.ready;
 
    return (
-      <CollapsibleContent className="flex flex-col gap-3 pb-1">
-         <LaunchProton launch={launch} when="ready" />
-         <div className="flex flex-col gap-1.5">
-            <Label htmlFor="launch-line" className="text-xs">
-               {t('line.label')}
-            </Label>
-            <Input
-               id="launch-line"
-               className="max-w-xl font-mono text-xs"
-               value={launch.launchLine}
-               disabled={disabled}
-               placeholder={t(launch.platform === 'linux' ? 'line.placeholderLinux' : 'line.placeholder')}
-               onChange={(event) => launch.setLaunchLine(event.target.value)}
-            />
-         </div>
+      <CollapsibleContent>
+         <div className="flex flex-col gap-3 pb-1">
+            <LaunchProton launch={launch} when="ready" />
+            <div className="flex flex-col gap-1.5">
+               <Label htmlFor="launch-line" size="sm">
+                  {t('line.label')}
+               </Label>
+               <Input
+                  id="launch-line"
+                  variant="code"
+                  className="max-w-xl"
+                  value={launch.launchLine}
+                  disabled={disabled}
+                  placeholder={t(launch.platform === 'linux' ? 'line.placeholderLinux' : 'line.placeholder')}
+                  onChange={(event) => launch.setLaunchLine(event.target.value)}
+               />
+            </div>
 
-         {launch.preview ? <LaunchCommand preview={launch.preview} /> : null}
+            {launch.preview ? <LaunchCommand preview={launch.preview} /> : null}
+         </div>
       </CollapsibleContent>
    );
 }
@@ -222,20 +219,11 @@ function LaunchOption({
 
    return (
       <Tooltip>
-         <TooltipTrigger asChild>
-            <span className="inline-flex">
-               <Toggle
-                  variant="outline"
-                  size="sm"
-                  pressed={pressed}
-                  disabled={disabled}
-                  onPressedChange={onPressedChange}
-                  className="data-[state=on]:border-primary data-[state=on]:bg-primary/15 data-[state=on]:text-primary h-7 gap-1.5 px-2 text-xs [&_svg]:size-3.5"
-               >
-                  <Icon />
-                  {t(`flags.${option}.label`)}
-               </Toggle>
-            </span>
+         <TooltipTrigger render={<span className="inline-flex" />}>
+            <Toggle variant="accent" size="xs" pressed={pressed} disabled={disabled} onPressedChange={onPressedChange}>
+               <Icon />
+               {t(`flags.${option}.label`)}
+            </Toggle>
          </TooltipTrigger>
          <TooltipContent className="max-w-64">{t(`flags.${option}.description`)}</TooltipContent>
       </Tooltip>

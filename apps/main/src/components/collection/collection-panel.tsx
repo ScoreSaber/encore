@@ -94,13 +94,11 @@ export function CollectionPanel({
             menu={
                menu ? (
                   <DropdownMenu>
-                     <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={common('more')}>
-                           <MoreHorizontal />
-                        </Button>
+                     <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={common('more')} />}>
+                        <MoreHorizontal />
                      </DropdownMenuTrigger>
                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem disabled={menu.disabled} onSelect={menu.onSelect}>
+                        <DropdownMenuItem disabled={menu.disabled} onClick={menu.onSelect}>
                            {menu.icon}
                            {menu.label}
                         </DropdownMenuItem>

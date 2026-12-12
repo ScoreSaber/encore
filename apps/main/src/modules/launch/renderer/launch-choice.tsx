@@ -107,13 +107,7 @@ function ChosenLaunch({ launch, destination, frame, menu }: { launch: InstallLau
             </Button>
          ) : null}
          <div className="shadow-primary/20 flex shrink-0 rounded-md shadow-lg">
-            <Button
-               type="button"
-               size="lg"
-               className="min-w-52 cursor-pointer gap-2.5 rounded-r-none font-semibold"
-               disabled={!launch.canLaunch}
-               onClick={launch.launch}
-            >
+            <Button type="button" variant="launch" size="lg" split="start" className="min-w-52" disabled={!launch.canLaunch} onClick={launch.launch}>
                <Icon />
                {label}
             </Button>
@@ -136,16 +130,10 @@ function ChoiceMenu({ menu, frame, disabled }: { menu: Menu; frame: boolean; dis
 
    return (
       <DropdownMenu>
-         <DropdownMenuTrigger asChild>
-            <Button
-               type="button"
-               size="lg"
-               className="border-primary-foreground/20 cursor-pointer rounded-l-none border-l px-2.5"
-               disabled={disabled}
-               aria-label={t('menu')}
-            >
-               <ChevronDown />
-            </Button>
+         <DropdownMenuTrigger
+            render={<Button type="button" size="lg" split="end" className="cursor-pointer" disabled={disabled} aria-label={t('menu')} />}
+         >
+            <ChevronDown />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup value={menu.selected} onValueChange={menu.onSelect}>
@@ -162,7 +150,7 @@ function ChoiceMenu({ menu, frame, disabled }: { menu: Menu; frame: boolean; dis
             {menu.onMirror ? (
                <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="cursor-pointer" onSelect={menu.onMirror}>
+                  <DropdownMenuItem className="cursor-pointer" onClick={menu.onMirror}>
                      <Copy />
                      {t('copyToFrame')}
                   </DropdownMenuItem>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -99,20 +99,27 @@ function VirtualSongList({ songs }: { songs: PlaylistSongRef[] }) {
       overscan: 8
    });
 
+   const listStyle: CSSProperties & { '--virtual-height': string } = {
+      '--virtual-height': `${virtualizer.getTotalSize()}px`
+   };
+
    return (
       <div ref={scrollRef} className="max-h-72 min-h-0 overflow-y-auto">
-         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+         <div className="h-virtual relative w-full" style={listStyle}>
             {virtualizer.getVirtualItems().map((item) => {
                const song = songs[item.index];
                if (!song) return null;
+               const itemStyle: CSSProperties & { '--virtual-start': string } = {
+                  '--virtual-start': `${item.start}px`
+               };
 
                return (
                   <div
                      key={item.key}
                      ref={virtualizer.measureElement}
                      data-index={item.index}
-                     className="absolute top-0 left-0 w-full pb-2"
-                     style={{ transform: `translateY(${item.start}px)` }}
+                     className="translate-y-virtual absolute top-0 left-0 w-full pb-2"
+                     style={itemStyle}
                   >
                      <SongRow song={song} />
                   </div>

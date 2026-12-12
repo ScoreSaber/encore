@@ -20,7 +20,14 @@ export function LanguageRow({ disabled }: { disabled: boolean }) {
          title={t('language.title')}
          htmlFor="settings-locale"
          control={
-            <Select value={locale} onValueChange={setLocale} disabled={disabled}>
+            <Select
+               items={localeNames}
+               value={locale}
+               onValueChange={(value) => {
+                  if (value !== null) setLocale(value);
+               }}
+               disabled={disabled}
+            >
                <SelectTrigger id="settings-locale" size="sm" className="w-full sm:w-44">
                   <SelectValue />
                </SelectTrigger>
@@ -50,14 +57,14 @@ export function AppearanceSection({ disabled }: { disabled: boolean }) {
             control={
                <ToggleGroup
                   className="flex-wrap justify-start"
-                  type="single"
                   size="sm"
-                  value={theme}
+                  value={[theme]}
                   spacing={2}
                   aria-label={t('theme.title')}
                   disabled={disabled}
-                  onValueChange={(value) => {
-                     if (value) setTheme(value);
+                  onValueChange={(values) => {
+                     const next = values[0];
+                     if (typeof next === 'string') setTheme(next);
                   }}
                >
                   {themes.map((item) => {

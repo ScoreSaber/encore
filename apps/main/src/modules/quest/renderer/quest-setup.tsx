@@ -34,7 +34,7 @@ export function QuestSetupDialog({ open, onOpenChange, targetId }: { open: boole
 
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl" onOpenAutoFocus={(event) => event.preventDefault()}>
+         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl" initialFocus={false}>
             <DialogHeader>
                <DialogTitle>{t(onHeadset ? 'setup.local.open' : 'setup.title')}</DialogTitle>
                <DialogDescription>{t('setup.description')}</DialogDescription>
@@ -107,7 +107,8 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
                      <Tabs
                         value={method}
                         onValueChange={(value) => setChosen(methods.find((option) => option === value) ?? null)}
-                        className="gap-3 pt-1"
+                        spacing="relaxed"
+                        className="mt-1"
                      >
                         <TabsList className="w-full">
                            {methods.map((option) =>
@@ -122,7 +123,7 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
                         <TabsContent value="cable">
                            <p>{connection.data?.adbReady === false && !problem ? t('connect.preparing') : t('connect.cableBody')}</p>
                         </TabsContent>
-                        <TabsContent value="bluetooth" forceMount className="data-[state=inactive]:hidden">
+                        <TabsContent value="bluetooth" keepMounted>
                            <QuestBluetoothSetup power={host.data?.bluetooth ?? 'unknown'} onPowerChanged={() => void host.refetch()} />
                         </TabsContent>
                         <TabsContent value="wireless">
@@ -329,11 +330,7 @@ function SetupStep({
          <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
             <p className={cn('flex items-center gap-2 text-sm font-medium', state === 'upcoming' && 'text-muted-foreground')}>
                {title}
-               {badge ? (
-                  <Badge variant="outline" className="text-muted-foreground font-normal">
-                     {badge}
-                  </Badge>
-               ) : null}
+               {badge ? <Badge variant="muted">{badge}</Badge> : null}
             </p>
             {children && state !== 'upcoming' ? <div className="text-muted-foreground text-sm">{children}</div> : null}
             {problem ? (
