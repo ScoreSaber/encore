@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Result } from 'better-result';
-import { ArrowDown, ArrowLeftRight, ArrowUp, Search, Upload } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowUp, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { z } from 'zod';
 
@@ -77,7 +77,6 @@ function InstallMapsPanel({
 }) {
    const t = useTranslations('maps');
    const problems = useTranslations('problems.maps');
-   const common = useTranslations('common');
    const shared = useSharedFolder(request, 'maps');
    const local = request.targetId === localTargetId;
    const [folderResult, setFolderResult] = useState<{ mapId: string; status: 'failed' | 'unsupported' } | null>(null);
@@ -172,7 +171,8 @@ function InstallMapsPanel({
                </div>
             ) : null
          }
-         menu={local ? { label: common('import'), icon: <Upload />, disabled: busy, onSelect: () => void actions.importMaps() } : null}
+         onImport={local ? actions.importMaps : null}
+         importDisabled={busy}
          action={
             <div className="flex items-center gap-2">
                {canSync ? (

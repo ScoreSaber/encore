@@ -35,7 +35,7 @@ const modRepositoryToggleRequestSchema = modRepositoryIdRequestSchema.extend({
 });
 
 export const modsIpc = defineIpc('mods', {
-   chooseImportSource: request(targetInstallRequestSchema).returns<ModImportChoice>(),
+   chooseImportSource: request(targetInstallRequestSchema.extend({ sourcePath: z.string().min(1).optional() })).returns<ModImportChoice>(),
    import: request(modImportRequestSchema).returns<ModOperationResult>(),
    getFunding: request(modUrlRequestSchema).returns<ModFundingResult>(),
 

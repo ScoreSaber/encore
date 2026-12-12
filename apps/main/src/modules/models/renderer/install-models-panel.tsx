@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Result } from 'better-result';
-import { FolderOpen, Search, Upload } from 'lucide-react';
+import { FolderOpen, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { CollectionPanel } from '@/components/collection/collection-panel';
@@ -250,7 +250,8 @@ function InstallModelsPanel({
                </TabsList>
             </Tabs>
          }
-         menu={local ? { label: common('import'), icon: <Upload />, disabled: busy, onSelect: () => void actions.importModels() } : null}
+         onImport={local ? actions.importModels : null}
+         importDisabled={busy}
          action={
             <Button
                type="button"

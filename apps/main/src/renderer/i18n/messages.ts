@@ -5,5 +5,5 @@ export type Messages = typeof en;
 
 export const messagesByLocale = {
    en,
-   'zh-CN': zhCN
+   'zh-CN': { ...zhCN, mods: { ...en.mods, ...zhCN.mods } }
 };

@@ -65,11 +65,11 @@ export function useCollectionActions<
    );
 
    const importItems = useCallback(
-      () =>
+      (files?: File[]) =>
          choose(
             'import',
             async () => {
-               const chosen = await preset.chooseImport(request);
+               const chosen = files ? window.encore.droppedFiles(files) : await preset.chooseImport(request);
                return chosen.status === 'cancelled' ? null : chosen;
             },
             async (chosen) => {

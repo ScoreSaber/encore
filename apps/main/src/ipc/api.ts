@@ -1,5 +1,6 @@
 import type {
    AnyIpcEventDefinition,
+   FileImportChoice,
    IpcDescriptor,
    IpcEventPayload,
    IpcInvokeArgs,
@@ -12,6 +13,7 @@ import { appIpc } from '@/modules/app/ipc';
 import { installsIpc } from '@/modules/installs/ipc';
 import { mapsIpc } from '@/modules/maps/ipc';
 import { modelsIpc } from '@/modules/models/ipc';
+import type { TargetModRequest } from '@/modules/mods/api';
 import { modsIpc } from '@/modules/mods/ipc';
 import { playlistsIpc } from '@/modules/playlists/ipc';
 import { questIpc, questLocalIpc } from '@/modules/quest/ipc';
@@ -76,8 +78,26 @@ function bindIpc(descriptors: Record<string, IpcDescriptor>, invoke: IpcInvoke, 
    );
 }
 
-export function createEncoreApi(platform: NodeJS.Platform, invoke: IpcInvoke, subscribe: IpcSubscribe, runtime: 'desktop' | 'mobile' = 'desktop') {
-   return { platform, runtime, ...bindIpc(ipcDescriptors, invoke, subscribe) };
+export function createEncoreApi(
+   platform: NodeJS.Platform,
+   invoke: IpcInvoke,
+   subscribe: IpcSubscribe,
+   runtime: 'desktop' | 'mobile' = 'desktop',
+   getPathForFile?: (file: File) => string
+) {
+   const api = bindIpc(ipcDescriptors, invoke, subscribe);
+   return {
+      platform,
+      runtime,
+      ...api,
+      droppedFiles: (files: File[]): FileImportChoice =>
+         getPathForFile ? { status: 'selected', paths: files.map((file) => getPathForFile(file)) } : { status: 'unsupported' },
+      mods: {
+         ...api.mods,
+         chooseImportSource: ({ targetId, installId }: TargetModRequest, file?: File) =>
+            api.mods.chooseImportSource({ targetId, installId, sourcePath: file && getPathForFile?.(file) })
+      }
+   };
 }
 
 export type EncoreApi = ReturnType<typeof createEncoreApi>;

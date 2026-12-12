@@ -19,6 +19,8 @@ import { useTargets } from '@/modules/targets/renderer/use-targets';
 import { unwrapTarget } from '@/renderer/ipc-result';
 import { queryStatus, useSnapshotMutation } from '@/renderer/query/api-query';
 
+type SelectionEdits = { scope: string; added: ReadonlySet<string>; removed: ReadonlySet<string> };
+
 type ModActionReady =
    | { kind: 'install'; preview: ReadyModInstallPreview }
    | { kind: 'uninstall'; preview: ReadyModUninstallPreview }
@@ -38,7 +40,7 @@ export function useInstallMods(request: TargetModRequest) {
    const { targets } = useTargets();
    const platform = targets.find((target) => target.id === request.targetId)?.kind === 'quest' ? 'quest' : 'pc';
    const refreshMods = useSnapshotMutation(queryKey, async () => unwrapTarget(await modsApi.refreshMods(request)));
-   const [edits, setEdits] = useState<{ scope: string; added: ReadonlySet<string>; removed: ReadonlySet<string> } | null>(null);
+   const [edits, setEdits] = useState<(SelectionEdits & { beforeAll?: SelectionEdits | null }) | null>(null);
    const [linkBlocked, setLinkBlocked] = useState<{ scope: string; blocked: boolean }>({ scope: '', blocked: false });
    const refreshedRequest = useRef<string | null>(null);
    const reload = useCallback(() => queryClient.invalidateQueries({ queryKey }), [queryClient, queryKey]);
@@ -121,9 +123,27 @@ export function useInstallMods(request: TargetModRequest) {
       [installedSet, refreshKey]
    );
 
+   const allSelected = catalogModIds.size > 0 && selected.length === catalogModIds.size;
+
+   function toggleAll() {
+      if (allSelected) {
+         if (activeEdits?.beforeAll !== undefined) setEdits(activeEdits.beforeAll);
+         return;
+      }
+
+      setEdits({
+         scope: refreshKey,
+         added: catalogModIds.difference(installedSet),
+         removed: new Set(),
+         beforeAll: activeEdits
+      });
+   }
+
    const select = useCallback(
       (modIds: string[]) =>
          setEdits((current) => {
+            if (allSelected) return current;
+
             const added = new Set(current?.scope === refreshKey ? current.added : []);
             const removed = new Set(current?.scope === refreshKey ? current.removed : []);
 
@@ -134,7 +154,7 @@ export function useInstallMods(request: TargetModRequest) {
 
             return added.size === 0 && removed.size === 0 ? null : { scope: refreshKey, added, removed };
          }),
-      [installedSet, refreshKey]
+      [allSelected, installedSet, refreshKey]
    );
 
    const resetSelection = useCallback(() => setEdits(null), []);
@@ -196,11 +216,11 @@ export function useInstallMods(request: TargetModRequest) {
    );
 
    const chooseImport = useCallback(
-      () =>
+      (file?: File) =>
          choose(
             'import',
             async () => {
-               const chosen = await modsApi.chooseImportSource(request);
+               const chosen = await modsApi.chooseImportSource(request, file);
                return chosen.status === 'cancelled' ? null : chosen;
             },
             (chosen) => {
@@ -261,6 +281,9 @@ export function useInstallMods(request: TargetModRequest) {
       reload,
       refresh: () => refreshMods.mutate(),
       toggle,
+      toggleAll,
+      allSelected,
+      canToggleAll: catalogModIds.size > 0 && (!allSelected || activeEdits?.beforeAll !== undefined),
       select,
       resetSelection,
       openLink,

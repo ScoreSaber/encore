@@ -1170,8 +1170,10 @@
       "summary": "{count, plural, =0 {No mods for Beat Saber {version} on {platform}} one {# mod for Beat Saber {version} on {platform}} other {# mods for Beat Saber {version} on {platform}}}",
       "size": "Size",
       "moreActions": "More mod actions",
+      "select": "Select",
+      "all": "All",
       "selectFromInstall": {
-         "action": "Select from install",
+         "action": "From install",
          "title": "Select mods from install",
          "description": "Select another install and Encore will tick its installed mods when they are available for this install",
          "install": "Install",

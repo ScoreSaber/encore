@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 
-import { Download, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
-import { CollectionToolbar } from '@/components/collection/collection-toolbar';
+import { CollectionArea, CollectionToolbar, type CollectionMenu } from '@/components/collection/collection-toolbar';
 import { EmptyPanel, ErrorPanel, LoadingPanel, WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 type CollectionStatus = 'error' | 'loading' | 'ready' | 'unsupported';
 type SnapshotStatus = 'missing' | 'ready' | 'scanning' | 'unsupported';
@@ -35,7 +35,9 @@ export function CollectionPanel({
    header,
    leading,
    action,
-   menu,
+   onImport,
+   importDisabled,
+   extraMenuItems,
    selection,
    notices,
    problems,
@@ -53,7 +55,9 @@ export function CollectionPanel({
    labels: { unsupported: string; missing: string; empty: string; noMatches: string; loadError: string; note: string | null };
    leading?: ReactNode;
    action?: ReactNode;
-   menu?: { label: string; icon: ReactNode; disabled?: boolean; onSelect: () => void } | null;
+   onImport: ((files?: File[]) => void) | null;
+   importDisabled: boolean;
+   extraMenuItems?: ReactNode;
    selection?: { count: number; exportLabel: string; deleteLabel: string; onExport: (() => void) | null; onDelete: () => void } | null;
    notices?: ReactNode;
    problems: { key: string; message: string }[];
@@ -82,6 +86,24 @@ export function CollectionPanel({
       );
    }
 
+   const menu: CollectionMenu | null = onImport
+      ? {
+           label: common('more'),
+           disabled: importDisabled,
+           multiple: true,
+           onDrop: onImport,
+           items: (
+              <>
+                 <DropdownMenuItem onClick={() => onImport()}>
+                    <Upload />
+                    {common('import')}
+                 </DropdownMenuItem>
+                 {extraMenuItems}
+              </>
+           )
+        }
+      : null;
+
    return (
       <div className="flex min-h-0 flex-1 flex-col gap-3 text-sm">
          {header}
@@ -91,21 +113,7 @@ export function CollectionPanel({
             filter={{ value: query, label: common('search'), onChange: onQueryChange }}
             note={labels.note}
             rescan={{ label: common('rescan'), busy, onClick: onRescan }}
-            menu={
-               menu ? (
-                  <DropdownMenu>
-                     <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={common('more')} />}>
-                        <MoreHorizontal />
-                     </DropdownMenuTrigger>
-                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem disabled={menu.disabled} onClick={menu.onSelect}>
-                           {menu.icon}
-                           {menu.label}
-                        </DropdownMenuItem>
-                     </DropdownMenuContent>
-                  </DropdownMenu>
-               ) : undefined
-            }
+            menu={menu}
             action={action}
          >
             {selection && selection.count > 0 ? (
@@ -130,12 +138,13 @@ export function CollectionPanel({
             <WarningLine key={problem.key}>{problem.message}</WarningLine>
          ))}
 
-         {view === 'error' ? <ErrorPanel message={labels.loadError} onRetry={onRescan} /> : null}
-         {view === 'missing' ? <EmptyPanel description={labels.missing} /> : null}
-         {view === 'empty' ? <EmptyPanel description={labels.empty} /> : null}
-         {view === 'ready' ? children : null}
-         {view === 'no-matches' ? <EmptyPanel description={labels.noMatches} /> : null}
-
+         <CollectionArea menu={menu}>
+            {view === 'error' ? <ErrorPanel message={labels.loadError} onRetry={onRescan} /> : null}
+            {view === 'missing' ? <EmptyPanel description={labels.missing} /> : null}
+            {view === 'empty' ? <EmptyPanel description={labels.empty} /> : null}
+            {view === 'ready' ? children : null}
+            {view === 'no-matches' ? <EmptyPanel description={labels.noMatches} /> : null}
+         </CollectionArea>
          {dialogs}
       </div>
    );

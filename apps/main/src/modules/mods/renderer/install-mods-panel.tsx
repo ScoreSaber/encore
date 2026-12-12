@@ -1,15 +1,22 @@
 import { useMemo, useRef, useState } from 'react';
 
 import { useQueries } from '@tanstack/react-query';
-import { ArrowUp, Download, FolderInput, ListChecks, MoreHorizontal, RotateCcw, Settings2, Trash2 } from 'lucide-react';
+import { ArrowUp, Download, FolderInput, ListChecks, RotateCcw, Settings2, Trash2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
-import { CollectionToolbar } from '@/components/collection/collection-toolbar';
+import { CollectionArea, CollectionToolbar, type CollectionMenu } from '@/components/collection/collection-toolbar';
 import { matchesQuery } from '@/components/collection/selection';
 import { RefreshButton } from '@/components/refresh-button';
 import { EmptyPanel, ErrorPanel, LoadingPanel, WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+   DropdownMenuCheckboxItem,
+   DropdownMenuItem,
+   DropdownMenuSeparator,
+   DropdownMenuSub,
+   DropdownMenuSubContent,
+   DropdownMenuSubTrigger
+} from '@/components/ui/dropdown-menu';
 import { MasterDetail, MasterDetailList, MasterDetailPane } from '@/components/ui/master-detail';
 
 import { installListQueryOptions } from '@/modules/installs/renderer/queries';
@@ -182,49 +189,111 @@ function ReadyMods({
       if (target) moveGroup(groupId, target.id);
    }
 
+   const menu: CollectionMenu = {
+      label: t('moreActions'),
+      disabled: busy,
+      multiple: false,
+      onDrop: ([file]) => void mods.chooseImport(file),
+      items: (
+         <>
+            <DropdownMenuItem onClick={() => void mods.chooseImport()}>
+               <FolderInput />
+               {t('import.action')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+               onClick={() => {
+                  sourcesChanged.current = false;
+                  setSourcesOpen(true);
+               }}
+            >
+               <Settings2 />
+               {t('sources.manage.action')}
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+               <DropdownMenuSubTrigger>
+                  <ListChecks />
+                  {t('select')}
+               </DropdownMenuSubTrigger>
+               <DropdownMenuSubContent>
+                  <DropdownMenuItem inset disabled={otherInstalls.length === 0} onClick={() => setInstallSelectionOpen(true)}>
+                     {t('selectFromInstall.action')}
+                  </DropdownMenuItem>
+                  <DropdownMenuCheckboxItem checked={mods.allSelected} disabled={!mods.canToggleAll} onCheckedChange={mods.toggleAll}>
+                     {t('all')}
+                  </DropdownMenuCheckboxItem>
+               </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" disabled={nothingInstalled} onClick={() => void mods.previewUninstall('all', [])}>
+               <Trash2 />
+               {t('uninstall.allAction')}
+            </DropdownMenuItem>
+         </>
+      )
+   };
+
+   const empty = snapshot.mods.length + snapshot.external.length === 0;
+   const list = (
+      <CollectionArea menu={menu}>
+         {empty ? (
+            <EmptyPanel
+               title={t('empty.title')}
+               description={t('empty.description', { version: snapshot.gameVersion.replace(/_\d+$/, ''), platform: mods.platform })}
+            />
+         ) : (
+            <MasterDetailList
+               className="h-full"
+               itemIds={visibleIds}
+               selectedId={resolvedActiveItemId}
+               onSelect={setActiveItemId}
+               aria-label={t('title')}
+            >
+               {groups.length === 0 && visibleExternal.length === 0 ? <p className="text-muted-foreground px-3 py-6">{t('filterEmpty')}</p> : null}
+               {groups.map((group) => (
+                  <ModGroupSection
+                     key={group.id}
+                     group={group}
+                     open={filtering || !groupSettings.collapsed.includes(group.id)}
+                     canCollapse={!filtering}
+                     canReorder={!filtering && orderedGroups.length > 1}
+                     dragging={draggedGroupId === group.id}
+                     ticked={ticked}
+                     activeModId={resolvedActiveItemId}
+                     disabled={busy}
+                     onOpenChange={(open) => setGroupOpen(group.id, open)}
+                     onDragStart={() => setDraggedGroupId(group.id)}
+                     onDragEnd={() => setDraggedGroupId(null)}
+                     onDrop={() => {
+                        if (draggedGroupId) moveGroup(draggedGroupId, group.id);
+                        setDraggedGroupId(null);
+                     }}
+                     onMove={(offset) => moveGroupBy(group.id, offset)}
+                     onToggle={(modId) => mods.toggle(modId)}
+                     onSelect={setActiveItemId}
+                  />
+               ))}
+
+               {visibleExternal.length > 0 ? (
+                  <ExternalFiles
+                     files={visibleExternal}
+                     open={filtering || externalOpen}
+                     canCollapse={!filtering}
+                     activeItemId={resolvedActiveItemId}
+                     onOpenChange={setExternalOpen}
+                     onSelect={setActiveItemId}
+                  />
+               ) : null}
+            </MasterDetailList>
+         )}
+      </CollectionArea>
+   );
+
    return (
       <div className="flex min-h-0 flex-1 flex-col gap-3 text-sm">
          <CollectionToolbar
             filter={{ value: query, label: common('search'), onChange: setQuery }}
             rescan={{ label: common('refresh'), busy: mods.status === 'loading', disabled: busy, onClick: mods.refresh }}
-            menu={
-               <DropdownMenu>
-                  <DropdownMenuTrigger
-                     disabled={busy}
-                     render={
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('moreActions')} disabled={busy}>
-                           <MoreHorizontal />
-                        </Button>
-                     }
-                  />
-                  <DropdownMenuContent align="end">
-                     <DropdownMenuItem onClick={() => void mods.chooseImport()}>
-                        <FolderInput />
-                        {t('import.action')}
-                     </DropdownMenuItem>
-                     <DropdownMenuItem
-                        onClick={() => {
-                           sourcesChanged.current = false;
-                           setSourcesOpen(true);
-                        }}
-                     >
-                        <Settings2 />
-                        {t('sources.manage.action')}
-                     </DropdownMenuItem>
-                     {otherInstalls.length > 0 ? (
-                        <DropdownMenuItem onClick={() => setInstallSelectionOpen(true)}>
-                           <ListChecks />
-                           {t('selectFromInstall.action')}
-                        </DropdownMenuItem>
-                     ) : null}
-                     <DropdownMenuSeparator />
-                     <DropdownMenuItem variant="destructive" disabled={nothingInstalled} onClick={() => void mods.previewUninstall('all', [])}>
-                        <Trash2 />
-                        {t('uninstall.allAction')}
-                     </DropdownMenuItem>
-                  </DropdownMenuContent>
-               </DropdownMenu>
-            }
+            menu={menu}
          >
             {toUpdate.length + toRemove.length + toInstall.length > 0 ? (
                <>
@@ -302,51 +371,11 @@ function ReadyMods({
             )
          ) : null}
 
-         {snapshot.mods.length + snapshot.external.length === 0 ? (
-            <EmptyPanel
-               title={t('empty.title')}
-               description={t('empty.description', { version: snapshot.gameVersion.replace(/_\d+$/, ''), platform: mods.platform })}
-            />
+         {empty ? (
+            list
          ) : (
             <MasterDetail>
-               <MasterDetailList itemIds={visibleIds} selectedId={resolvedActiveItemId} onSelect={setActiveItemId} aria-label={t('title')}>
-                  {groups.length === 0 && visibleExternal.length === 0 ? <p className="text-muted-foreground px-3 py-6">{t('filterEmpty')}</p> : null}
-                  {groups.map((group) => (
-                     <ModGroupSection
-                        key={group.id}
-                        group={group}
-                        open={filtering || !groupSettings.collapsed.includes(group.id)}
-                        canCollapse={!filtering}
-                        canReorder={!filtering && orderedGroups.length > 1}
-                        dragging={draggedGroupId === group.id}
-                        ticked={ticked}
-                        activeModId={resolvedActiveItemId}
-                        disabled={busy}
-                        onOpenChange={(open) => setGroupOpen(group.id, open)}
-                        onDragStart={() => setDraggedGroupId(group.id)}
-                        onDragEnd={() => setDraggedGroupId(null)}
-                        onDrop={() => {
-                           if (draggedGroupId) moveGroup(draggedGroupId, group.id);
-                           setDraggedGroupId(null);
-                        }}
-                        onMove={(offset) => moveGroupBy(group.id, offset)}
-                        onToggle={(modId) => mods.toggle(modId)}
-                        onSelect={setActiveItemId}
-                     />
-                  ))}
-
-                  {visibleExternal.length > 0 ? (
-                     <ExternalFiles
-                        files={visibleExternal}
-                        open={filtering || externalOpen}
-                        canCollapse={!filtering}
-                        activeItemId={resolvedActiveItemId}
-                        onOpenChange={setExternalOpen}
-                        onSelect={setActiveItemId}
-                     />
-                  ) : null}
-               </MasterDetailList>
-
+               {list}
                <MasterDetailPane>
                   <ModDetailPanel mods={mods} mod={activeMod} external={activeExternal} />
                </MasterDetailPane>
