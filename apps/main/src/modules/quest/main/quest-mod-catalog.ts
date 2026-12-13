@@ -17,7 +17,7 @@ import {
    type ModIndexEntry
 } from '@/modules/mods/main/mod-index';
 import type { ModRepositoryService } from '@/modules/mods/main/repo-service';
-import { dependencySatisfied } from '@/modules/quest/main/quest-mod-install';
+import { dependencySatisfied } from '@/modules/quest/main/qmod';
 
 const ttlMs = 10 * 60 * 1000;
 const maxCachedCatalogs = 4;

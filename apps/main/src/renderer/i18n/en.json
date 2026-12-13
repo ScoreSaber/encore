@@ -2503,9 +2503,7 @@
             "invalid-manifest": "The mod manifest is missing required fields",
             "missing-manifest": "The qmod has no usable mod.json",
             "unreadable": "The file isn't a readable qmod",
-            "too-large": "The unpacked qmod is too large",
             "missing-file": "The qmod is missing a file its manifest lists",
-            "entry-unreadable": "{entry} in the qmod couldn't be unpacked",
             "manifest-unreadable": "The mod manifest couldn't be read"
          },
          "catalog": {

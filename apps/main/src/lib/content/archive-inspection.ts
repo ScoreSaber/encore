@@ -7,6 +7,7 @@ import {
    unsupportedZipEntryKind,
    zipCompressionDeflate,
    zipCompressionStored,
+   type ZipArchive,
    type ZipEntryRecord
 } from '@/lib/archive/zip-read';
 import { resolveContentLimits, type ContentLimits } from '@/lib/content/content-limits';
@@ -29,41 +30,30 @@ type InspectArchiveOptions = {
    limits?: Partial<ContentLimits>;
 };
 
-type InspectArchiveRecordsInput = {
-   archivePath: string;
-   archiveBytes: number;
-   records: readonly ZipEntryRecord[];
-   limits: ContentLimits;
-};
-
 export async function inspectZipArchive(options: InspectArchiveOptions): Promise<Result<ArchiveInspection, ContentProblem>> {
    const limits = resolveContentLimits(options.limits);
-   const archive = await openZipArchive(options.archivePath, { maxEntries: limits.maxEntries });
+   const archive = await openZipArchive(options.archivePath, limits);
    if (Result.isError(archive)) return Result.err<ArchiveInspection, ContentProblem>(archive.error);
 
    try {
-      return inspectArchiveRecords({
-         archivePath: options.archivePath,
-         archiveBytes: archive.value.archiveBytes,
-         records: archive.value.records,
-         limits
-      });
+      return inspectArchiveRecords(archive.value, limits);
    } finally {
       archive.value.close();
    }
 }
 
-function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<ArchiveInspection, ContentProblem> {
-   const { limits } = input;
-
-   if (input.archiveBytes > limits.maxArchiveBytes) {
+export function inspectArchiveRecords(
+   { archivePath, archiveBytes, records }: ZipArchive,
+   limits: ContentLimits
+): Result<ArchiveInspection, ContentProblem> {
+   if (archiveBytes > limits.maxArchiveBytes) {
       return Result.err<ArchiveInspection, ContentProblem>(
-         createProblem('content.archive.too-large', { path: input.archivePath, detail: `${limits.maxArchiveBytes} bytes` })
+         createProblem('content.archive.too-large', { path: archivePath, detail: `${limits.maxArchiveBytes} bytes` })
       );
    }
 
-   if (input.records.length === 0) {
-      return Result.err<ArchiveInspection, ContentProblem>(createProblem('content.archive.empty', { path: input.archivePath }));
+   if (records.length === 0) {
+      return Result.err<ArchiveInspection, ContentProblem>(createProblem('content.archive.empty', { path: archivePath }));
    }
 
    const entries: InspectedArchiveEntry[] = [];
@@ -71,7 +61,7 @@ function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<Archiv
    let totalBytes = 0;
    let compressedBytes = 0;
 
-   for (const record of input.records) {
+   for (const record of records) {
       const inspected = inspectEntry(record, limits);
       if (Result.isError(inspected)) return Result.err<ArchiveInspection, ContentProblem>(inspected.error);
 
@@ -84,7 +74,7 @@ function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<Archiv
 
       if (totalBytes > limits.maxTotalBytes) {
          return Result.err<ArchiveInspection, ContentProblem>(
-            createProblem('content.archive.unpacked-too-large', { path: input.archivePath, detail: `${limits.maxTotalBytes} bytes` })
+            createProblem('content.archive.unpacked-too-large', { path: archivePath, detail: `${limits.maxTotalBytes} bytes` })
          );
       }
 
@@ -94,13 +84,13 @@ function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<Archiv
    const ratio = compressedBytes > 0 ? totalBytes / compressedBytes : 0;
    if (compressedBytes >= limits.ratioFloorBytes && ratio > limits.maxCompressionRatio) {
       return Result.err<ArchiveInspection, ContentProblem>(
-         createProblem('content.archive.ratio-exceeded', { path: input.archivePath, detail: `${Math.round(ratio)}:1` })
+         createProblem('content.archive.ratio-exceeded', { path: archivePath, detail: `${Math.round(ratio)}:1` })
       );
    }
 
    return Result.ok<ArchiveInspection, ContentProblem>({
-      archivePath: input.archivePath,
-      archiveBytes: input.archiveBytes,
+      archivePath,
+      archiveBytes,
       entries,
       manifest: {
          format: 'zip',

@@ -64,7 +64,7 @@ export function isQuestPackagePath(path: string) {
    return (
       path.startsWith(`${questPackagesDir}/`) &&
       posix.normalize(path) === path &&
-      /^(?:[\w.-]+\.qmod|\d[\w.-]*\/[\w.-]+)$/.test(path.slice(questPackagesDir.length + 1))
+      /^(?:[\w.-]+\.qmod|\d[\w.-]*\/[\w.+-]+)$/.test(path.slice(questPackagesDir.length + 1))
    );
 }
 

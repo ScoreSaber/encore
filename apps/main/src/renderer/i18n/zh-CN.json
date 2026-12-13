@@ -2501,9 +2501,7 @@
             "invalid-manifest": "Mod 清单缺少必填字段",
             "missing-manifest": "qmod 中没有可用的 mod.json",
             "unreadable": "这不是有效的 qmod 文件",
-            "too-large": "qmod 解压后太大",
             "missing-file": "qmod 缺少清单中列出的文件",
-            "entry-unreadable": "无法解压 qmod 中的 {entry}",
             "manifest-unreadable": "无法读取 Mod 清单"
          },
          "catalog": {

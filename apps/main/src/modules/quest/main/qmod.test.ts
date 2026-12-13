@@ -2,7 +2,7 @@ import { Result } from 'better-result';
 import { describe, expect, test } from 'vite-plus/test';
 
 import { parseQmodManifest } from '@/modules/quest/main/qmod';
-import { localQmod, validateQmod } from '@/modules/quest/main/quest-mod-install';
+import { validateQmod } from '@/modules/quest/main/quest-mod-install';
 
 describe('qmod manifest parsing', () => {
    test('rejects ids that could escape the packages folder', () => {
@@ -22,7 +22,7 @@ describe('qmod manifest parsing', () => {
                isLibrary
             })
          ).unwrap();
-      const validate = (isLibrary: boolean) => validateQmod('1.40.8_7379', localQmod('tinyxml2.qmod', 'tinyxml2'), manifest(isLibrary));
+      const validate = (isLibrary: boolean) => validateQmod('1.40.8_7379', manifest(isLibrary));
 
       expect(Result.isOk(validate(true))).toBe(true);
       expect(Result.isError(validate(false))).toBe(true);
