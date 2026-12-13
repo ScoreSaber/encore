@@ -1,10 +1,11 @@
-import { defineDomainApi, targetDownload, targetProcedure } from '@/lib/api';
+import { defineDomainApi, targetDownload, targetProcedure, targetUpload } from '@/lib/api';
 import {
    mirrorBatchRequestSchema,
    mirrorFileRequestSchema,
    mirrorManifestRequestSchema,
    mirrorManifestResultSchema,
    mirrorPreviewResultSchema,
+   mirrorProfileWriteSchema,
    mirrorRequestSchema,
    mirrorStartRequestSchema
 } from '@/modules/install-mirror/contract';
@@ -18,6 +19,9 @@ export const installMirrorApi = defineDomainApi(
       start: targetProcedure({ capability: 'mirror-install', input: mirrorStartRequestSchema, output: operationResultSchema })
    },
    {
+      uploads: {
+         writeProfile: targetUpload({ capability: 'mirror-install', input: mirrorProfileWriteSchema })
+      },
       downloads: {
          readFile: targetDownload({ capability: 'mirror-install', input: mirrorFileRequestSchema }),
          readBatch: targetDownload({ capability: 'mirror-install', input: mirrorBatchRequestSchema })

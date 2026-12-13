@@ -3,11 +3,12 @@ import { z } from 'zod';
 
 import { createProblem, type Problem } from '@/lib/errors';
 import type { QuestConnection } from '@/modules/quest/main/quest-device-service';
-import { questMergedPlayerDataPath, questSavedPlayerDataPath } from '@/modules/quest/main/quest-paths';
+import { questMergedPlayerDataPath, questReplacementPaths, questSavedPlayerDataPath } from '@/modules/quest/main/quest-paths';
 
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 const jsonSchema = z.json();
 const jsonRecordSchema = z.record(z.string(), jsonSchema);
@@ -52,6 +53,7 @@ type PlayerData = z.infer<typeof playerDataSchema>;
 type LocalPlayer = z.infer<typeof localPlayerSchema>;
 type LevelStats = z.infer<typeof levelStatsSchema>;
 type Json = z.infer<typeof jsonSchema>;
+type MergeSettingsPolicy = 'incoming' | 'base' | { ancestor: PlayerData };
 
 const settingsKeys = settingsSchema.keyof().options;
 
@@ -62,24 +64,32 @@ export function parsePlayerData(raw: string): Result<PlayerData, Problem> {
    });
 }
 
-export function mergePlayerData(base: PlayerData, incoming: PlayerData): PlayerData {
+export function mergePlayerData(base: PlayerData, incoming: PlayerData, policy: MergeSettingsPolicy = 'incoming'): PlayerData {
+   const ancestor = policy === 'incoming' || policy === 'base' ? undefined : policy.ancestor;
    const pairOnly = base.localPlayers.length === 1 && incoming.localPlayers.length === 1;
+   const counterpart = (players: LocalPlayer[], player: LocalPlayer) =>
+      players.find((candidate) => candidate.playerId === player.playerId) ?? (pairOnly && players.length === 1 ? players[0] : undefined);
+
    const matched = new Set<LocalPlayer>();
    const localPlayers = base.localPlayers.map((player) => {
-      const match =
-         incoming.localPlayers.find((candidate) => candidate.playerId === player.playerId) ?? (pairOnly ? incoming.localPlayers[0] : undefined);
+      const match = counterpart(incoming.localPlayers, player);
       if (!match) return player;
       matched.add(match);
-      return mergePlayer(player, match);
+      const ancestorPlayer = ancestor && counterpart(ancestor.localPlayers, player);
+      return mergePlayer(player, match, policy === 'incoming' ? 'incoming' : ancestorPlayer ? { ancestor: ancestorPlayer } : 'base');
    });
    return { ...base, localPlayers: [...localPlayers, ...incoming.localPlayers.filter((player) => !matched.has(player))] };
 }
 
-function mergePlayer(base: LocalPlayer, incoming: LocalPlayer): LocalPlayer {
-   const settings = settingsKeys.flatMap((key): [string, Json][] => {
-      const [from, to] = [base[key], incoming[key]];
-      return from === undefined || to === undefined ? [] : [[key, overlay(from, to)]];
-   });
+function mergePlayer(base: LocalPlayer, incoming: LocalPlayer, policy: 'incoming' | 'base' | { ancestor: LocalPlayer }): LocalPlayer {
+   const ancestor = policy === 'incoming' || policy === 'base' ? undefined : policy.ancestor;
+   const settings =
+      policy === 'base'
+         ? []
+         : settingsKeys.flatMap((key): [string, Json][] => {
+              const [from, to] = [base[key], incoming[key]];
+              return from === undefined || to === undefined ? [] : [[key, overlay(from, to, ancestor?.[key])]];
+           });
 
    return {
       ...base,
@@ -96,7 +106,10 @@ function mergePlayer(base: LocalPlayer, incoming: LocalPlayer): LocalPlayer {
          )
       ),
       showedMissionHelpIds: both(base.showedMissionHelpIds, incoming.showedMissionHelpIds, union),
-      favoritesLevelIds: both(base.favoritesLevelIds, incoming.favoritesLevelIds, union),
+      favoritesLevelIds: both(base.favoritesLevelIds, incoming.favoritesLevelIds, (from, to) => {
+         const removed = new Set(ancestor?.favoritesLevelIds?.filter((id) => !from.includes(id) || !to.includes(id)));
+         return union(from, to).filter((id) => !removed.has(id));
+      }),
       playerAllOverallStatsData: both(base.playerAllOverallStatsData, incoming.playerAllOverallStatsData, (from, to) =>
          mergeRecords(from, to, (left, right) => mergeRecords(left, right, Math.max))
       )
@@ -145,14 +158,16 @@ function union(base: string[], incoming: string[]) {
    return [...new Set([...base, ...incoming])];
 }
 
-function overlay(base: Json, incoming: Json): Json {
+function overlay(base: Json, incoming: Json, ancestor?: Json): Json {
+   if (ancestor !== undefined && isDeepStrictEqual(incoming, ancestor)) return base;
    const baseRecord = jsonRecordSchema.safeParse(base);
    const incomingRecord = jsonRecordSchema.safeParse(incoming);
    if (baseRecord.success && incomingRecord.success) {
+      const ancestorRecord = jsonRecordSchema.safeParse(ancestor);
       return Object.fromEntries(
          Object.entries(baseRecord.data).map(([key, value]) => {
             const next = incomingRecord.data[key];
-            return [key, next === undefined ? value : overlay(value, next)];
+            return [key, next === undefined ? value : overlay(value, next, ancestorRecord.data?.[key])];
          })
       );
    }
@@ -211,7 +226,28 @@ export function publishPlayerData(connection: QuestConnection, localPath: string
    });
 }
 
-export async function verifyCopy({ client, serial }: QuestConnection, localPath: string, remotePath: string): Promise<Result<void, Problem>> {
+export function replaceGameFile(connection: QuestConnection, localPath: string, remotePath: string) {
+   const { client, serial } = connection;
+   const { before, staged } = questReplacementPaths(remotePath);
+
+   return Result.gen(async function* () {
+      yield* Result.await(client.mkdirs(serial, posix.dirname(before)));
+      yield* Result.await(client.copyPath(serial, remotePath, before));
+      yield* Result.await(client.push(serial, localPath, staged));
+      const owner = yield* Result.await(client.fileOwner(serial, remotePath));
+      const overwritten = await client.overwriteFile(serial, staged, remotePath);
+      const written = Result.isOk(overwritten) ? await verifyCopy(connection, localPath, remotePath) : overwritten;
+      const ownerAfter = Result.isOk(written) ? await client.fileOwner(serial, remotePath) : null;
+      if (Result.isError(written) || !ownerAfter || Result.isError(ownerAfter) || ownerAfter.value !== owner) {
+         await client.overwriteFile(serial, before, remotePath);
+         await client.removePath(serial, staged);
+         return Result.err(createProblem('quest.player-data.write-failed'));
+      }
+      return client.removePath(serial, staged);
+   });
+}
+
+async function verifyCopy({ client, serial }: QuestConnection, localPath: string, remotePath: string): Promise<Result<void, Problem>> {
    const local = await Result.tryPromise(async () =>
       createHash('sha1')
          .update(await readFile(localPath))

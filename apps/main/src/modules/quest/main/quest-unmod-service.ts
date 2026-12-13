@@ -8,15 +8,8 @@ import { beatSaberPackageId, questInstallId } from '@/modules/quest/contract';
 import type { QuestConnection, QuestDeviceService } from '@/modules/quest/main/quest-device-service';
 import { withStaging } from '@/modules/quest/main/quest-mod-install';
 import type { QuestMutationLock } from '@/modules/quest/main/quest-mutation-lock';
-import {
-   questBackup,
-   questDataKeeperPlayerDataPath,
-   questPlayerDataBeforeMergePath,
-   questPlayerDataMergingPath,
-   questPlayerDataPath,
-   questSavedPlayerDataPath
-} from '@/modules/quest/main/quest-paths';
-import { archiveSavedPlayerData, foldPlayerData, publishPlayerData, verifyCopy } from '@/modules/quest/main/quest-player-data';
+import { questBackup, questDataKeeperPlayerDataPath, questPlayerDataPath, questSavedPlayerDataPath } from '@/modules/quest/main/quest-paths';
+import { archiveSavedPlayerData, foldPlayerData, publishPlayerData, replaceGameFile } from '@/modules/quest/main/quest-player-data';
 import type { TargetId } from '@/modules/targets/contract';
 
 type Step = { current: number; total: number; label: string };
@@ -163,19 +156,9 @@ export function createQuestUnmodService(options: {
          if (!merged) return Result.err(createProblem('quest.player-data.missing'));
 
          step({ current: 1, total: 3, label: translate('quest.operations.restoreSteps.merging') });
-         yield* Result.await(client.copyPath(serial, questPlayerDataPath, questPlayerDataBeforeMergePath));
-         yield* Result.await(client.push(serial, merged, questPlayerDataMergingPath));
-         const owner = yield* Result.await(client.fileOwner(serial, questPlayerDataPath));
-         yield* Result.await(client.overwriteFile(serial, questPlayerDataMergingPath, questPlayerDataPath));
-         const written = await verifyCopy(connection, merged, questPlayerDataPath);
-         const ownerAfter = await client.fileOwner(serial, questPlayerDataPath);
-         if (Result.isError(written) || Result.isError(ownerAfter) || ownerAfter.value !== owner) {
-            yield* Result.await(client.overwriteFile(serial, questPlayerDataBeforeMergePath, questPlayerDataPath));
-            return Result.err(createProblem('quest.player-data.write-failed'));
-         }
+         yield* Result.await(replaceGameFile(connection, merged, questPlayerDataPath));
 
          step({ current: 2, total: 3, label: translate('quest.operations.restoreSteps.cleaning') });
-         yield* Result.await(client.removePath(serial, questPlayerDataMergingPath));
          yield* Result.await(archiveSavedPlayerData(connection));
          return Result.ok(undefined);
       });

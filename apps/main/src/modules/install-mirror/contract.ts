@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { installIdSchema } from '@/modules/installs/contract';
 import { operationErrorSchema } from '@/modules/operations/contract';
+import { profileFileSchema } from '@/modules/profile/contract';
 
 export const mirrorPageSize = 5_000;
 
@@ -39,6 +40,11 @@ export const mirrorBatchRequestSchema = z.object({
 });
 
 const mirrorEntrySchema = z.object({ path: mirrorRelativePathSchema, size: z.number().int().nonnegative(), mtimeMs: z.number() });
+export const mirrorProfileWriteSchema = z.object({
+   name: profileFileSchema,
+   expected: mirrorEntrySchema.pick({ size: true, mtimeMs: true }),
+   mtimeMs: z.number()
+});
 const mirrorLinkSchema = z.object({ path: mirrorRelativePathSchema, sharedPath: mirrorRelativePathSchema });
 
 const mirrorManifestPageSchema = z.object({
@@ -56,7 +62,8 @@ export const mirrorManifestResultSchema = z.union([
 export const mirrorRequestSchema = z.object({
    sourceTargetId: z.string().min(1),
    sourceInstallIds: z.array(installIdSchema).min(1).max(32),
-   replaceOthers: z.boolean().optional()
+   replaceOthers: z.boolean().optional(),
+   replaceChanges: z.boolean().optional()
 });
 export const mirrorStartRequestSchema = mirrorRequestSchema.extend({ planKey: z.string().min(1) });
 
@@ -80,6 +87,7 @@ const mirrorPreviewSchema = z.object({
    sourceDevice: z.string(),
    installs: z.array(mirrorInstallPlanSchema),
    resync: z.boolean(),
+   hasBaseline: z.boolean().default(true),
    planKey: z.string(),
    sharedRoot: z.string(),
    appDataPath: z.string(),
@@ -91,9 +99,15 @@ export const mirrorPreviewResultSchema = z.union([
    z.object({ ok: z.literal(false), error: operationErrorSchema })
 ]);
 
-export const mirrorResultSchema = z.object({ installIds: z.array(installIdSchema), bytes: z.number(), protonRequested: z.boolean().default(false) });
+export const mirrorResultSchema = z.object({
+   installIds: z.array(installIdSchema),
+   bytes: z.number(),
+   protonRequested: z.boolean().default(false),
+   profileProblem: z.string().nullable().default(null)
+});
 
 export type MirrorSection = z.infer<typeof mirrorSectionSchema>;
+export type MirrorProfileWrite = z.infer<typeof mirrorProfileWriteSchema>;
 export type MirrorEntry = z.infer<typeof mirrorEntrySchema>;
 export type MirrorLink = z.infer<typeof mirrorLinkSchema>;
 export type MirrorManifestPage = z.infer<typeof mirrorManifestPageSchema>;

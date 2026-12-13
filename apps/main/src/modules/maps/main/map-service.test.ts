@@ -2,21 +2,30 @@ import { Result } from 'better-result';
 import { zipSync } from 'fflate';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 
-import { implementApi } from '@/lib/api';
+import { implementApi, implementTargetApi } from '@/lib/api';
 import { createSecretStore } from '@/lib/security/secret-store';
 import { createInstallTestbed, writeInstallFolder } from '@/modules/installs/main/install-registry.fixture';
 import { mapsApi } from '@/modules/maps/api';
+import { createEmptyMapCollectionSnapshot, invalidMapAction, type MapSearchResult } from '@/modules/maps/contract';
 import { customLevelsPath } from '@/modules/maps/main/map-paths';
 import { createMapService } from '@/modules/maps/main/map-service';
 import { createMapSyncService } from '@/modules/maps/main/map-sync';
 import { waitForOperation } from '@/modules/operations/main/operation-waiting.fixture';
+import { profileApi } from '@/modules/profile/api';
+import { createProfileFiles } from '@/modules/profile/main/profile-files';
+import { questInstallId } from '@/modules/quest/contract';
+import { createFakeQuestDevices, createFakeQuestFs } from '@/modules/quest/main/quest-fs.fixture';
+import { createQuestMutationLock } from '@/modules/quest/main/quest-mutation-lock';
+import { questDataKeeperPlayerDataPath, questPlayerDataPath } from '@/modules/quest/main/quest-paths';
+import { createQuestProfile } from '@/modules/quest/main/quest-profile';
 import { createRemoteReceiverClient } from '@/modules/receiver/main/remote-receiver-client';
 import { createRemoteTargetStore } from '@/modules/receiver/main/remote-receiver-store';
+import type { SettingsStore } from '@/modules/settings/main/settings-store';
 import { localTargetId } from '@/modules/targets/contract';
 import { createTargetRegistry } from '@/modules/targets/main/target-registry';
 
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 test('refuses a download that does not match the BeatSaver hash and deletes only the selected map', async () => {
@@ -72,27 +81,13 @@ test('syncs one copy of each map both ways between two installs through the targ
    await writeMap(customLevelsPath(second.path), 'Second Song');
    const maps = createMapService({ registry, operations, dataPath, log });
    onTestFinished(() => maps.dispose());
-   const secretStore = createSecretStore({
-      dataPath,
-      platform: 'linux',
-      protection: {
-         isEncryptionAvailable: () => true,
-         getSelectedStorageBackend: () => 'gnome_libsecret',
-         encryptString: (plainText) => Buffer.from(plainText),
-         decryptString: (encrypted) => encrypted.toString()
-      }
+   const targets = createSyncTargets({ dataPath, settingsStore, maps });
+   const sync = createMapSyncService({
+      registry: targets,
+      operations,
+      stagingRoot: join(dataPath, 'map-sync'),
+      ancestorRoot: join(dataPath, 'profile-sync')
    });
-   const targets = createTargetRegistry({
-      local: [
-         implementApi(mapsApi, maps, {
-            subscribe: maps.subscribe,
-            uploads: { importArchive: maps.importArchive },
-            downloads: { exportArchive: maps.exportArchive }
-         })
-      ],
-      remote: createRemoteReceiverClient({ store: createRemoteTargetStore({ settingsStore, secretStore }) })
-   });
-   const sync = createMapSyncService({ registry: targets, operations, stagingRoot: join(dataPath, 'map-sync') });
    const request = { first: { targetId: localTargetId, installId: first.id }, second: { targetId: localTargetId, installId: second.id } };
    const titles = async (installId: string) => (await maps.list({ installId })).maps.map((map) => map.title).toSorted();
 
@@ -102,6 +97,94 @@ test('syncs one copy of each map both ways between two installs through the targ
    expect(await titles(first.id)).toEqual(['Reality Check', 'Reality Check', 'Second Song']);
    expect(await titles(second.id)).toEqual(['Reality Check', 'Second Song']);
    expect(await sync.preview(request)).toEqual({ toFirst: 0, toSecond: 0, problem: null, runsOn: null });
+});
+
+test('syncs profiles between PC and Quest, converges conflicting settings and rolls back failed Quest writes', async () => {
+   const { dataPath, installRoot, settingsStore, registry, operations, log, register } = await createInstallTestbed();
+   const pcInstall = await register(await writeInstallFolder(join(installRoot, 'PC')));
+   await mkdir(customLevelsPath(pcInstall.path), { recursive: true });
+   const pcAppData = join(dataPath, 'pc-appdata');
+   await mkdir(pcAppData, { recursive: true });
+   const maps = createMapService({ registry, operations, dataPath, log });
+   onTestFinished(() => maps.dispose());
+
+   const questTargetId = 'quest:test';
+   const questFs = createFakeQuestFs();
+   let questRunning = false;
+   questFs.client.packageRunning = async () => Result.ok(questRunning);
+   const questProfile = createQuestProfile({
+      devices: createFakeQuestDevices(questFs.client),
+      mutations: createQuestMutationLock(),
+      stagingRoot: join(dataPath, 'quest-profile')
+   });
+   const targets = createSyncTargets({
+      dataPath,
+      settingsStore,
+      maps,
+      pcProfile: createProfileFiles({ appDataPath: pcAppData }),
+      quest: { targetId: questTargetId, profile: questProfile }
+   });
+   const sync = createMapSyncService({
+      registry: targets,
+      operations,
+      stagingRoot: join(dataPath, 'map-sync'),
+      ancestorRoot: join(dataPath, 'profile-sync')
+   });
+   const request = { first: { targetId: localTargetId, installId: pcInstall.id }, second: { targetId: questTargetId, installId: questInstallId } };
+   const playerData = (version: string, height: number, score: number) =>
+      JSON.stringify({
+         version,
+         localPlayers: [
+            {
+               playerId: 'p',
+               playerSpecificSettings: { playerHeight: height },
+               levelsStatsData: [{ levelId: 'song', difficulty: 3, beatmapCharacteristicName: 'Standard', highScore: score }]
+            }
+         ]
+      });
+   const runSync = async () => waitForOperation(operations, (await sync.start(request)).unwrap().operation.id);
+
+   await writeFile(join(pcAppData, 'PlayerData.dat'), playerData('2.0.35', 1.7, 100));
+   questFs.files.set(questDataKeeperPlayerDataPath, Buffer.from(playerData('2.0.28', 1.9, 250)));
+   expect(await runSync()).toMatchObject({ status: 'completed' });
+   expect(JSON.parse(await readFile(join(pcAppData, 'PlayerData.dat'), 'utf8'))).toMatchObject({
+      version: '2.0.35',
+      localPlayers: [{ playerSpecificSettings: { playerHeight: 1.7 }, levelsStatsData: [{ highScore: 250 }] }]
+   });
+
+   await writeFile(join(pcAppData, 'PlayerData.dat'), playerData('2.0.35', 1.75, 250));
+   questFs.files.set(questDataKeeperPlayerDataPath, Buffer.from(playerData('2.0.28', 1.8, 300)));
+   expect(await runSync()).toMatchObject({ status: 'completed' });
+   expect(JSON.parse(await readFile(join(pcAppData, 'PlayerData.dat'), 'utf8'))).toMatchObject({
+      localPlayers: [{ playerSpecificSettings: { playerHeight: 1.8 }, levelsStatsData: [{ highScore: 300 }] }]
+   });
+   expect(JSON.parse(questFs.files.get(questDataKeeperPlayerDataPath)?.toString('utf8') ?? '{}')).toMatchObject({
+      localPlayers: [{ playerSpecificSettings: { playerHeight: 1.8 }, levelsStatsData: [{ highScore: 300 }] }]
+   });
+
+   questFs.files.delete(questDataKeeperPlayerDataPath);
+   const vanillaBefore = playerData('2.0.28', 1.8, 100);
+   questFs.files.set(questPlayerDataPath, Buffer.from(vanillaBefore));
+   const overwriteFile = questFs.client.overwriteFile;
+   let dropNextOverwrite = true;
+   questFs.client.overwriteFile = async (serial, from, to) => {
+      if (dropNextOverwrite && to === questPlayerDataPath) {
+         dropNextOverwrite = false;
+         questFs.files.set(to, Buffer.from('{truncated'));
+         return Result.err({ code: 'android.adb.failed', message: 'connection dropped' });
+      }
+      return overwriteFile(serial, from, to);
+   };
+   expect(await runSync()).toMatchObject({ status: 'failed' });
+   expect(questFs.files.get(questPlayerDataPath)?.toString('utf8')).toBe(vanillaBefore);
+   expect(await runSync()).toMatchObject({ status: 'completed' });
+   expect(JSON.parse(questFs.files.get(questPlayerDataPath)?.toString('utf8') ?? '{}')).toMatchObject({
+      localPlayers: [{ levelsStatsData: [{ highScore: 300 }] }]
+   });
+
+   questRunning = true;
+   expect((await sync.preview(request)).profile?.problem).toBeTruthy();
+   expect(Result.isError(await sync.start(request))).toBe(true);
 });
 
 test('a map deleted through one install leaves the list of another install sharing its folder', async () => {
@@ -178,4 +261,69 @@ function catalogRecord(hash: string) {
       downloadUrl: 'https://cdn.beatsaver.com/a1b2c3.zip',
       listing: { url: 'https://beatsaver.com/maps/2a1b', description: '' }
    };
+}
+
+function createSyncTargets(options: {
+   dataPath: string;
+   settingsStore: SettingsStore;
+   maps: ReturnType<typeof createMapService>;
+   pcProfile?: ReturnType<typeof createProfileFiles>;
+   quest?: { targetId: string; profile: ReturnType<typeof createQuestProfile> };
+}) {
+   const secretStore = createSecretStore({
+      dataPath: options.dataPath,
+      platform: 'linux',
+      protection: {
+         isEncryptionAvailable: () => true,
+         getSelectedStorageBackend: () => 'gnome_libsecret',
+         encryptString: (plainText) => Buffer.from(plainText),
+         decryptString: (encrypted) => encrypted.toString()
+      }
+   });
+   const local = [
+      implementApi(mapsApi, options.maps, {
+         subscribe: options.maps.subscribe,
+         uploads: { importArchive: options.maps.importArchive },
+         downloads: { exportArchive: options.maps.exportArchive }
+      })
+   ];
+   if (options.pcProfile) {
+      local.push(
+         implementApi(profileApi, options.pcProfile, {
+            uploads: { write: options.pcProfile.write },
+            downloads: { read: options.pcProfile.read }
+         })
+      );
+   }
+   const questTarget = options.quest;
+   return createTargetRegistry({
+      local,
+      quest: questTarget && {
+         listTargets: () => [
+            { id: questTarget.targetId, kind: 'quest', name: 'Quest 3', status: 'ready', capabilities: ['manage-maps'], connection: 'usb' }
+         ],
+         subscribe: () => () => undefined,
+         dispose: () => undefined,
+         implementations: [
+            implementTargetApi(mapsApi, {
+               list: () => createEmptyMapCollectionSnapshot({ installId: questInstallId }, 'ready'),
+               rescan: () => createEmptyMapCollectionSnapshot({ installId: questInstallId }, 'ready'),
+               getCovers: () => ({ covers: [], deferredMapIds: [] }),
+               search: (): MapSearchResult => ({ status: 'ok', query: '', page: 0, maps: [], hasMore: false }),
+               previewDelete: () => invalidMapAction({ installId: questInstallId }, 'unsupported-target'),
+               startDelete: () => Result.err({ code: 'maps.sync.unsupported', message: 'unsupported' }),
+               startDownload: () => Result.err({ code: 'maps.sync.unsupported', message: 'unsupported' })
+            }),
+            implementTargetApi(
+               profileApi,
+               { status: ({ targetId, ...request }) => questTarget.profile.status(targetId, request) },
+               {
+                  uploads: { write: ({ targetId, ...request }, source) => questTarget.profile.write(targetId, request, source) },
+                  downloads: { read: ({ targetId, ...request }) => questTarget.profile.read(targetId, request) }
+               }
+            )
+         ]
+      },
+      remote: createRemoteReceiverClient({ store: createRemoteTargetStore({ settingsStore: options.settingsStore, secretStore }) })
+   });
 }

@@ -90,6 +90,10 @@ export function createFakeQuestFs(input: { apk?: Buffer } = {}) {
          const destination = !contents && isDirectory(to) ? `${to}/${source.slice(source.lastIndexOf('/') + 1)}` : to;
 
          if (file) {
+            const parent = destination.slice(0, destination.lastIndexOf('/'));
+            if (parent && !isDirectory(parent)) {
+               return Result.err<void, Problem>({ code: 'android.adb.failed', message: `missing parent ${parent}` });
+            }
             files.set(destination, file);
             return ok(undefined);
          }

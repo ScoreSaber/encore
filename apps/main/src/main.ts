@@ -62,6 +62,8 @@ import { playlistsApi } from '@/modules/playlists/api';
 import { playlistFileExtension, playlistLinkScheme } from '@/modules/playlists/contract';
 import { createPlaylistService } from '@/modules/playlists/main/playlist-service';
 import { createPlaylistsIpcModule } from '@/modules/playlists/main/register-ipc';
+import { profileApi } from '@/modules/profile/api';
+import { createProfileFiles } from '@/modules/profile/main/profile-files';
 import { createQuestDeviceService } from '@/modules/quest/main/quest-device-service';
 import { createQuestHeadsets } from '@/modules/quest/main/quest-headsets';
 import { createQuestModService } from '@/modules/quest/main/quest-mod-service';
@@ -316,13 +318,22 @@ function composeEncore(log: AppLogWriter) {
       })
    );
    const targetRegistry = createTargetRegistry({ local: localApis, quest: questTarget, headsets: questHeadsets, remote: remoteReceiver });
-   const mapSync = createMapSyncService({ registry: targetRegistry, operations: operationRegistry, stagingRoot: join(dataPath, 'map-sync') });
+   const mapSync = createMapSyncService({
+      registry: targetRegistry,
+      operations: operationRegistry,
+      stagingRoot: join(dataPath, 'map-sync'),
+      ancestorRoot: join(dataPath, 'profile-sync')
+   });
    targetRegistry.serve(implementApi(mapSyncApi, mapSync));
    targetRegistry.serve(implementApi(bsmanagerApi, bsmanagerAdoption));
    const appDataPath = beatSaberAppDataPath({ platform: process.platform, homePath, dataPath });
+   const isGameRunning = async () => (await launchService.getState()).gameRunning;
+   const profileFiles = createProfileFiles({ appDataPath, isGameRunning });
+   targetRegistry.serve(implementApi(profileApi, profileFiles, { uploads: { write: profileFiles.write }, downloads: { read: profileFiles.read } }));
    const mirrorSource = createMirrorSource({
       installs: installRegistry,
       appDataPath,
+      isGameRunning,
       sharedRoots: async () => {
          const library = (await settingsStore.getSnapshot()).library;
          return [library.sharedRoot ?? defaultSharedContentRootPath(library.installRoot), ...library.sharedRoots];
@@ -337,16 +348,21 @@ function composeEncore(log: AppLogWriter) {
          platform: process.platform,
          appDataPath,
          stagingRoot: join(dataPath, 'mirror-staging'),
+         baselineRoot: join(dataPath, 'mirror-baselines'),
          readSteam: readSteamClientState,
          openSteamLink,
-         ensureProton
+         ensureProton,
+         isGameRunning
       })
    );
    targetRegistry.serve(
       implementApi(
          installMirrorApi,
          { ...mirrorSource, ...mirrorService },
-         { downloads: { readFile: mirrorSource.readFile, readBatch: mirrorSource.readBatch } }
+         {
+            uploads: { writeProfile: mirrorSource.writeProfile },
+            downloads: { readFile: mirrorSource.readFile, readBatch: mirrorSource.readBatch }
+         }
       )
    );
    const receiver = createReceiverServer({

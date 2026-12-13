@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Result } from 'better-result';
-import { ArrowLeftRight, Check } from 'lucide-react';
+import { ArrowLeftRight, Check, Trophy } from 'lucide-react';
 import { useLocale, useTranslations } from 'use-intl';
 
 import { QuestIcon } from '@/components/headset-icons';
@@ -14,7 +14,7 @@ import { cn } from '@/components/utils';
 import { causeMessage } from '@/lib/errors';
 import { InstallColorSwatch } from '@/modules/installs/renderer/install-identity';
 import { useInstalls } from '@/modules/installs/renderer/use-installs';
-import type { MapSyncSide } from '@/modules/maps/contract';
+import { mapSyncResultSchema, type MapSyncSide } from '@/modules/maps/contract';
 import { isOperationTerminalStatus, type OperationId, type OperationSnapshot } from '@/modules/operations/contract';
 import { OperationProgress } from '@/modules/operations/renderer/operation-progress';
 import { useOperations, useTrackedOperation } from '@/modules/operations/renderer/use-operations';
@@ -86,6 +86,15 @@ export function MapSyncDialog({ current, onOpenChange }: { current: MapSyncSide;
    const counts = previewed && !previewed.problem ? previewed : null;
    const previewProblem = preview.isError ? preview.error.message || t('failed') : (previewed?.problem ?? null);
    const runsOn = targets.find((target) => target.id === previewed?.runsOn);
+   const profile = counts?.profile;
+   const mergesProfile = profile !== undefined && profile.problem === null;
+   const mapCount = counts ? counts.toFirst + counts.toSecond : 0;
+   const canSync = state.status === 'selecting' && chosen !== null && counts !== null && (mapCount > 0 || mergesProfile);
+   const mapSummary = counts
+      ? mapCount === 0
+         ? t('inSync')
+         : t('counts', { send: counts.toSecond, receive: counts.toFirst })
+      : (previewProblem ?? t('checking'));
 
    const beginSync = async () => {
       if (state.status !== 'selecting' || !state.chosen) return;
@@ -157,12 +166,18 @@ export function MapSyncDialog({ current, onOpenChange }: { current: MapSyncSide;
                   {chosen ? (
                      <p className="text-muted-foreground flex items-center gap-2 text-sm">
                         <ArrowLeftRight className="size-4 shrink-0" />
-                        {counts
-                           ? counts.toFirst + counts.toSecond === 0
-                              ? t('inSync')
-                              : t('counts', { send: counts.toSecond, receive: counts.toFirst })
-                           : (previewProblem ?? t('checking'))}
+                        {mapSummary}
                      </p>
+                  ) : null}
+                  {profile ? (
+                     profile.problem ? (
+                        <WarningLine className="text-status-warning text-xs">{profile.problem}</WarningLine>
+                     ) : (
+                        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                           <Trophy className="size-4 shrink-0" />
+                           {t('profile')}
+                        </p>
+                     )
                   ) : null}
                   {state.status === 'selecting' && state.startError ? <p className="text-destructive text-xs">{state.startError}</p> : null}
                </div>
@@ -191,12 +206,7 @@ export function MapSyncDialog({ current, onOpenChange }: { current: MapSyncSide;
                   </Button>
                )}
                {state.status === 'running' ? null : (
-                  <Button
-                     type="button"
-                     size="sm"
-                     disabled={state.status !== 'selecting' || !chosen || !counts || counts.toFirst + counts.toSecond === 0}
-                     onClick={() => void beginSync()}
-                  >
+                  <Button type="button" size="sm" disabled={!canSync} onClick={() => void beginSync()}>
                      <ArrowLeftRight data-icon="inline-start" />
                      {t('action')}
                   </Button>
@@ -267,7 +277,16 @@ function SyncOutcome({ operation }: { operation: OperationSnapshot }) {
    const format = useFormatters();
    const percent = operation.progress?.percent ?? 0;
 
-   if (operation.status === 'completed') return <p className="text-sm">{t('done')}</p>;
+   if (operation.status === 'completed') {
+      const outcome = mapSyncResultSchema.safeParse(operation.result);
+      const profileFailed = outcome.success && outcome.data.profileFailed.length > 0;
+      return (
+         <div className="flex flex-col gap-2">
+            <p className="text-sm">{t('done')}</p>
+            {profileFailed ? <WarningLine className="text-status-warning text-xs">{t('profileFailed')}</WarningLine> : null}
+         </div>
+      );
+   }
    if (operation.status === 'failed') return <p className="text-destructive text-sm">{operation.error?.message ?? t('failed')}</p>;
    if (operation.status === 'cancelled') return <p className="text-muted-foreground text-sm">{t('cancelled')}</p>;
 
