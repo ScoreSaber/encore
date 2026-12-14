@@ -269,6 +269,22 @@
                "completed": "Encore forgot this install. The folder is untouched",
                "failed": "The install couldn't be forgotten"
             }
+         },
+         "clone": {
+            "action": "Clone",
+            "title": "Clone install",
+            "description": "Encore copies this install into a new folder in your library. Shared content stays linked",
+            "path": "New folder",
+            "name": "{name} copy",
+            "confirm": "Clone install",
+            "preparing": "Preparing the copy",
+            "progress": "Copied {copied} of {total}",
+            "result": {
+               "completed": "The install was cloned",
+               "cancelled": "The clone was cancelled and nothing was added",
+               "failed": "The clone failed"
+            },
+            "operation": "Clone {name}"
          }
       },
       "detail": {

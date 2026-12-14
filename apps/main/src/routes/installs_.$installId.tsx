@@ -149,6 +149,7 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
    };
 
    if (actions.removed) return <Navigate to="/" replace />;
+   if (actions.cloned) return <Navigate to="/installs/$installId" params={{ installId: actions.cloned }} search={{ targetId }} />;
 
    if (!detail) {
       return (
@@ -230,6 +231,7 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
                         actions={actions}
                         shortcuts={shortcuts}
                         onOpenFolder={() => void openFolder()}
+                        onClone={supportsManagement && !questTarget ? () => void actions.previewClone() : undefined}
                         onUnmod={modded ? () => unmod.settle({ status: 'ready', kind: 'unmod' }) : undefined}
                         onForget={
                            canForget

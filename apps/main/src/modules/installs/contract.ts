@@ -139,6 +139,20 @@ export const installForgetPreviewSchema = z.discriminatedUnion('status', [
    })
 ]);
 
+export const installClonePreviewSchema = z.discriminatedUnion('status', [
+   installActionProblemSchema,
+   z.object({
+      status: z.literal('ok'),
+      installId: installIdSchema,
+      name: z.string(),
+      path: z.string(),
+      sizeBytes: z.number(),
+      fileCount: z.number()
+   })
+]);
+
+export const installCloneOutcomeSchema = z.object({ installId: installIdSchema });
+
 export const installDetailResultSchema = z.union([
    z.object({ ok: z.literal(true), value: installDetailSchema }),
    z.object({ ok: z.literal(false), error: operationErrorSchema })
@@ -164,6 +178,7 @@ export type InstallActionIssue = z.infer<typeof installActionIssueSchema>;
 export type InstallActionProblem = z.infer<typeof installActionProblemSchema>;
 export type InstallDeletePreview = z.infer<typeof installDeletePreviewSchema>;
 export type InstallForgetPreview = z.infer<typeof installForgetPreviewSchema>;
+export type InstallClonePreview = z.infer<typeof installClonePreviewSchema>;
 
 export type InstallUpdateRequest = { targetId: TargetId } & z.infer<typeof installUpdateRequestSchema>;
 

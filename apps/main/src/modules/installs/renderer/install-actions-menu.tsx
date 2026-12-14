@@ -1,4 +1,4 @@
-import { Copy, EyeOff, FolderOpen, MoreHorizontal, Pencil, PackageX, Trash2 } from 'lucide-react';
+import { Copy, CopyPlus, EyeOff, FolderOpen, MoreHorizontal, Pencil, PackageX, Trash2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ export function InstallActionsMenu({
    onOpenFolder,
    onUnmod,
    onForget,
+   onClone,
    mirror
 }: {
    detail: InstallDetail;
@@ -32,6 +33,7 @@ export function InstallActionsMenu({
    onOpenFolder: () => void;
    onUnmod?: () => void;
    onForget?: () => void;
+   onClone?: () => void;
    mirror?: { label: string; onSelect: () => void };
 }) {
    const t = useTranslations('installs');
@@ -53,6 +55,7 @@ export function InstallActionsMenu({
                ) : null}
                {local ? <ActionItem icon={FolderOpen} label={common('openFolder.action')} onSelect={onOpenFolder} /> : null}
                {window.encore.runtime === 'desktop' ? <CreateShortcutSubmenu shortcuts={shortcuts} /> : null}
+               {onClone ? <ActionItem icon={CopyPlus} label={t('manage.clone.action')} disabled={busy} onSelect={onClone} /> : null}
                {mirror ? <ActionItem icon={Copy} label={mirror.label} disabled={busy} onSelect={mirror.onSelect} /> : null}
 
                {canManageFiles ? (

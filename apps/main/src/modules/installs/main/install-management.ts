@@ -1,14 +1,16 @@
 import { Result } from 'better-result';
 
 import { createProblem } from '@/lib/errors';
-import { deletePathWithProgress } from '@/lib/filesystem/operations';
-import { isSamePath } from '@/lib/filesystem/path';
+import { copyPathWithProgress, deletePathWithProgress } from '@/lib/filesystem/operations';
+import { createUniquePath, isSamePath } from '@/lib/filesystem/path';
 import { getDirectorySize } from '@/lib/filesystem/scan';
 import { translate } from '@/lib/messages';
 import type {
    InstallActionIssue,
    InstallActionProblem,
+   InstallClonePreview,
    InstallDeletePreview,
+   InstallDetail,
    InstallForgetPreview,
    InstallUpdateRequest
 } from '@/modules/installs/contract';
@@ -18,7 +20,7 @@ import type { OperationRegistry } from '@/modules/operations/main/operation-regi
 import type { SettingsStore } from '@/modules/settings/main/settings-store';
 import { isRootInsideInstall, sharedRootPaths } from '@/modules/shared-content/main/shared-library';
 
-import { dirname } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 type InstallManagementOptions = {
    registry: InstallRegistry;
@@ -27,6 +29,7 @@ type InstallManagementOptions = {
 };
 
 type ReadyDeletePreview = Extract<InstallDeletePreview, { status: 'ok' }>;
+type ReadyClonePreview = Extract<InstallClonePreview, { status: 'ok' }>;
 
 export function createInstallManagementService(options: InstallManagementOptions) {
    async function update(request: Omit<InstallUpdateRequest, 'targetId'>) {
@@ -106,6 +109,51 @@ export function createInstallManagementService(options: InstallManagementOptions
       return Result.ok(operation);
    }
 
+   async function previewClone({ installId }: { installId: string }): Promise<InstallClonePreview> {
+      const install = await options.registry.get(installId);
+      if (!install) return invalid(installId, 'not-found');
+
+      const { library } = await options.settingsStore.getSnapshot();
+      const holdsRoot = await Promise.all(sharedRootPaths(library).map((root) => isRootInsideInstall(root, install.path)));
+      if (holdsRoot.includes(true)) return invalid(installId, 'holds-shared-library');
+
+      const size = await getDirectorySize(install.path);
+      if (Result.isError(size)) return invalid(installId, 'inspect-failed', size.error.detail);
+
+      const folder = install.version ? `Beat Saber ${install.version}` : basename(install.path);
+      const destination = await createUniquePath(join(library.installRoot, folder));
+      if (Result.isError(destination)) return invalid(installId, 'inspect-failed', destination.error.detail);
+
+      return {
+         status: 'ok',
+         installId,
+         name: translate('installs.manage.clone.name', { name: install.name }).slice(0, 60).trim(),
+         path: destination.value,
+         sizeBytes: size.value.bytes,
+         fileCount: size.value.files
+      };
+   }
+
+   async function clone({ installId }: { installId: string }) {
+      const previewed = await previewClone({ installId });
+      if (previewed.status === 'invalid') return failure(installId, previewed.issue, previewed.detail);
+      const install = await options.registry.get(installId);
+      if (!install) return failure(installId, 'not-found');
+
+      const operation = options.operations.start(
+         {
+            kind: 'copy',
+            title: translate('installs.manage.clone.operation', { name: install.name }),
+            message: previewed.path,
+            progress: { phase: 'preparing', current: 0, total: previewed.sizeBytes, percent: 0, unit: 'bytes' },
+            metadata: { path: previewed.path }
+         },
+         (operationId, signal) => runClone(operationId, install, previewed, signal)
+      );
+
+      return Result.ok(operation);
+   }
+
    async function previewForget({ installId }: { installId: string }): Promise<InstallForgetPreview> {
       const install = await options.registry.get(installId);
       if (!install) return invalid(installId, 'not-found');
@@ -157,6 +205,25 @@ export function createInstallManagementService(options: InstallManagementOptions
       });
    }
 
+   async function runClone(operationId: string, install: InstallDetail, previewed: ReadyClonePreview, signal: AbortSignal) {
+      const copied = await copyPathWithProgress({
+         sourcePath: install.path,
+         destinationPath: previewed.path,
+         destinationRoot: dirname(previewed.path),
+         onProgress: (progress) => options.operations.update(operationId, { progress }),
+         signal
+      });
+      if (Result.isError(copied)) return options.operations.fail(operationId, copied.error);
+
+      const registered = await options.registry.register({ source: 'library', path: previewed.path, store: install.store, color: install.color });
+      if (Result.isError(registered)) return options.operations.fail(operationId, registered.error);
+
+      const named = await options.registry.update(registered.value.id, { name: previewed.name });
+      if (Result.isError(named)) return options.operations.fail(operationId, named.error);
+
+      options.operations.complete(operationId, { installId: registered.value.id });
+   }
+
    function invalid(installId: string, issue: InstallActionIssue, detail?: string) {
       const problem: InstallActionProblem = { status: 'invalid', installId, issue };
       if (detail) problem.detail = detail;
@@ -176,6 +243,8 @@ export function createInstallManagementService(options: InstallManagementOptions
       reorder: ({ installIds }: { installIds: string[] }) => options.registry.reorder(installIds),
       previewDelete,
       delete: deleteInstall,
+      previewClone,
+      clone,
       previewForget,
       forget
    };
