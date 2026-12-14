@@ -1,20 +1,23 @@
 {
   lib,
   stdenv,
-  mkPnpmPackage,
+  fetchPnpmDeps,
+  pnpmConfigHook,
   makeBinaryWrapper,
   makeWrapper,
   makeDesktopItem,
   copyDesktopItems,
-  electron_43,
-  pnpm_11,
-  nodejs_24,
+  electron,
+  pnpm,
+  nodejs,
   imagemagick,
   rev ? "unknown",
 }:
 let
-  electron = electron_43;
   baseVersion = (lib.importJSON ../apps/main/package.json).version;
+in
+stdenv.mkDerivation (finalAttrs: {
+  pname = "encore";
   version = "${baseVersion}+${rev}";
 
   src = lib.fileset.toSource {
@@ -27,31 +30,31 @@ let
       ../assets
     ];
   };
-in
-mkPnpmPackage {
-  pname = "encore";
-  inherit version src;
 
-  nodejs = nodejs_24;
-  pnpm = pnpm_11;
+  pnpmDeps = fetchPnpmDeps {
+    inherit (finalAttrs) pname version src;
+    inherit pnpm;
+    fetcherVersion = 5;
+    # updated by .github/workflows/nix-pnpm-hash.yml
+    hash = "sha256-j2GX6qLIdkrDHfeYEVTE6JgNRSnKOa539/Ypc4iQIdE=";
+  };
 
-  workspace = src;
-  components = [ "apps/main" ];
-  pnpmLockYaml = ../pnpm-lock.yaml;
-  pnpmWorkspaceYaml = ../pnpm-workspace.yaml;
-
-  extraNativeBuildInputs =
-    lib.optionals stdenv.hostPlatform.isLinux [
-      imagemagick
-      copyDesktopItems
-      # we use a script wrapper here for environment variable expansion at runtime
-      # https://github.com/NixOS/nixpkgs/issues/172583
-      makeWrapper
-    ]
-    ++ lib.optionals stdenv.hostPlatform.isDarwin [
-      # on macos we don't need to expand variables, so we can use the faster binary wrapper
-      makeBinaryWrapper
-    ];
+  nativeBuildInputs = [
+    nodejs
+    pnpm
+    pnpmConfigHook
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isLinux [
+    imagemagick
+    copyDesktopItems
+    # we use a script wrapper here for environment variable expansion at runtime
+    # https://github.com/NixOS/nixpkgs/issues/172583
+    makeWrapper
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isDarwin [
+    # on macos we don't need to expand variables, so we can use the faster binary wrapper
+    makeBinaryWrapper
+  ];
 
   env = {
     ELECTRON_SKIP_BINARY_DOWNLOAD = 1;
@@ -144,4 +147,4 @@ mkPnpmPackage {
       "aarch64-darwin"
     ];
   };
-}
+})
