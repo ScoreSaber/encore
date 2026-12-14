@@ -72,6 +72,7 @@
       "settings": "Settings"
    },
    "targets": {
+      "demo": "Demo",
       "status": {
          "ready": "Ready",
          "unpaired": "Unpaired",
@@ -1002,6 +1003,8 @@
       "start": "Launch Beat Saber",
       "choice": {
          "action": "Launch Beat Saber",
+         "simulate": "Simulate launch",
+         "simulated": "Beat Saber launch simulated",
          "standaloneAction": "Play standalone",
          "streamAction": "Stream Beat Saber",
          "standalone": "Play standalone on this Frame",
@@ -1602,6 +1605,14 @@
             "devicesEmpty": "No paired devices or pairing codes",
             "renameTitle": "Rename device",
             "renameAction": "Rename"
+         },
+         "demo": {
+            "advanced": "Advanced",
+            "title": "Demo mode",
+            "description": "Try Encore with two empty Beat Saber installs. Browse live catalogues and simulate changes without a PC",
+            "start": "Start demo",
+            "end": "End demo",
+            "reset": "Ending the demo clears your changes"
          },
          "remotes": {
             "loadError": "Encore couldn't read the connected device list",

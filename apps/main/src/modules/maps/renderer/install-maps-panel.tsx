@@ -25,7 +25,7 @@ import { MapSearchDialog } from '@/modules/maps/renderer/map-search-dialog';
 import { MapSyncDialog } from '@/modules/maps/renderer/map-sync-dialog';
 import { useMapActions, type MapActions } from '@/modules/maps/renderer/use-map-actions';
 import { SharedFolderNotice, useSharedFolder } from '@/modules/shared-content/renderer/shared-folder-menu';
-import { localTargetId } from '@/modules/targets/contract';
+import { demoTargetId, localTargetId } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 import { unwrapTarget } from '@/renderer/ipc-result';
 import { queryStatus, type QueryStatus, useSnapshotMutation } from '@/renderer/query/api-query';
@@ -83,7 +83,9 @@ function InstallMapsPanel({
    const [searchOpen, setSearchOpen] = useState(false);
    const [syncOpen, setSyncOpen] = useState(false);
    const { targets } = useTargets();
-   const canSync = targets.some((target) => target.id !== request.targetId && target.capabilities.includes('manage-maps'));
+   const canSync =
+      request.targetId !== demoTargetId &&
+      targets.some((target) => target.id !== demoTargetId && target.id !== request.targetId && target.capabilities.includes('manage-maps'));
    const [query, setQuery] = useState('');
    const [sort, setSort] = useState<MapSort>('date');
    const [sortDirection, setSortDirection] = useState<SortDirection>('descending');

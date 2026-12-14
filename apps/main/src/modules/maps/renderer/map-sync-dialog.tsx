@@ -19,7 +19,7 @@ import { isOperationTerminalStatus, type OperationId, type OperationSnapshot } f
 import { OperationProgress } from '@/modules/operations/renderer/operation-progress';
 import { useOperations, useTrackedOperation } from '@/modules/operations/renderer/use-operations';
 import { onPhone } from '@/modules/quest/renderer/quest-headset-status';
-import { localTargetId, type Target, type TargetId } from '@/modules/targets/contract';
+import { demoTargetId, localTargetId, type Target, type TargetId } from '@/modules/targets/contract';
 import { useTargetName, useTargets } from '@/modules/targets/renderer/use-targets';
 import { useFormatters } from '@/renderer/i18n/formatters';
 import { unwrapIpc, unwrapTarget } from '@/renderer/ipc-result';
@@ -54,7 +54,9 @@ export function MapSyncDialog({ current, onOpenChange }: { current: MapSyncSide;
    const { targets } = useTargets();
    const [state, setState] = useState<SyncDialogState>(() => ({ status: 'selecting', chosen: rememberedPair(current), startError: null }));
    const chosen = state.chosen;
-   const candidates = targets.filter((target) => target.status === 'ready' && target.capabilities.includes('manage-maps'));
+   const candidates = targets.filter(
+      (target) => target.id !== demoTargetId && target.status === 'ready' && target.capabilities.includes('manage-maps')
+   );
    const preview = useQuery({
       queryKey: ['maps', 'sync-preview', current, chosen],
       queryFn: async () =>

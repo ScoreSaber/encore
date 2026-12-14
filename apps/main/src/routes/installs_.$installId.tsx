@@ -37,7 +37,7 @@ import { questStateQueryOptions } from '@/modules/quest/renderer/quest-queries';
 import { QuestUnmodDialog } from '@/modules/quest/renderer/quest-unmod-dialog';
 import { useSettings } from '@/modules/settings/renderer/use-settings';
 import { useInstallShortcuts } from '@/modules/shortcuts/renderer/use-install-shortcuts';
-import { localTargetId, runsOnSteamFrame, type TargetId } from '@/modules/targets/contract';
+import { demoTargetId, localTargetId, runsOnSteamFrame, type TargetId } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 import { unwrapIpc } from '@/renderer/ipc-result';
 import { PageBody } from '@/renderer/shell/page-body';
@@ -131,7 +131,7 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
    const remembered = selection?.targetId === targetId && selection.installIds[targetId] === installId;
 
    useEffect(() => {
-      if (!selection || remembered || rememberAttempted.current) return;
+      if (targetId === demoTargetId || !selection || remembered || rememberAttempted.current) return;
 
       rememberAttempted.current = true;
       void updateApp({ selection: { targetId, installIds: { [targetId]: installId } } });

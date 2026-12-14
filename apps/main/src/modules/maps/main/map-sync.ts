@@ -10,7 +10,7 @@ import type { OperationRegistry } from '@/modules/operations/main/operation-regi
 import { profileApi } from '@/modules/profile/api';
 import type { ProfileFile } from '@/modules/profile/contract';
 import { mergeProfile } from '@/modules/profile/main/profile-merge';
-import { localTargetId } from '@/modules/targets/contract';
+import { demoTargetId, localTargetId } from '@/modules/targets/contract';
 import type { TargetRegistry } from '@/modules/targets/main/target-registry';
 
 import { createHash, randomUUID } from 'node:crypto';
@@ -96,6 +96,7 @@ export function createMapSyncService(options: {
    }
 
    async function listMaps(side: MapSyncSide) {
+      if (side.targetId === demoTargetId) return Result.err(createProblem('maps.sync.unsupported'));
       const listed = await registry.callTarget(mapsApi, 'list', side.targetId, { installId: side.installId });
       if (listed.status === 'unavailable') return Result.err(listed.error);
       if (listed.status !== 'ok') return Result.err(createProblem('maps.sync.unsupported'));

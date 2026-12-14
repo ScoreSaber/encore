@@ -7,6 +7,7 @@ import { useTranslations } from 'use-intl';
 import { AppLink } from '@/components/app-link';
 import { QuestIcon } from '@/components/headset-icons';
 import { RefreshButton } from '@/components/refresh-button';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -18,7 +19,7 @@ import { installListQueryOptions } from '@/modules/installs/renderer/queries';
 import { useInstalls } from '@/modules/installs/renderer/use-installs';
 import { questInstallId } from '@/modules/quest/contract';
 import { useSettings } from '@/modules/settings/renderer/use-settings';
-import type { Target, TargetId } from '@/modules/targets/contract';
+import { demoTargetId, type Target, type TargetId } from '@/modules/targets/contract';
 import type { useSelectedTarget } from '@/modules/targets/renderer/use-selected-target';
 import { useTargetName } from '@/modules/targets/renderer/use-targets';
 
@@ -77,7 +78,7 @@ const twinKey = (targetId: TargetId, installId: string) => `${targetId}/${instal
 
 function useInstallTwins(targets: Target[]): InstallTwins {
    const combine = useSettings().snapshot?.app.combineInstalls ?? false;
-   const pcs = combine ? targets.filter((target) => target.kind !== 'quest' && target.status === 'ready') : [];
+   const pcs = combine ? targets.filter((target) => target.id !== demoTargetId && target.kind !== 'quest' && target.status === 'ready') : [];
    const listed = useQueries({ queries: pcs.map((pc) => installListQueryOptions(pc.id)) });
    const hidden = new Set<string>();
    const alsoOn = new Map<string, string[]>();
@@ -155,9 +156,14 @@ function SidebarTargetSection({
 
    return (
       <div className="flex flex-col gap-1">
-         {showName || reconnecting ? (
+         {showName || reconnecting || target.id === demoTargetId ? (
             <div className="text-muted-foreground flex items-center gap-2 px-3 text-xs font-medium" aria-label={name}>
                <span className="min-w-0 flex-1 truncate">{name}</span>
+               {target.id === demoTargetId ? (
+                  <Badge variant="secondary" size="sm">
+                     {t('demo')}
+                  </Badge>
+               ) : null}
                {reconnecting ? <span className="shrink-0">{t(`status.${target.status}`)}</span> : null}
             </div>
          ) : null}

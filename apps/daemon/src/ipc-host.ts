@@ -1,6 +1,7 @@
 import { Result } from 'better-result';
 
 import type { QuestDaemon } from './daemon';
+import { createDemoTarget } from './demo';
 import type { MobileCore } from './mobile-core';
 
 import { IpcInvokeError, ipcTransportValueSchema, type IpcTransportValue } from '@/ipc/core';
@@ -109,7 +110,14 @@ export function createEncoreIpcHost(options: {
               disableWireless: quest.devices.disableWireless
            })
          : undefined;
-   const targets = createTargetRegistry({ remote, quest: quest.questTarget, headsets });
+   const beatSaver = createBeatSaverCatalog();
+   const modelAssets = createBeatModsAssetCatalog();
+   const targets = createTargetRegistry({
+      remote,
+      quest: quest.questTarget,
+      headsets,
+      demo: options.role === 'phone' ? createDemoTarget(core, beatSaver, modelAssets) : undefined
+   });
    const operations = createOperationRegistry();
    targets.serve(implementApi(operationsApi, operations, { subscribe: operations.subscribe }));
    const mapSync = createMapSyncService({
@@ -144,8 +152,6 @@ export function createEncoreIpcHost(options: {
       homePath: dataPath,
       getAppInfo: () => appInfo
    });
-   const beatSaver = createBeatSaverCatalog();
-   const modelAssets = createBeatModsAssetCatalog();
    const mapLinks = createPendingIpcEvent<MapLinkEvent>((event) => broadcast(mapsIpc.onLinkOpened, event));
    const modelLinks = createPendingIpcEvent<ModelLinkEvent>((event) => broadcast(modelsIpc.onLinkOpened, event));
    const playlistLinks = createPendingIpcEvent<PlaylistLinkEvent>((event) => broadcast(playlistsIpc.onLinkOpened, event));

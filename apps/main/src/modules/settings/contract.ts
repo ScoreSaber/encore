@@ -59,7 +59,7 @@ const modGroupSettingsSchema = z.object({
    collapsed: z.array(z.string().trim().min(1))
 });
 
-export function createDefaultModGroupSettings() {
+export function createDefaultModGroupSettings(): AppSettings['modGroups'] {
    return { order: [], collapsed: ['category:library'] };
 }
 

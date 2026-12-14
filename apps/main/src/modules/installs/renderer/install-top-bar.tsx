@@ -2,6 +2,7 @@ import { ChevronLeft, Copy, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { AppLink } from '@/components/app-link';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible } from '@/components/ui/collapsible';
 
@@ -18,6 +19,7 @@ import {
    LaunchProton
 } from '@/modules/launch/renderer/launch-controls';
 import type { InstallLaunch } from '@/modules/launch/renderer/use-install-launch';
+import { demoTargetId } from '@/modules/targets/contract';
 
 export function InstallTopBar({
    detail,
@@ -43,6 +45,7 @@ export function InstallTopBar({
    tabs: React.ReactNode;
 }) {
    const t = useTranslations('installs.manage.edit');
+   const targets = useTranslations('targets');
    const launchCopy = useTranslations('launch.choice');
    const copyCopy = useTranslations('installs.mirror');
    const common = useTranslations('common');
@@ -86,6 +89,11 @@ export function InstallTopBar({
                            )}
                         </h1>
                         <InstallStatusBadge install={detail} />
+                        {launch.targetId === demoTargetId ? (
+                           <Badge size="sm" variant="secondary">
+                              {targets('demo')}
+                           </Badge>
+                        ) : null}
                      </div>
                   </div>
 

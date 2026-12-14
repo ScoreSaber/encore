@@ -28,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { formatLaunchArgs, launchFlagsFor, type ReadyLaunchPreview } from '@/modules/launch/contract';
 import { ProtonFolderField } from '@/modules/launch/renderer/proton-folder-field';
 import type { InstallLaunch } from '@/modules/launch/renderer/use-install-launch';
+import { demoTargetId } from '@/modules/targets/contract';
 
 const optionIcons = {
    'oculus-mode': RiftIcon,
@@ -83,7 +84,7 @@ export function LaunchAction({ launch }: { launch: InstallLaunch }) {
             onClick={launch.launch}
          >
             {launch.launching ? <Loader2 /> : <Play />}
-            {launch.launching ? t('result.starting') : t('start')}
+            {launch.launching ? t('result.starting') : launch.targetId === demoTargetId ? t('choice.simulate') : t('start')}
          </Button>
       </div>
    );

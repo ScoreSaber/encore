@@ -33,7 +33,7 @@ import { useInstallMods, type InstallMods } from '@/modules/mods/renderer/use-in
 import { QuestPatchBanner } from '@/modules/quest/renderer/quest-patch-banner';
 import { createDefaultModGroupSettings } from '@/modules/settings/contract';
 import { useSettings } from '@/modules/settings/renderer/use-settings';
-import type { TargetId } from '@/modules/targets/contract';
+import { demoTargetId, type TargetId } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 
 const defaultModGroupSettings = createDefaultModGroupSettings();
@@ -45,7 +45,11 @@ export function InstallModsTab({ request, active }: { request: TargetModRequest;
    const target = targets.find((candidate) => candidate.id === request.targetId);
    const quest = target?.kind === 'quest';
    const sourceTargets = targets.filter(
-      (candidate) => candidate.status === 'ready' && candidate.capabilities.includes('manage-mods') && (candidate.kind === 'quest') === quest
+      (candidate) =>
+         (candidate.id === demoTargetId) === (request.targetId === demoTargetId) &&
+         candidate.status === 'ready' &&
+         candidate.capabilities.includes('manage-mods') &&
+         (candidate.kind === 'quest') === quest
    );
    const sourceQueries = useQueries({ queries: sourceTargets.map((candidate) => installListQueryOptions(candidate.id)) });
    const otherInstalls = sourceTargets.flatMap((candidate, index) =>
@@ -130,7 +134,14 @@ function ReadyMods({
    const [externalOpen, setExternalOpen] = useState(true);
    const [draggedGroupId, setDraggedGroupId] = useState<string | null>(null);
    const sourcesChanged = useRef(false);
-   const groupSettings = settings.snapshot?.app.modGroups ?? defaultModGroupSettings;
+   const [demoGroups, setDemoGroups] = useState(defaultModGroupSettings);
+   const groupSettings = targetId === demoTargetId ? demoGroups : (settings.snapshot?.app.modGroups ?? defaultModGroupSettings);
+
+   function saveGroups(modGroups: typeof groupSettings) {
+      if (targetId === demoTargetId) setDemoGroups(modGroups);
+      else void settings.updateApp({ modGroups });
+   }
+
    const categoryLabels = useMemo(() => new Map<string, string>(knownModCategories.map((category) => [category, t(`category.${category}`)])), [t]);
    const busy = mods.flow.state.status !== 'idle' || mods.status === 'loading';
    const ticked = new Set(mods.selected);
@@ -166,7 +177,7 @@ function ReadyMods({
       const collapsed = new Set(groupSettings.collapsed);
       if (open) collapsed.delete(groupId);
       else collapsed.add(groupId);
-      void settings.updateApp({ modGroups: { ...groupSettings, collapsed: [...collapsed] } });
+      saveGroups({ ...groupSettings, collapsed: [...collapsed] });
    }
 
    function moveGroup(groupId: string, targetId: string) {
@@ -180,7 +191,7 @@ function ReadyMods({
       visibleOrder.splice(from, 1);
       visibleOrder.splice(target, 0, groupId);
       const rememberedOnly = groupSettings.order.filter((id) => !visibleOrder.includes(id));
-      void settings.updateApp({ modGroups: { ...groupSettings, order: [...visibleOrder, ...rememberedOnly] } });
+      saveGroups({ ...groupSettings, order: [...visibleOrder, ...rememberedOnly] });
    }
 
    function moveGroupBy(groupId: string, offset: number) {
@@ -193,22 +204,28 @@ function ReadyMods({
       label: t('moreActions'),
       disabled: busy,
       multiple: false,
-      onDrop: ([file]) => void mods.chooseImport(file),
+      onDrop: ([file]) => {
+         if (targetId !== demoTargetId) void mods.chooseImport(file);
+      },
       items: (
          <>
-            <DropdownMenuItem onClick={() => void mods.chooseImport()}>
-               <FolderInput />
-               {t('import.action')}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-               onClick={() => {
-                  sourcesChanged.current = false;
-                  setSourcesOpen(true);
-               }}
-            >
-               <Settings2 />
-               {t('sources.manage.action')}
-            </DropdownMenuItem>
+            {targetId !== demoTargetId ? (
+               <>
+                  <DropdownMenuItem onClick={() => void mods.chooseImport()}>
+                     <FolderInput />
+                     {t('import.action')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                     onClick={() => {
+                        sourcesChanged.current = false;
+                        setSourcesOpen(true);
+                     }}
+                  >
+                     <Settings2 />
+                     {t('sources.manage.action')}
+                  </DropdownMenuItem>
+               </>
+            ) : null}
             <DropdownMenuSub>
                <DropdownMenuSubTrigger>
                   <ListChecks />

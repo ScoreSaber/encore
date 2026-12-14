@@ -16,6 +16,7 @@ import { DiagnosticsDialog } from '@/modules/support/renderer/diagnostics-dialog
 import { SupportLinksCard } from '@/modules/support/renderer/support-links-card';
 import { SupportLogsCard } from '@/modules/support/renderer/support-logs-card';
 import { useSupport } from '@/modules/support/renderer/use-support';
+import { demoTargetId } from '@/modules/targets/contract';
 import { TargetPicker } from '@/modules/targets/renderer/target-picker';
 import { useSelectedTarget } from '@/modules/targets/renderer/use-selected-target';
 import { PageBody } from '@/renderer/shell/page-body';
@@ -34,7 +35,7 @@ function HomeRoute() {
    const [questSetupOpen, setQuestSetupOpen] = useState(false);
    const targetList = useSelectedTarget();
    const targets = targetList.targets;
-   const homeTargets = onPhone ? targets.filter((target) => target.capabilities.includes('list-installs')) : targets;
+   const homeTargets = onPhone ? targets.filter((target) => target.id !== demoTargetId && target.capabilities.includes('list-installs')) : targets;
    const homeTargetId = homeTargets.some((target) => target.id === targetList.targetId)
       ? targetList.targetId
       : (homeTargets[0]?.id ?? targetList.targetId);
@@ -45,7 +46,7 @@ function HomeRoute() {
    const hasConnectedQuest = targets.some((target) => target.kind === 'quest' && target.status === 'ready');
    const selectedTarget = targets.find((target) => target.id === homeTargetId);
    const showInstallControls = !onPhone || hasConnectedRemote || hasConnectedQuest;
-   const showInstallLogs = selectedTarget?.capabilities.includes('list-installs') ?? false;
+   const showInstallLogs = selectedTarget?.id !== demoTargetId && (selectedTarget?.capabilities.includes('list-installs') ?? false);
    const localQuests = targets.filter((target) => target.kind === 'quest' && target.connection !== 'remote');
    const needsQuestSetup = onHeadset && !localQuests.some((target) => target.status === 'ready');
    const needsRemotePairing = onPhone && targetList.status === 'ready' && remoteTargets.length === 0;

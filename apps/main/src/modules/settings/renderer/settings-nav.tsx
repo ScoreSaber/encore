@@ -7,7 +7,7 @@ import { QuestIcon } from '@/components/headset-icons';
 import { cn } from '@/components/utils';
 
 import { managesHeadsets } from '@/modules/quest/renderer/quest-headset-status';
-import { runsOnSteamFrame, type Target } from '@/modules/targets/contract';
+import { demoTargetId, runsOnSteamFrame, type Target } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 
 type SettingsPage = {
@@ -28,7 +28,8 @@ export const settingsPages: SettingsPage[] = [
       to: '/settings/mods',
       page: 'mods',
       icon: Blocks,
-      visible: (targets) => targets.some((target) => target.status === 'ready' && target.capabilities.includes('manage-mods'))
+      visible: (targets) =>
+         targets.some((target) => target.id !== demoTargetId && target.status === 'ready' && target.capabilities.includes('manage-mods'))
    },
    { to: '/settings/links', page: 'links', icon: Link2, visible: () => desktop },
    {
