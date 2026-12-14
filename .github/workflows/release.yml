@@ -408,6 +408,7 @@ jobs:
            with:
               distribution: temurin
               java-version: '21'
+              cache: gradle
 
          - name: Install Android SDK packages
            run: |
@@ -436,7 +437,8 @@ jobs:
               vp run @encore/daemon#build
               vp run @encore/mobile#build
               vp run @encore/mobile#sync android
-              apps/mobile/android/gradlew -p apps/mobile/android --no-daemon :app:assembleRelease \
+              apps/mobile/android/gradlew -p apps/mobile/android --no-daemon --init-script "$GITHUB_WORKSPACE/.github/android-repositories.gradle" \
+                 :app:assembleRelease \
                  -PencoreVersionName="$RELEASE_VERSION" -PencoreVersionCode="$GITHUB_RUN_NUMBER"
 
          - name: Sign Android APK
