@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { RefreshCw } from 'lucide-react';
 
@@ -21,17 +21,7 @@ export function RefreshButton({
 }) {
    const [pending, setPending] = useState(false);
    const pendingRef = useRef(false);
-   const mountedRef = useRef(true);
-   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
    const spinning = busy || pending;
-
-   useEffect(
-      () => () => {
-         mountedRef.current = false;
-         if (timerRef.current) clearTimeout(timerRef.current);
-      },
-      []
-   );
 
    return (
       <Tooltip>
@@ -52,15 +42,10 @@ export function RefreshButton({
 
                      pendingRef.current = true;
                      setPending(true);
-                     const minimumDelay = new Promise<void>((resolve) => {
-                        timerRef.current = setTimeout(() => {
-                           timerRef.current = null;
-                           resolve();
-                        }, minimumSpinMs);
-                     });
+                     const minimumDelay = new Promise((resolve) => setTimeout(resolve, minimumSpinMs));
                      void Promise.allSettled([result, minimumDelay]).then(() => {
                         pendingRef.current = false;
-                        if (mountedRef.current) setPending(false);
+                        setPending(false);
                      });
                   }}
                   {...props}

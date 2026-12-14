@@ -99,7 +99,7 @@ export function createQuestModCatalog(options: {
       return pending;
    }
 
-   async function runRefresh(gameVersion: string, request: { requiredCore?: boolean } = {}): Promise<Result<ModIndex, Problem>> {
+   async function runRefresh(gameVersion: string, request: { requiredCore?: boolean }): Promise<Result<ModIndex, Problem>> {
       if (!request.requiredCore && !(await options.repositories.isQuestModsEnabled())) return compose(gameVersion, [], 'remote', Date.now());
       const [listing, globalMods, coreMods] = await Promise.all([
          fetchJson(`https://${questModRepoHost}/${encodeURIComponent(gameVersion)}.json`),

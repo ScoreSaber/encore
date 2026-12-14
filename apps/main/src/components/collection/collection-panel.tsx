@@ -58,7 +58,7 @@ export function CollectionPanel({
    onImport: ((files?: File[]) => void) | null;
    importDisabled: boolean;
    extraMenuItems?: ReactNode;
-   selection?: { count: number; exportLabel: string; deleteLabel: string; onExport: (() => void) | null; onDelete: () => void } | null;
+   selection: { count: number; exportLabel: string; deleteLabel: string; onExport: (() => void) | null; onDelete: () => void };
    notices?: ReactNode;
    problems: { key: string; message: string }[];
    children: ReactNode;
@@ -116,7 +116,7 @@ export function CollectionPanel({
             menu={menu}
             action={action}
          >
-            {selection && selection.count > 0 ? (
+            {selection.count > 0 ? (
                <div className="flex gap-2">
                   {selection.onExport ? (
                      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={selection.onExport}>

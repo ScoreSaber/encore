@@ -67,19 +67,16 @@ export function useCustomSharedFolders(request: TargetSharedContentRequest, acti
 
          const response = answered.value;
          if (response.status !== 'ok') {
-            const invalid: CustomSharedFoldersState = {
+            setState({
                status: 'invalid',
-               issue: response.status === 'unsupported' ? 'unsupported-target' : 'write-failed'
-            };
-            if (response.status === 'unavailable') invalid.detail = response.error.message;
-            setState(invalid);
+               issue: response.status === 'unsupported' ? 'unsupported-target' : 'write-failed',
+               detail: response.status === 'unavailable' ? response.error.message : undefined
+            });
             return;
          }
 
          if (response.value.status === 'invalid') {
-            const invalid: CustomSharedFoldersState = { status: 'invalid', issue: response.value.issue };
-            if (response.value.detail) invalid.detail = response.value.detail;
-            setState(invalid);
+            setState({ status: 'invalid', issue: response.value.issue, detail: response.value.detail });
             return;
          }
 
@@ -126,9 +123,7 @@ export function useCustomSharedFolders(request: TargetSharedContentRequest, acti
             }
             const choice = chosen.value.value;
             if (choice.status === 'invalid') {
-               const invalid: CustomSharedFoldersState = { status: 'invalid', issue: choice.issue };
-               if (choice.detail) invalid.detail = choice.detail;
-               setState(invalid);
+               setState({ status: 'invalid', issue: choice.issue, detail: choice.detail });
                return;
             }
 

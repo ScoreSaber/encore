@@ -2043,8 +2043,6 @@
          "manage": {
             "inspect-failed": "无法读取实例文件夹",
             "holds-shared-library": "这个文件夹里有其他实例正在使用的共享资源库，请先把资源库移走",
-            "invalid-color": "这个颜色值无效",
-            "invalid-name": "名称长度必须在 1 到 60 个字符之间",
             "not-found": "实例列表中已没有这个实例",
             "store-detected": "只要商店里还装着，Steam 和 Oculus 的实例就会一直留在列表中",
             "store-owned": "这些文件由 Steam 或 Oculus 管理，请到商店中卸载",
@@ -2591,7 +2589,6 @@
          }
       },
       "shortcuts": {
-         "invalid-options": "这些启动选项无法写入快捷方式",
          "steam-client-missing": "这台电脑上未安装 Steam 客户端",
          "steam-file-unreadable": "无法读取 Steam 快捷方式文件，已保持原样未作修改",
          "steam-user-missing": "找不到 Steam 用户文件夹。请先登录一次 Steam 后重试",

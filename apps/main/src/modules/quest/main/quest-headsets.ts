@@ -130,9 +130,7 @@ export function createQuestHeadsets(options: {
    }
 
    function save() {
-      return writeQueue.run(() =>
-         writeJsonFileAtomic(storePath, { known: [...known], forgotten: [...forgotten] }, storeSchema, { root: options.dataPath })
-      );
+      return writeQueue.run(() => writeJsonFileAtomic(storePath, { known, forgotten: [...forgotten] }, storeSchema, { root: options.dataPath }));
    }
 
    function forgive() {
@@ -180,14 +178,6 @@ export function createQuestHeadsets(options: {
       if (isRelayedQuest(event)) update();
    });
    merged = compute();
-   const restored = readJsonFileOrDefault(storePath, storeSchema, { defaultValue: { known: [], forgotten: [] } }).then((stored) => {
-      if (isDisposed()) return;
-      known = stored.known;
-      forgotten = new Set([...stored.forgotten.filter((id) => !forgivenBeforeLoad.has(id)), ...forgotten]);
-      forgivenBeforeLoad.clear();
-      lifecycle = 'ready';
-      update();
-   });
 
    const retry = () => {
       if (isDisposed()) return Promise.resolve([]);
@@ -206,6 +196,15 @@ export function createQuestHeadsets(options: {
       return run;
    };
    const reconnecting = setInterval(() => void retry(), reconnectIntervalMs);
+   const restored = readJsonFileOrDefault(storePath, storeSchema, { defaultValue: { known: [], forgotten: [] } }).then((stored) => {
+      if (isDisposed()) return;
+      known = stored.known;
+      forgotten = new Set([...stored.forgotten.filter((id) => !forgivenBeforeLoad.has(id)), ...forgotten]);
+      forgivenBeforeLoad.clear();
+      lifecycle = 'ready';
+      update();
+      void retry();
+   });
 
    return {
       listTargets: () => [...merged.values()].map((entry) => entry.target),

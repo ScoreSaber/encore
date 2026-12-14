@@ -13,7 +13,7 @@ export function PreviewTabs({ active }: { active: ContentTab }) {
         {contentTabs.map((tab) => (
           <span
             key={tab}
-            className={`pb-3 ${tab === active ? "border-b border-[#59b0f4] text-white" : ""}`}
+            className={`pb-3 ${tab === active ? "border-accent border-b text-white" : ""}`}
           >
             {tab}
           </span>
@@ -49,7 +49,7 @@ export function PreviewButton({
     <span
       className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs font-medium ${
         variant === "primary"
-          ? "border-[#78b9f2] bg-[#78b9f2] text-[#10151b]"
+          ? "border-primary bg-primary text-primary-foreground"
           : "border-white/10 bg-white/[0.025] text-white/55"
       }`}
     >
@@ -61,11 +61,11 @@ export function PreviewButton({
 export function PreviewCheckbox({ checked = false }: { checked?: boolean }) {
   return (
     <span
-      className={`grid size-4 shrink-0 place-items-center rounded-[4px] border ${
-        checked ? "border-[#78b9f2] bg-[#78b9f2]" : "border-white/16 bg-black/20"
+      className={`grid size-4 shrink-0 place-items-center rounded-sm border ${
+        checked ? "border-primary bg-primary" : "border-white/16 bg-black/20"
       }`}
     >
-      {checked ? <Check className="size-3 text-[#10151b]" aria-hidden="true" /> : null}
+      {checked ? <Check className="text-primary-foreground size-3" aria-hidden="true" /> : null}
     </span>
   );
 }

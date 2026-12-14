@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl';
 
 import { cn } from '@/components/utils';
 
+import { onHeadset } from '@/modules/quest/renderer/quest-headset-status';
 import { readPairingLink } from '@/modules/receiver/contract';
 import { runsOnSteamFrame } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
@@ -84,9 +85,9 @@ export function PairingScanner({ onScan }: { onScan: (link: { host: string; code
 
       const start = async () => {
          const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput');
-         const camera = cameras.find((device) => device.label.includes('SteamVR')) ?? cameras[0];
+         const steamVrCamera = cameras.find((device) => device.label.includes('SteamVR'));
          const opened = await navigator.mediaDevices.getUserMedia({
-            video: camera ? { deviceId: { exact: camera.deviceId } } : true,
+            video: steamVrCamera ? { deviceId: { exact: steamVrCamera.deviceId } } : { facingMode: { ideal: 'environment' } },
             audio: false
          });
          if (stopped || !element) {
@@ -118,11 +119,13 @@ export function PairingScanner({ onScan }: { onScan: (link: { host: string; code
       };
    }, []);
 
+   const hintKey = runsOnSteamFrame(targets) ? 'frameHint' : onHeadset ? 'headsetHint' : 'hint';
+
    return (
       <div className="flex flex-col gap-2">
-         <video ref={video} muted playsInline className="bg-muted aspect-video w-full rounded-lg object-cover" />
+         <video ref={video} muted playsInline className="bg-muted aspect-square w-full rounded-lg object-cover sm:aspect-video" />
          <p className={scannerState === 'failed' ? 'text-destructive text-xs' : 'text-muted-foreground text-xs'}>
-            {t(scannerState === 'failed' ? 'failed' : runsOnSteamFrame(targets) ? 'frameHint' : 'hint')}
+            {t(scannerState === 'failed' ? 'failed' : hintKey)}
          </p>
       </div>
    );

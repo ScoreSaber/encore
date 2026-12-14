@@ -101,8 +101,6 @@ export type InstallDetailRequest = InstallActionRequest;
 
 const installActionIssueSchema = z.enum([
    'inspect-failed',
-   'invalid-color',
-   'invalid-name',
    'holds-shared-library',
    'not-found',
    'store-detected',

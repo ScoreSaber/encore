@@ -54,9 +54,9 @@ export function PcvrIcon(props: HeadsetIconProps) {
             ))}
             {pcvrHeadsets.map((headset, index) => (
                <mask key={headset.id} id={`${id}${headset.id}-gap`} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-                  <rect width="24" height="24" fill="white" />
+                  <rect width="24" height="24" className="fill-white" />
                   {pcvrHeadsets.slice(index + 1).map((front) => (
-                     <use key={front.id} href={`#${id}${front.id}`} fill="black" stroke="black" strokeWidth="1.1" strokeLinejoin="round" />
+                     <use key={front.id} href={`#${id}${front.id}`} className="fill-black stroke-black" strokeWidth="1.1" strokeLinejoin="round" />
                   ))}
                </mask>
             ))}

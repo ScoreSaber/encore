@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import { QuestIcon } from '@/components/headset-icons';
 import { WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/components/utils';
 
 import { causeMessage } from '@/lib/errors';
@@ -18,6 +18,7 @@ import { mapSyncResultSchema, type MapSyncSide } from '@/modules/maps/contract';
 import { isOperationTerminalStatus, type OperationId, type OperationSnapshot } from '@/modules/operations/contract';
 import { OperationProgress } from '@/modules/operations/renderer/operation-progress';
 import { useOperations, useTrackedOperation } from '@/modules/operations/renderer/use-operations';
+import { onPhone } from '@/modules/quest/renderer/quest-headset-status';
 import { localTargetId, type Target, type TargetId } from '@/modules/targets/contract';
 import { useTargetName, useTargets } from '@/modules/targets/renderer/use-targets';
 import { useFormatters } from '@/renderer/i18n/formatters';
@@ -185,7 +186,8 @@ export function MapSyncDialog({ current, onOpenChange }: { current: MapSyncSide;
 
             {slow && !runsOn && state.status !== 'running' ? (
                <WarningLine className="text-status-warning text-xs">
-                  {t('slow')} {sameHost ? t('slowSameHost', { host: sameHost }) : hops.some((hop) => hop.wifi) ? t('slowWifi') : null}
+                  {t('slow', { device: onPhone ? 'phone' : 'computer' })}{' '}
+                  {sameHost ? t('slowSameHost', { host: sameHost }) : !onPhone && hops.some((hop) => hop.wifi) ? t('slowWifi') : null}
                </WarningLine>
             ) : null}
 
@@ -201,9 +203,7 @@ export function MapSyncDialog({ current, onOpenChange }: { current: MapSyncSide;
                      {common('cancel')}
                   </Button>
                ) : (
-                  <Button type="button" variant="outline" size="sm" disabled={state.status === 'starting'} onClick={() => onOpenChange(false)}>
-                     {common('close')}
-                  </Button>
+                  <DialogCloseButton variant="outline" disabled={state.status === 'starting'} onClick={() => onOpenChange(false)} />
                )}
                {state.status === 'running' ? null : (
                   <Button type="button" size="sm" disabled={!canSync} onClick={() => void beginSync()}>
@@ -269,7 +269,8 @@ function routeHop(target: Target | undefined, t: ReturnType<typeof useTranslatio
    if (target.kind === 'remote') return [{ label: target.name, network: true, wifi: false, host: target.name }];
    if (target.connection === 'remote') return [{ label: target.via ?? target.name, network: true, wifi: false, host: target.via ?? null }];
    if (target.connection === 'wifi') return [{ label: t('route.wifi'), network: true, wifi: true, host: null }];
-   return [{ label: t('route.usb'), network: false, wifi: false, host: null }];
+   if (target.connection === 'usb') return [{ label: t('route.usb'), network: false, wifi: false, host: null }];
+   return [];
 }
 
 function SyncOutcome({ operation }: { operation: OperationSnapshot }) {

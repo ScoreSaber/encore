@@ -11,7 +11,7 @@ export const localeNames = {
    'zh-CN': '简体中文'
 };
 
-export function parseLocale(value: string | null | undefined): Locale {
+export function parseLocale(value: string | null): Locale {
    if (!value) return defaultLocale;
    return resolveLocaleCandidate(value) ?? defaultLocale;
 }

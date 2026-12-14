@@ -98,7 +98,7 @@ function GeneralSettings() {
             ) : null}
          </SettingsSection>
 
-         {desktop ? <TelemetrySection disabled={settings.saving} /> : null}
+         <TelemetrySection disabled={settings.saving} />
       </>
    );
 }

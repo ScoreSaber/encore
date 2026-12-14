@@ -23,11 +23,11 @@ import type { useSelectedTarget } from '@/modules/targets/renderer/use-selected-
 import { useTargetName } from '@/modules/targets/renderer/use-targets';
 
 export const sidebarItemClassName =
-   'text-muted-foreground hover:bg-accent hover:text-accent-foreground flex h-10 cursor-default items-center justify-center gap-3 rounded-md px-0 text-sm font-medium transition-colors sm:justify-start sm:px-3';
+   'text-muted-foreground hover:bg-accent hover:text-accent-foreground flex h-11 cursor-default items-center justify-start gap-3 rounded-md px-3 text-sm font-medium transition-colors sm:h-10';
 const activeSidebarRowClassName =
    'has-[[data-status=active]]:bg-primary has-[[data-status=active]]:text-primary-foreground has-[[data-status=active]]:hover:bg-primary has-[[data-status=active]]:hover:text-primary-foreground';
 
-export function SidebarTargets({ targetList }: { targetList: ReturnType<typeof useSelectedTarget> }) {
+export function SidebarTargets({ targetList, onNavigate }: { targetList: ReturnType<typeof useSelectedTarget>; onNavigate?: () => void }) {
    const t = useTranslations('targets');
    const common = useTranslations('common');
    const { status, reload } = targetList;
@@ -51,21 +51,21 @@ export function SidebarTargets({ targetList }: { targetList: ReturnType<typeof u
 
    if (status === 'error') {
       return (
-         <div className="flex flex-col items-stretch gap-2 sm:px-3">
-            <span className="hidden text-xs sm:block">{t('loadError')}</span>
+         <div className="flex flex-col items-stretch gap-2 px-3">
+            <span className="text-xs">{t('loadError')}</span>
             <RefreshButton label={common('retry')} onClick={reload} />
          </div>
       );
    }
 
    if (targets.length === 0) {
-      return <div className="text-muted-foreground hidden px-3 text-xs sm:block">{t('empty')}</div>;
+      return <div className="text-muted-foreground px-3 text-xs">{t('empty')}</div>;
    }
 
    return (
       <div className="flex flex-col gap-3">
          {targets.map((target) => (
-            <SidebarTargetSection key={target.id} target={target} showName={targets.length > 1} twins={twins} />
+            <SidebarTargetSection key={target.id} target={target} showName={targets.length > 1} twins={twins} onNavigate={onNavigate} />
          ))}
       </div>
    );
@@ -102,7 +102,17 @@ function useInstallTwins(targets: Target[]): InstallTwins {
    return { hidden, alsoOn };
 }
 
-function SidebarTargetSection({ target, showName, twins }: { target: Target; showName: boolean; twins: InstallTwins }) {
+function SidebarTargetSection({
+   target,
+   showName,
+   twins,
+   onNavigate
+}: {
+   target: Target;
+   showName: boolean;
+   twins: InstallTwins;
+   onNavigate?: () => void;
+}) {
    const t = useTranslations('targets');
    const TargetIcon = target.kind === 'remote' ? Wifi : target.kind === 'quest' ? QuestIcon : Monitor;
    const name = useTargetName()(target);
@@ -118,10 +128,11 @@ function SidebarTargetSection({ target, showName, twins }: { target: Target; sho
             draggable={false}
             aria-label={name}
             className={cn(sidebarItemClassName, 'data-[status=active]:bg-accent data-[status=active]:text-accent-foreground')}
+            onClick={onNavigate}
          >
             <TargetIcon className="size-4 shrink-0 opacity-60" />
-            <span className="hidden min-w-0 flex-1 truncate sm:block">{name}</span>
-            <span className="hidden shrink-0 text-xs sm:block">{t(`status.${target.status}`)}</span>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            <span className="shrink-0 text-xs">{t(`status.${target.status}`)}</span>
          </AppLink>
       );
    }
@@ -129,12 +140,12 @@ function SidebarTargetSection({ target, showName, twins }: { target: Target; sho
    if (target.status !== 'ready' && !reconnecting) {
       return (
          <div
-            className="text-muted-foreground flex h-10 items-center justify-center gap-3 rounded-md px-0 text-sm font-medium sm:justify-start sm:px-3"
+            className="text-muted-foreground flex h-11 items-center justify-start gap-3 rounded-md px-3 text-sm font-medium sm:h-10"
             aria-label={name}
          >
             <TargetIcon className="size-4 shrink-0" />
-            <span className="hidden min-w-0 flex-1 truncate sm:block">{name}</span>
-            <span className="hidden shrink-0 text-xs sm:block">{t(`status.${target.status}`)}</span>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            <span className="shrink-0 text-xs">{t(`status.${target.status}`)}</span>
          </div>
       );
    }
@@ -145,7 +156,7 @@ function SidebarTargetSection({ target, showName, twins }: { target: Target; sho
    return (
       <div className="flex flex-col gap-1">
          {showName || reconnecting ? (
-            <div className="text-muted-foreground hidden items-center gap-2 px-3 text-xs font-medium sm:flex" aria-label={name}>
+            <div className="text-muted-foreground flex items-center gap-2 px-3 text-xs font-medium" aria-label={name}>
                <span className="min-w-0 flex-1 truncate">{name}</span>
                {reconnecting ? <span className="shrink-0">{t(`status.${target.status}`)}</span> : null}
             </div>
@@ -156,6 +167,7 @@ function SidebarTargetSection({ target, showName, twins }: { target: Target; sho
             twins={twins}
             canOrganise={target.capabilities.includes('manage-installs')}
             quest={target.kind === 'quest'}
+            onNavigate={onNavigate}
          />
       </div>
    );
@@ -166,13 +178,15 @@ function SidebarInstalls({
    installs,
    twins,
    canOrganise,
-   quest
+   quest,
+   onNavigate
 }: {
    targetId: TargetId;
    installs: ReturnType<typeof useInstalls>;
    twins: InstallTwins;
    canOrganise: boolean;
    quest: boolean;
+   onNavigate?: () => void;
 }) {
    const t = useTranslations('targets');
    const common = useTranslations('common');
@@ -184,8 +198,8 @@ function SidebarInstalls({
 
    if (installs.loadStatus === 'error') {
       return (
-         <div className="flex flex-col items-stretch gap-2 sm:px-3">
-            <span className="hidden text-xs sm:block">{t('loadError')}</span>
+         <div className="flex flex-col items-stretch gap-2 px-3">
+            <span className="text-xs">{t('loadError')}</span>
             <RefreshButton label={common('retry')} onClick={installs.reload} />
          </div>
       );
@@ -234,6 +248,7 @@ function SidebarInstalls({
             setDraggedInstallId(null);
          }}
          onMove={(offset) => moveInstallBy(install.id, offset)}
+         onNavigate={onNavigate}
       />
    ));
 }
@@ -251,7 +266,8 @@ function SidebarInstallRow({
    onDragStart,
    onDragEnd,
    onDrop,
-   onMove
+   onMove,
+   onNavigate
 }: {
    install: InstallSummary;
    targetId: TargetId;
@@ -266,6 +282,7 @@ function SidebarInstallRow({
    onDragEnd: () => void;
    onDrop: () => void;
    onMove: (offset: number) => void;
+   onNavigate?: () => void;
 }) {
    const t = useTranslations('installs.sidebar');
 
@@ -298,9 +315,10 @@ function SidebarInstallRow({
             params={{ installId: install.id }}
             search={{ targetId }}
             draggable={false}
-            className={cn('flex h-full min-w-0 flex-1 cursor-default items-center justify-center gap-3 sm:justify-start', canOrganise && 'sm:pr-6')}
+            className={cn('flex h-full min-w-0 flex-1 cursor-default items-center justify-start gap-3', canOrganise && 'sm:pr-6')}
             aria-label={install.name}
             aria-description={canReorder ? t('reorderHint') : undefined}
+            onClick={onNavigate}
             onKeyDown={(event) => {
                if (!canReorder || !event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
                event.preventDefault();
@@ -309,7 +327,7 @@ function SidebarInstallRow({
          >
             <InstallColorSwatch color={install.color} />
             <InstallPlatformIcon store={install.store} quest={quest} />
-            <span className="hidden min-w-0 flex-1 truncate sm:block">
+            <span className="min-w-0 flex-1 truncate">
                {install.name}
                {alsoOn.length > 0 ? <span className="ml-1.5 text-xs font-normal opacity-60">{t('alsoOn', { names: alsoOn.join(', ') })}</span> : null}
             </span>

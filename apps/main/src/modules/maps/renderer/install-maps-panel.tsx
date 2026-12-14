@@ -83,8 +83,7 @@ function InstallMapsPanel({
    const [searchOpen, setSearchOpen] = useState(false);
    const [syncOpen, setSyncOpen] = useState(false);
    const { targets } = useTargets();
-   const canSync =
-      window.encore.runtime === 'desktop' && targets.some((target) => target.id !== request.targetId && target.capabilities.includes('manage-maps'));
+   const canSync = targets.some((target) => target.id !== request.targetId && target.capabilities.includes('manage-maps'));
    const [query, setQuery] = useState('');
    const [sort, setSort] = useState<MapSort>('date');
    const [sortDirection, setSortDirection] = useState<SortDirection>('descending');

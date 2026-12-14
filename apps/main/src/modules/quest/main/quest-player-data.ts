@@ -201,10 +201,9 @@ export function foldPlayerData(connection: QuestConnection, staging: string, rem
       for (const localPath of rest) merged = mergePlayerData(merged, yield* parsePlayerData(yield* Result.await(readText(localPath))));
 
       const mergedPath = join(staging, 'PlayerData.merged.dat');
-      const data = merged;
       yield* Result.await(
          Result.tryPromise({
-            try: () => writeFile(mergedPath, JSON.stringify(data)),
+            try: () => writeFile(mergedPath, JSON.stringify(merged)),
             catch: (cause) => createProblem('quest.player-data.save-failed', { cause })
          })
       );

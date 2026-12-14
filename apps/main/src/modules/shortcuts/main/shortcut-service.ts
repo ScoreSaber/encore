@@ -1,10 +1,11 @@
 import { Result } from 'better-result';
 
+import { replaceControlCharacters } from '@/lib/control-characters';
 import { causeMessage, createProblem } from '@/lib/errors';
 import { pathExists } from '@/lib/filesystem/path';
 import { translate } from '@/lib/messages';
 import type { InstallDetailRequest } from '@/modules/installs/contract';
-import { launchOptionsSchema, launchPlatformFor } from '@/modules/launch/contract';
+import { launchPlatformFor } from '@/modules/launch/contract';
 import {
    buildLaunchLink,
    shortcutKinds,
@@ -47,16 +48,13 @@ export function createShortcutService(options: {
       if (platform === 'other') return unavailable(request, 'unsupported-platform');
       if (!kinds.includes(request.kind)) return unavailable(request, 'unsupported-kind');
 
-      const parsed = launchOptionsSchema.safeParse(request.options);
-      if (!parsed.success) return unavailable(request, 'invalid-options');
-
       const install = await options.getInstall(request);
       if (!install) return unavailable(request, 'install-not-found');
 
       const link = buildLaunchLink({
          targetId: request.targetId,
          installId: request.installId,
-         options: parsed.data
+         options: request.options
       });
       const name = install.name;
 
@@ -198,5 +196,5 @@ function desktopExecArg(value: string) {
 }
 
 function singleLine(value: string) {
-   return value.replaceAll(/\p{Cc}/gu, ' ').trim();
+   return replaceControlCharacters(value, ' ').trim();
 }

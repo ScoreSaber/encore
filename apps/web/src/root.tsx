@@ -26,14 +26,14 @@ export const meta: MetaFunction = () => [
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark min-h-full min-w-[320px] bg-[var(--background)]">
+    <html lang="en" className="dark bg-background min-h-full min-w-[320px]">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
       </head>
-      <body className="min-h-screen bg-[var(--background)] [font-family:var(--font-sans)] text-[var(--foreground)]">
+      <body className="bg-background text-foreground min-h-screen font-sans">
         <Provider>{children}</Provider>
         <ScrollRestoration />
         <Scripts />

@@ -19,7 +19,7 @@ const badgeVariants = cva(
          },
          size: {
             default: '',
-            sm: 'px-1.5 py-0 text-[10px] leading-4'
+            sm: 'px-1.5 py-0 text-2xs leading-4'
          }
       },
       defaultVariants: {

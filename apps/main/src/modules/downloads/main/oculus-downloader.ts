@@ -3,7 +3,7 @@ import { Result } from 'better-result';
 import { createProblem, type Problem } from '@/lib/errors';
 import { isPathInside, resolveManagedPath } from '@/lib/filesystem/path';
 import { translate } from '@/lib/messages';
-import { type DownloadIssue, type DownloadVersion, type OculusDownloadPreview } from '@/modules/downloads/contract';
+import type { DownloadIssue, DownloadVersion, OculusDownloadPreview } from '@/modules/downloads/contract';
 import type { MetaAuthRequest } from '@/modules/downloads/main/meta-auth';
 import { fetchMetaPayload, type MetaFetch, type MetaRequest } from '@/modules/downloads/main/meta-fetch';
 import {

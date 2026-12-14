@@ -100,16 +100,24 @@ function ChosenLaunch({ launch, destination, frame, menu }: { launch: InstallLau
           : t('on', { name });
 
    return (
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
          {launch.launching ? (
             <Button type="button" variant="outline" size="sm" disabled={launch.starting} onClick={launch.cancel}>
                {common('cancel')}
             </Button>
          ) : null}
-         <div className="shadow-primary/20 flex shrink-0 rounded-md shadow-lg">
-            <Button type="button" variant="launch" size="lg" split="start" className="min-w-52" disabled={!launch.canLaunch} onClick={launch.launch}>
+         <div className="shadow-primary/20 flex min-w-0 flex-1 shrink-0 rounded-md shadow-lg sm:flex-none">
+            <Button
+               type="button"
+               variant="launch"
+               size="lg"
+               split="start"
+               className="min-w-0 flex-1 sm:min-w-52 sm:flex-none"
+               disabled={!launch.canLaunch}
+               onClick={launch.launch}
+            >
                <Icon />
-               {label}
+               <span className="truncate">{label}</span>
             </Button>
             <ChoiceMenu menu={menu} frame={frame} disabled={launch.launching} />
          </div>

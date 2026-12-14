@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode providers.gradleProperty('encoreVersionCode').map { it.toInteger() }.getOrElse(1)
-        versionName providers.gradleProperty('encoreVersionName').getOrElse("0.1.15")
+        versionName providers.gradleProperty('encoreVersionName').getOrElse(new groovy.json.JsonSlurper().parse(file('../../../main/package.json')).version)
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -27,7 +27,7 @@ android {
 
 repositories {
     maven {
-        url 'https://jitpack.io'
+        url = uri('https://jitpack.io')
         content {
             includeGroup 'com.github.MuntashirAkon'
             includeGroup 'com.github.MuntashirAkon.spake2-java'

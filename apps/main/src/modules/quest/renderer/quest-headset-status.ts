@@ -2,6 +2,10 @@ import { useTranslations } from 'use-intl';
 
 import type { Target } from '@/modules/targets/contract';
 
+export const onPhone = window.encore.questBluetooth !== undefined;
+export const onHeadset = window.encore.runtime === 'mobile' && !onPhone;
+export const managesHeadsets = window.encore.runtime === 'desktop' || onPhone;
+
 export function useHeadsetStatus() {
    const t = useTranslations('quest.headsetStatus');
 
@@ -9,8 +13,6 @@ export function useHeadsetStatus() {
       const via = headset.via ?? '';
       if (headset.status === 'unpaired') return t('unpaired');
       if (headset.status !== 'ready') return t('offline', { connection: headset.connection ?? 'other', via });
-
-      const ip = /^([\d.]+):\d+$/.exec(headset.address ?? '')?.[1];
-      return t('connected', { connection: headset.connection ?? 'usb', via, address: ip ?? 'none' });
+      return t('connected', { connection: headset.connection ?? 'usb', via });
    };
 }

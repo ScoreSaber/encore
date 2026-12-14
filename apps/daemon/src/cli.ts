@@ -4,6 +4,7 @@ import { z } from 'zod';
 import appPackage from '../../main/package.json';
 import { createQuestDaemon } from './daemon';
 import { createMobileCore } from './mobile-core';
+import { withQuestReceiver } from './quest-receiver';
 import { createDaemonSecretProtection } from './secret-protection';
 
 import { createProblem } from '@/lib/errors';
@@ -59,7 +60,7 @@ async function run() {
            }
    });
    const core = createMobileCore({ dataPath: config.dataPath, appVersion: appPackage.version, platform: 'android', secretStore });
-   const daemon = createQuestDaemon(core, { endpoint: { host: config.host, port: config.port } });
+   const daemon = withQuestReceiver(core, createQuestDaemon(core, { endpoint: { host: config.host, port: config.port } }));
    const started = await Result.tryPromise({
       try: async () => {
          await daemon.start();

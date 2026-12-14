@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { hasControlCharacter } from '@/lib/control-characters';
 import { installIdSchema, type InstallId } from '@/modules/installs/contract';
 import { operationSnapshotSchema } from '@/modules/operations/contract';
 import { storeKindSchema } from '@/modules/stores/contract';
@@ -75,7 +76,7 @@ const launchArgSchema = z
    .trim()
    .min(1)
    .max(256)
-   .refine((value) => !/\p{Cc}/u.test(value));
+   .refine((value) => !hasControlCharacter(value));
 export const launchArgsSchema = z.array(launchArgSchema).max(24);
 
 const launchEnvironmentNameSchema = z
@@ -85,7 +86,7 @@ const launchEnvironmentNameSchema = z
 const launchEnvironmentValueSchema = z
    .string()
    .max(2048)
-   .refine((value) => !/\p{Cc}/u.test(value));
+   .refine((value) => !hasControlCharacter(value));
 const launchEnvironmentSchema = z
    .record(launchEnvironmentNameSchema, launchEnvironmentValueSchema)
    .refine((environment) => Object.keys(environment).length <= 24);
@@ -122,14 +123,14 @@ const launchIssueSchema = z.enum([
 
 const launchWarningSchema = z.enum(['admin-prompt', 'admin-unsupported', 'proton-logs', 'steam-skipped']);
 
-export const unavailableLaunchPreviewSchema = z.object({
+const unavailableLaunchPreviewSchema = z.object({
    status: z.literal('unavailable'),
    installId: z.string(),
    issue: launchIssueSchema,
    detail: z.string().optional()
 });
 
-export const readyLaunchPreviewSchema = z.object({
+const readyLaunchPreviewSchema = z.object({
    status: z.literal('ok'),
    installId: z.string(),
    name: z.string(),
@@ -144,7 +145,7 @@ export const readyLaunchPreviewSchema = z.object({
    warnings: z.array(launchWarningSchema)
 });
 
-const launchPreviewSchema = z.discriminatedUnion('status', [unavailableLaunchPreviewSchema, readyLaunchPreviewSchema]);
+export const launchPreviewSchema = z.discriminatedUnion('status', [unavailableLaunchPreviewSchema, readyLaunchPreviewSchema]);
 
 export const launchRecordSchema = z.object({
    installId: z.string(),

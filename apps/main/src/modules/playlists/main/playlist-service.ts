@@ -21,7 +21,6 @@ import {
    invalidPlaylistAction,
    localPlaylistSummarySchema,
    playlistCollectionSnapshotSchema,
-   type LocalPlaylistSummary,
    type PlaylistActionIssue,
    type PlaylistCollectionRequest,
    type PlaylistCollectionSnapshot,
@@ -34,7 +33,8 @@ import {
    type PlaylistImportRequest,
    type PlaylistOperationResult,
    type PlaylistProblem,
-   type PlaylistSelectionRequest
+   type PlaylistSelectionRequest,
+   type ReadyPlaylistDeletePreview
 } from '@/modules/playlists/contract';
 import { installPlaylist, maxPlaylistBytes, parsePlaylistDocument, readPlaylistSource } from '@/modules/playlists/main/playlist-file';
 import { playlistsPath } from '@/modules/playlists/main/playlist-paths';
@@ -69,7 +69,6 @@ type PlaylistServiceOptions = {
 
 type ResolvedSelection = { status: 'invalid'; issue: PlaylistActionIssue } | { status: 'ok'; playlistsPath: string; records: PlaylistRecord[] };
 
-type ReadyDeletePreview = Extract<PlaylistDeletePreview, { status: 'ok' }>;
 export type PlaylistService = ReturnType<typeof createPlaylistService>;
 
 export function createPlaylistService(options: PlaylistServiceOptions) {
@@ -155,7 +154,7 @@ export function createPlaylistService(options: PlaylistServiceOptions) {
       states.publish(current.snapshot);
    }
 
-   async function describeRecords(installId: InstallId, records: PlaylistRecord[]): Promise<LocalPlaylistSummary[]> {
+   async function describeRecords(installId: InstallId, records: PlaylistRecord[]) {
       const installed = await installedHashes(installId);
 
       return records.map((record) => ({ ...record.summary, missingCount: countMissing(record, installed) }));
@@ -242,7 +241,7 @@ export function createPlaylistService(options: PlaylistServiceOptions) {
    async function runDelete(
       operationId: string,
       request: PlaylistDeleteRequest,
-      previewed: ReadyDeletePreview,
+      previewed: ReadyPlaylistDeletePreview,
       records: PlaylistRecord[],
       signal: AbortSignal
    ) {

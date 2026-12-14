@@ -24,8 +24,8 @@ type PlaylistScanCache = Map<string, PlaylistScanCacheEntry>;
 
 type PlaylistScanOptions = {
    installPath: string;
-   cache?: PlaylistScanCache;
-   onProgress?: (progress: { scanned: number; total: number }) => void;
+   cache: PlaylistScanCache;
+   onProgress: (progress: { scanned: number; total: number }) => void;
 };
 
 type PlaylistScanResult = {
@@ -64,7 +64,7 @@ export async function scanPlaylists(options: PlaylistScanOptions): Promise<Playl
    return { status: 'ready', playlistsPath: rootPath, records, problems: [] };
 }
 
-async function scanPlaylistFile(rootPath: string, fileName: string, cache?: PlaylistScanCache): Promise<PlaylistRecord> {
+async function scanPlaylistFile(rootPath: string, fileName: string, cache: PlaylistScanCache): Promise<PlaylistRecord> {
    const filePath = join(rootPath, fileName);
    const stats = await Result.tryPromise({
       try: () => stat(filePath),
@@ -83,7 +83,7 @@ async function scanPlaylistFile(rootPath: string, fileName: string, cache?: Play
    }
 
    const fingerprint = `${sizeBytes}:${updatedAt}`;
-   const cached = cache?.get(fileName);
+   const cached = cache.get(fileName);
    if (cached?.fingerprint === fingerprint) return cached.record;
 
    const raw = await Result.tryPromise({
@@ -111,7 +111,7 @@ async function scanPlaylistFile(rootPath: string, fileName: string, cache?: Play
       },
       hashes: parsed.value.songs.flatMap((song) => (song.hash ? [song.hash] : []))
    };
-   cache?.set(fileName, { fingerprint, record });
+   cache.set(fileName, { fingerprint, record });
 
    return record;
 }

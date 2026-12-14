@@ -9,7 +9,7 @@ import type {
    SupportExportResult,
    SupportLinkId,
    SupportLogExcerpt,
-   SupportLogSelection
+   SupportLogReadRequest
 } from '@/modules/support/contract';
 import type { TargetId } from '@/modules/targets/contract';
 import { abortable, targetKey } from '@/renderer/query/api-query';
@@ -19,8 +19,8 @@ type SupportRequest = { targetId: TargetId };
 type SelectedLogState = SupportLogExcerpt | { status: 'closed' | 'loading' | 'error' };
 type LogModalState =
    | { status: 'closed' }
-   | { status: 'viewing'; selection: SupportLogSelection }
-   | { status: 'copying' | 'saving' | 'opening'; selection: SupportLogSelection };
+   | { status: 'viewing'; selection: SupportLogReadRequest }
+   | { status: 'copying' | 'saving' | 'opening'; selection: SupportLogReadRequest };
 type SupportDiagnosticsState =
    | { status: 'closed' }
    | { status: 'building' }
@@ -35,7 +35,7 @@ function supportLogsQueryOptions(request: SupportRequest) {
    });
 }
 
-function supportLogQueryOptions(request: SupportRequest & { selection: SupportLogSelection | null }) {
+function supportLogQueryOptions(request: SupportRequest & { selection: SupportLogReadRequest | null }) {
    const selection = request.selection;
 
    return queryOptions({
@@ -105,8 +105,7 @@ export function useSupport(request: SupportRequest) {
    }, [getDiagnosticsGuard, getLinkGuard, getLogGuard, targetId]);
 
    const selection = logModal.status === 'closed' ? null : logModal.selection;
-   const logActionStatus: 'idle' | 'copying' | 'saving' | 'opening' =
-      logModal.status === 'copying' || logModal.status === 'saving' || logModal.status === 'opening' ? logModal.status : 'idle';
+   const logActionStatus = logModal.status === 'copying' || logModal.status === 'saving' || logModal.status === 'opening' ? logModal.status : 'idle';
 
    const logs = useQuery(supportLogsQueryOptions(request));
    const selectedLogQuery = useQuery(supportLogQueryOptions({ targetId, selection }));
@@ -159,8 +158,7 @@ export function useSupport(request: SupportRequest) {
          );
          if (!guard.isCurrent(token)) return;
 
-         const next: SupportNotice | null = result ? exportNotice(result) : { code: 'failed' };
-         setNotice(next);
+         setNotice(result ? exportNotice(result) : { code: 'failed' });
          setLogModal(
             result?.status === 'copied' || result?.status === 'saved' ? { status: 'closed' } : { status: 'viewing', selection: activeSelection }
          );
@@ -190,7 +188,7 @@ export function useSupport(request: SupportRequest) {
    }, [api, getLogGuard, logModal, targetId]);
 
    const selectLog = useCallback(
-      (next: SupportLogSelection) => {
+      (next: SupportLogReadRequest) => {
          getLogGuard().invalidate();
          setNotice(null);
          setLogModal({ status: 'viewing', selection: next });
@@ -232,8 +230,7 @@ export function useSupport(request: SupportRequest) {
          );
          if (!guard.isCurrent(token)) return;
 
-         const next: SupportNotice | null = result ? exportNotice(result) : { code: 'failed' };
-         setNotice(next);
+         setNotice(result ? exportNotice(result) : { code: 'failed' });
          setDiagnostics(
             result?.status === 'cancelled' || result?.status === 'failed' || !result ? { status: 'ready', bundle } : { status: 'closed' }
          );

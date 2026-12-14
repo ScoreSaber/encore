@@ -95,7 +95,8 @@ export function createTargetRegistry(options: {
       input: ApiInput
    ): Promise<{ remote: boolean; result: TargetCallResult<IpcTransportValue> }> {
       const procedure = getProcedure(api, method);
-      if (!supports(targetId, procedure.capability))
+      const servedByHost = targetId === localTargetId && !options.local && local.has(api.namespace);
+      if (!servedByHost && !supports(targetId, procedure.capability))
          return { remote: false, result: { status: 'unsupported', targetId, capability: procedure.capability } };
 
       const inProcess = implementations(targetId);

@@ -28,7 +28,6 @@ export const shortcutKinds = shortcutKindSchema.options;
 
 const shortcutIssueSchema = z.enum([
    'install-not-found',
-   'invalid-options',
    'steam-client-missing',
    'steam-file-unreadable',
    'steam-user-missing',

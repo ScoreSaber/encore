@@ -67,7 +67,7 @@ export function CollectionToolbar({
       <div className="flex shrink-0 flex-wrap items-center gap-2">
          {leading}
 
-         <InputGroup className="h-8 min-w-40 flex-1">
+         <InputGroup className="h-10 min-w-40 flex-1 sm:h-8">
             <InputGroupInput
                value={filter.value}
                aria-label={filter.label}

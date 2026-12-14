@@ -1,6 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 
-import type { IpcResult, LinkProtocolResult, LinkProtocolState } from '@/ipc/core';
+import type { IpcResult, LinkProtocolResult } from '@/ipc/core';
 import { encoreProtocol } from '@/modules/shortcuts/contract';
 
 import { extname, resolve } from 'node:path';
@@ -31,22 +31,20 @@ function withProtocolClient(scheme: string, action: ProtocolAction) {
    return entry ? action(scheme, process.execPath, [resolve(entry)]) : action(scheme);
 }
 
-export function isProtocolRegistered(scheme: string) {
+function isProtocolRegistered(scheme: string) {
    return withProtocolClient(scheme, (protocol, path, args) => app.isDefaultProtocolClient(protocol, path, args));
 }
 
-export function canUnregisterProtocol() {
+function canUnregisterProtocol() {
    return process.platform !== 'linux';
 }
 
 export function setProtocolRegistered(scheme: string, registered: boolean) {
    if (registered) withProtocolClient(scheme, (protocol, path, args) => app.setAsDefaultProtocolClient(protocol, path, args));
    else if (canUnregisterProtocol()) withProtocolClient(scheme, (protocol, path, args) => app.removeAsDefaultProtocolClient(protocol, path, args));
-
-   return isProtocolRegistered(scheme);
 }
 
-export function readProtocolLinkState(scheme: string): LinkProtocolState {
+export function readProtocolLinkState<Scheme extends string>(scheme: Scheme) {
    return {
       scheme,
       registered: isProtocolRegistered(scheme),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Result } from 'better-result';
@@ -56,7 +56,7 @@ export function ModRepositoriesFields({
    const common = useTranslations('common');
    const [addState, setAddState] = useState<AddRepoState>(() => ({ status: 'idle', url: initialUrl }));
    const [manageIssue, setManageIssue] = useState<RepositoryIssueNotice | null>(null);
-   const previewGuardRef = useRef<ReturnType<typeof createLatestGuard> | null>(null);
+   const [previewGuard] = useState(createLatestGuard);
    const mods = window.encore.mods;
    const queryClient = useQueryClient();
    const queryKey = modRepositoryListQueryOptions.queryKey;
@@ -71,19 +71,13 @@ export function ModRepositoriesFields({
       onError: () => queryClient.invalidateQueries({ queryKey })
    });
 
-   const getPreviewGuard = useCallback(() => {
-      if (!previewGuardRef.current) previewGuardRef.current = createLatestGuard();
-      return previewGuardRef.current;
-   }, []);
-
    const inspectUrl = useCallback(
       async (address: string) => {
-         const guard = getPreviewGuard();
-         const token = guard.next();
+         const token = previewGuard.next();
          setAddState({ status: 'previewing', url: address });
 
          const result = Result.unwrapOr(await Result.tryPromise(() => mods.previewRepository({ url: address })), null);
-         if (!guard.isCurrent(token)) return;
+         if (!previewGuard.isCurrent(token)) return;
 
          if (!result) {
             setAddState({ status: 'invalid', url: address, issue: 'fetch-failed' });
@@ -98,16 +92,13 @@ export function ModRepositoriesFields({
 
          setAddState({ status: 'ready', url: address, preview: result, acknowledged: false });
       },
-      [getPreviewGuard, mods]
+      [previewGuard, mods]
    );
 
    useEffect(() => {
-      const guard = getPreviewGuard();
-      if (!initialUrl) return () => guard.invalidate();
-
-      void inspectUrl(initialUrl);
-      return () => guard.invalidate();
-   }, [getPreviewGuard, initialUrl, inspectUrl]);
+      if (initialUrl) void inspectUrl(initialUrl);
+      return () => previewGuard.invalidate();
+   }, [previewGuard, initialUrl, inspectUrl]);
 
    const snapshot = repositories.data ?? null;
    const addBusy = addState.status === 'previewing' || addState.status === 'adding';
@@ -118,7 +109,7 @@ export function ModRepositoriesFields({
    const draftIssue: RepositoryIssueNotice | null = addState.status === 'invalid' ? { issue: addState.issue, detail: addState.detail } : null;
 
    function resetDraft() {
-      getPreviewGuard().invalidate();
+      previewGuard.invalidate();
       setAddState({ status: 'idle', url: '' });
       onDraftDismissed?.();
    }
@@ -134,8 +125,7 @@ export function ModRepositoriesFields({
    async function add() {
       if (addState.status !== 'ready' || !addState.acknowledged || manageBusy) return;
 
-      const guard = getPreviewGuard();
-      const token = guard.next();
+      const token = previewGuard.next();
       const currentUrl = addState.url;
       setAddState({ status: 'adding', url: currentUrl, preview: addState.preview, acknowledged: addState.acknowledged });
 
@@ -143,7 +133,7 @@ export function ModRepositoriesFields({
          await Result.tryPromise(() => writeRepositories.mutateAsync(() => mods.addRepository({ url: currentUrl, acknowledged: true }))),
          null
       );
-      if (!guard.isCurrent(token)) return;
+      if (!previewGuard.isCurrent(token)) return;
 
       if (result?.status === 'ok') {
          onChanged?.();
@@ -346,14 +336,14 @@ export function ModRepositoriesFields({
                         if (!addBusy && addState.url.trim().length > 0) void inspectUrl(addState.url);
                      }}
                   >
-                     <InputGroup className="h-8">
+                     <InputGroup className="h-10 sm:h-8">
                         <InputGroupInput
                            value={addState.url}
                            placeholder={t('add.placeholder')}
                            aria-label={t('add.label')}
                            disabled={addBusy}
                            onChange={(event) => {
-                              getPreviewGuard().invalidate();
+                              previewGuard.invalidate();
                               setAddState({ status: 'idle', url: event.target.value });
                            }}
                         />
@@ -396,7 +386,7 @@ export function ModRepositoriesFields({
    );
 }
 
-function toIssue(result: { status: 'ok' } | ModRepositoryProblem | null): { issue: ModRepositoryIssue; detail?: string } | null {
+function toIssue(result: { status: 'ok' } | ModRepositoryProblem | null): RepositoryIssueNotice | null {
    if (!result) return { issue: 'fetch-failed' };
 
    return result.status === 'invalid' ? result : null;
@@ -411,7 +401,7 @@ function RepositoryRow({
 }: {
    repository: ModOfficialSourceSummary | ModRepositorySummary;
    disabled: boolean;
-   linkUrl?: string | null;
+   linkUrl: string | null;
    onToggle: (enabled: boolean) => void;
    onRemove?: () => void;
 }) {
@@ -429,7 +419,7 @@ function RepositoryRow({
                      type="button"
                      variant="ghost-icon"
                      size="icon-xs"
-                     className="shrink-0 cursor-pointer"
+                     className="size-6 shrink-0 cursor-pointer"
                      aria-label={t('list.open', { name: repository.name })}
                      onClick={() => void window.encore.app.openLink({ url: linkUrl })}
                   >

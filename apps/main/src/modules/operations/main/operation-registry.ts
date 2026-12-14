@@ -30,7 +30,6 @@ type OperationRecord = {
 };
 
 export type CreateOperationInput = {
-   id?: OperationId;
    kind: OperationKind;
    targetId?: TargetId;
    title: string;
@@ -71,16 +70,9 @@ export function createOperationRegistry() {
 
    function create(input: CreateOperationInput): OperationSnapshot {
       const now = new Date().toISOString();
-      const { id: inputId, targetId = localTargetId, cancel, cancelable = Boolean(cancel), ...details } = input;
-      let id = inputId;
-      if (!id) {
-         nextOperationNumber += 1;
-         id = `op_${Date.now().toString(36)}_${nextOperationNumber.toString(36)}`;
-      }
-
-      if (operations.has(id)) {
-         throw new Error(`Duplicate operation id "${id}"`);
-      }
+      const { targetId = localTargetId, cancel, cancelable = Boolean(cancel), ...details } = input;
+      nextOperationNumber += 1;
+      const id = `op_${Date.now().toString(36)}_${nextOperationNumber.toString(36)}`;
 
       if (disposed) {
          return {

@@ -153,11 +153,7 @@ export function createBeatSaverCatalog() {
 
          const chunk = wanted.slice(index, index + hashLookupChunkSize);
          const url = `${beatSaverApiOrigin}/maps/hash/${chunk.join(',')}`;
-         const fetched = await fetchJsonResource(
-            signal
-               ? { url, schema: hashResponseSchema, timeoutMs: fetchTimeoutMs, signal }
-               : { url, schema: hashResponseSchema, timeoutMs: fetchTimeoutMs }
-         );
+         const fetched = await fetchJsonResource({ url, schema: hashResponseSchema, timeoutMs: fetchTimeoutMs, signal });
          if (Result.isError(fetched)) {
             if (fetched.error.code === 'json.not-found') continue;
             return Result.err(toCatalogProblem(fetched.error));

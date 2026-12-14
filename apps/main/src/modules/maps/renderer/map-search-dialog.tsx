@@ -66,7 +66,7 @@ function SearchResultRow({ map, onDownload }: { map: BeatSaverMapSummary; onDown
             <div className="text-muted-foreground truncate text-xs">{t('by', { mapper: map.mapper, artist: map.artist })}</div>
          </div>
 
-         <Button type="button" size="sm" disabled={map.installed} onClick={onDownload}>
+         <Button type="button" size="sm" className="shrink-0" disabled={map.installed} onClick={onDownload}>
             <Download data-icon="inline-start" />
             {t('download')}
          </Button>

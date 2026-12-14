@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 
 import { CopyPathContextMenu } from '@/components/copy-path-context-menu';
 import { EmptyPanel, LoadingPanel, WarningLine } from '@/components/state/state-panel';
+import { PathText } from '@/components/text/path-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -98,11 +99,11 @@ function InstallRow({
       connect.open({ installId: install.installId, installName: install.installName, action, rootPath: selectedRootPath });
 
    return (
-      <div className="group/install rounded-md border">
-         <div className="relative flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm">
+      <div className="group/install min-w-0 overflow-hidden rounded-lg border">
+         <div className="relative flex items-center justify-between gap-3 px-3 py-3 text-sm sm:py-2">
             <button
                type="button"
-               className="hover:bg-muted/50 focus-visible:bg-muted/50 absolute inset-0 rounded-md transition-colors"
+               className="hover:bg-muted/50 focus-visible:bg-muted/50 absolute inset-0 rounded-lg transition-colors"
                aria-label={t('folderDetails')}
                aria-expanded={expanded}
                onClick={() => setExpanded((current) => !current)}
@@ -119,15 +120,17 @@ function InstallRow({
                         </Badge>
                      ) : null}
                   </div>
-                  <div className="text-muted-foreground text-xs break-all">{install.installPath}</div>
-                  <div className="text-muted-foreground text-xs">
+                  <div className="text-muted-foreground mt-0.5 text-xs leading-snug break-words">
+                     <PathText value={install.installPath} />
+                  </div>
+                  <div className="text-muted-foreground mt-0.5 text-xs">
                      {t('folderCounts', { linked: summary.linkedHere, elsewhere: summary.linkedElsewhere, total: summary.expected })}
                   </div>
                </div>
             </div>
 
             <div className="pointer-events-none relative z-10 flex shrink-0 items-center gap-2">
-               <div className="pointer-events-auto flex gap-2 opacity-0 transition-opacity group-focus-within/install:opacity-100 group-hover/install:opacity-100">
+               <div className="pointer-events-auto hidden gap-2 opacity-0 transition-opacity group-focus-within/install:opacity-100 group-hover/install:opacity-100 sm:flex">
                   {summary.status !== 'connected' ? (
                      <Button type="button" variant="outline" size="sm" disabled={busy || !linkable} onClick={() => openConnect('connect')}>
                         {summary.status === 'elsewhere' ? <Repeat data-icon="inline-start" /> : <Link2 data-icon="inline-start" />}
@@ -146,6 +149,30 @@ function InstallRow({
                </div>
             </div>
          </div>
+
+         {expanded && (summary.status !== 'connected' || canDisconnect) ? (
+            <div className="flex flex-wrap gap-2 border-t px-3 py-2.5 sm:hidden">
+               {summary.status !== 'connected' ? (
+                  <Button
+                     type="button"
+                     variant="outline"
+                     size="sm"
+                     className="flex-1"
+                     disabled={busy || !linkable}
+                     onClick={() => openConnect('connect')}
+                  >
+                     {summary.status === 'elsewhere' ? <Repeat data-icon="inline-start" /> : <Link2 data-icon="inline-start" />}
+                     {summary.status === 'elsewhere' ? t('switch') : t('connect')}
+                  </Button>
+               ) : null}
+               {canDisconnect ? (
+                  <Button type="button" variant="outline" size="sm" className="flex-1" disabled={busy} onClick={() => openConnect('disconnect')}>
+                     <Link2Off data-icon="inline-start" />
+                     {t('disconnect')}
+                  </Button>
+               ) : null}
+            </div>
+         ) : null}
 
          {expanded ? <InstallFolderDetail request={{ targetId, installId: install.installId }} isLocal={isLocal} /> : null}
       </div>
@@ -185,7 +212,7 @@ function InstallFolderDetail({ request, isLocal }: { request: TargetSharedConten
                {snapshot.folders.map((folder) => (
                   <div
                      key={folder.id}
-                     className="group/folder hover:bg-muted/50 flex min-h-12 items-center gap-3 py-2 pr-3 pl-10 text-sm transition-colors"
+                     className="group/folder hover:bg-muted/50 flex min-h-12 items-center gap-3 py-2 pr-3 pl-4 text-sm transition-colors sm:pl-10"
                   >
                      <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <div className="flex min-w-0 items-center gap-2">
@@ -214,7 +241,7 @@ function InstallFolderDetail({ request, isLocal }: { request: TargetSharedConten
                         ) : null}
                      </div>
 
-                     <div className="flex shrink-0 items-center gap-2 opacity-0 transition-opacity group-focus-within/folder:opacity-100 group-hover/folder:opacity-100">
+                     <div className="flex shrink-0 items-center gap-2 sm:opacity-0 sm:transition-opacity sm:group-focus-within/folder:opacity-100 sm:group-hover/folder:opacity-100">
                         <SharedFolderActionButtons folder={folder} actions={actions} disabled={busy} linkable={linkable} />
                         {isCustomSharedFolderId(folder.id) && (folder.state === 'absent' || folder.state === 'unlinked') ? (
                            <Button
@@ -255,7 +282,7 @@ function InstallFolderDetail({ request, isLocal }: { request: TargetSharedConten
             </WarningLine>
          ) : null}
 
-         <div className="flex items-center justify-between gap-3 border-t px-3 py-2 pl-10">
+         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-3 py-2.5 pl-4 sm:py-2 sm:pl-10">
             <p className="text-muted-foreground text-xs">{custom('hint')}</p>
             <Button
                type="button"

@@ -2,10 +2,12 @@ import { Check, ChevronDown, FolderOpen, FolderPlus, MoreHorizontal, Plus, Star,
 import { useTranslations } from 'use-intl';
 
 import { WarningLine } from '@/components/state/state-panel';
+import { PathText } from '@/components/text/path-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from '@/components/utils';
 
 import type { SharedRootCandidate, SharedRootOverview } from '@/modules/shared-content/contract';
 import { useSharedFolderLabel } from '@/modules/shared-content/renderer/shared-folder-label';
@@ -35,12 +37,23 @@ export function SharedRootsPanel({
       <section className="flex flex-col gap-3">
          <h2 className="font-semibold">{t('title')}</h2>
 
-         <div className="flex w-full gap-2">
+         <div className="flex w-full min-w-0 gap-2">
             <DropdownMenu>
                <DropdownMenuTrigger
-                  render={<Button type="button" variant="outline" className="h-auto min-w-0 flex-1 justify-between text-left" disabled={busy} />}
+                  render={
+                     <Button
+                        type="button"
+                        variant="outline"
+                        className="h-auto min-w-0 flex-1 justify-between text-left whitespace-normal"
+                        disabled={busy}
+                     />
+                  }
                >
-                  {selectedRoot ? <LibraryLabel root={selectedRoot} /> : <span className="text-muted-foreground">{t('select')}</span>}
+                  {selectedRoot ? (
+                     <LibraryLabel root={selectedRoot} className="py-0.5 sm:py-0" />
+                  ) : (
+                     <span className="text-muted-foreground">{t('select')}</span>
+                  )}
                   <ChevronDown className="text-muted-foreground" />
                </DropdownMenuTrigger>
                <DropdownMenuContent className="w-(--anchor-width)" align="start">
@@ -89,18 +102,20 @@ export function SharedRootsPanel({
    );
 }
 
-function LibraryLabel({ root }: { root: SharedRootOverview }) {
+function LibraryLabel({ root, className }: { root: SharedRootOverview; className?: string }) {
    const t = useTranslations('sharedContent.roots');
    const basename = rootBasename(root.path);
 
    return (
-      <div className="min-w-0 flex-1">
+      <div className={cn('min-w-0 flex-1', className)}>
          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium break-all">{basename === 'SharedContent' ? t('sharedContentName') : basename}</span>
+            <span className="font-medium break-words">{basename === 'SharedContent' ? t('sharedContentName') : basename}</span>
             {root.active ? <Badge size="sm">{t('active')}</Badge> : null}
             {!root.exists ? <Badge variant="destructive">{t('missing')}</Badge> : null}
          </div>
-         <div className="text-muted-foreground text-xs break-all">{root.path}</div>
+         <div className="text-muted-foreground mt-0.5 text-xs leading-snug break-words">
+            <PathText value={root.path} />
+         </div>
       </div>
    );
 }

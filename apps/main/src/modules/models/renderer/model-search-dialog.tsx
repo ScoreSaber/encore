@@ -76,7 +76,7 @@ function SearchResultRow({ model, onDownload }: { model: CatalogModelSummary; on
             <div className="text-muted-foreground truncate text-xs">{t('by', { author: model.author })}</div>
          </div>
 
-         <Button type="button" size="sm" disabled={model.installed} onClick={onDownload}>
+         <Button type="button" size="sm" className="shrink-0" disabled={model.installed} onClick={onDownload}>
             <Download data-icon="inline-start" />
             {t('download')}
          </Button>

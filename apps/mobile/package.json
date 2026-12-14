@@ -1,6 +1,5 @@
 {
    "name": "@encore/mobile",
-   "version": "0.1.15",
    "private": true,
    "type": "module",
    "scripts": {

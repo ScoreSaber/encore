@@ -19,6 +19,7 @@ export function LanguageRow({ disabled }: { disabled: boolean }) {
       <SettingsRow
          title={t('language.title')}
          htmlFor="settings-locale"
+         layout="inline"
          control={
             <Select
                items={localeNames}
@@ -28,7 +29,7 @@ export function LanguageRow({ disabled }: { disabled: boolean }) {
                }}
                disabled={disabled}
             >
-               <SelectTrigger id="settings-locale" size="sm" className="w-full sm:w-44">
+               <SelectTrigger id="settings-locale" size="sm" className="w-36 sm:w-44">
                   <SelectValue />
                </SelectTrigger>
                <SelectContent>
@@ -56,7 +57,7 @@ export function AppearanceSection({ disabled }: { disabled: boolean }) {
             title={t('theme.title')}
             control={
                <ToggleGroup
-                  className="flex-wrap justify-start"
+                  className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto sm:flex-wrap sm:justify-start"
                   size="sm"
                   value={[theme]}
                   spacing={2}
@@ -64,13 +65,13 @@ export function AppearanceSection({ disabled }: { disabled: boolean }) {
                   disabled={disabled}
                   onValueChange={(values) => {
                      const next = values[0];
-                     if (typeof next === 'string') setTheme(next);
+                     if (next !== undefined) setTheme(next);
                   }}
                >
                   {themes.map((item) => {
                      const Icon = item === 'light' ? Sun : item === 'dark' ? Moon : SunMoon;
                      return (
-                        <ToggleGroupItem key={item} value={item}>
+                        <ToggleGroupItem key={item} value={item} className="h-10 sm:h-8">
                            <Icon />
                            {t(`theme.${item}`)}
                         </ToggleGroupItem>

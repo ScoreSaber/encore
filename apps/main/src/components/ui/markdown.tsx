@@ -3,7 +3,6 @@ import remarkGfm from 'remark-gfm';
 
 import { CopyPathContextMenu } from '@/components/copy-path-context-menu';
 import { RemoteImage } from '@/components/ui/remote-image';
-import { cn } from '@/components/utils';
 
 // raw HTML stays disabled
 const markdownStyles = [
@@ -18,14 +17,7 @@ const markdownStyles = [
    '[&_th]:border [&_td]:border [&_hr]:border-border'
 ].join(' ');
 
-type MarkdownContentProps = {
-   content: string;
-   className?: string;
-   // callers own external navigation
-   onLinkClick?: (url: string) => void;
-};
-
-export function MarkdownContent({ content, className, onLinkClick }: MarkdownContentProps) {
+export function MarkdownContent({ content, onLinkClick }: { content: string; onLinkClick: (url: string) => void }) {
    const components: Components = {
       a: ({ href, children }) =>
          href === undefined || href === '' ? (
@@ -36,7 +28,7 @@ export function MarkdownContent({ content, className, onLinkClick }: MarkdownCon
                   href={href}
                   onClick={(event) => {
                      event.preventDefault();
-                     onLinkClick?.(href);
+                     onLinkClick(href);
                   }}
                >
                   {children}
@@ -45,20 +37,11 @@ export function MarkdownContent({ content, className, onLinkClick }: MarkdownCon
          ),
       // third-party images never receive a referrer
       img: ({ src, alt }) =>
-         src === undefined || src === '' ? null : (
-            <RemoteImage
-               src={src}
-               alt={alt ?? ''}
-               loading="lazy"
-               decoding="async"
-               referrerPolicy="no-referrer"
-               className="max-h-96 max-w-full rounded-md border"
-            />
-         )
+         src === undefined || src === '' ? null : <RemoteImage src={src} alt={alt ?? ''} className="max-h-96 max-w-full rounded-md border" />
    };
 
    return (
-      <div className={cn(markdownStyles, className)}>
+      <div className={markdownStyles}>
          <Markdown remarkPlugins={[remarkGfm]} urlTransform={httpsUrlOnly} components={components}>
             {content}
          </Markdown>

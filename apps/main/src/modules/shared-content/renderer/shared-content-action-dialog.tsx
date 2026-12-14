@@ -59,7 +59,7 @@ function ActionPreview({ preview }: { preview: ReadySharedContentPreview }) {
       preview.conflictCount > 0 ? t('conflictsValue', { count: preview.conflictCount }) : null,
       preview.warnings.includes('move-blocked') ? warnings('move-blocked') : null,
       preview.warnings.includes('risky-folder') ? warnings('risky-folder') : null
-   ].filter((notice): notice is string => notice !== null);
+   ].filter((notice) => notice !== null);
 
    return (
       <div className="flex flex-col gap-3">

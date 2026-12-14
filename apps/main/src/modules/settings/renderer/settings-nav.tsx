@@ -6,6 +6,7 @@ import { AppLink } from '@/components/app-link';
 import { QuestIcon } from '@/components/headset-icons';
 import { cn } from '@/components/utils';
 
+import { managesHeadsets } from '@/modules/quest/renderer/quest-headset-status';
 import { runsOnSteamFrame, type Target } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 
@@ -34,20 +35,37 @@ export const settingsPages: SettingsPage[] = [
       to: '/settings/quest',
       page: 'quest',
       icon: QuestIcon,
-      visible: (targets) => desktop && !runsOnSteamFrame(targets)
+      visible: (targets) => managesHeadsets && !runsOnSteamFrame(targets)
    },
    { to: '/settings/remote', page: 'remote', icon: Cable }
 ];
 
-export function SettingsNav({ pathname, itemClassName, onBack }: { pathname: string; itemClassName: string; onBack: () => void }) {
+export function SettingsNav({
+   pathname,
+   itemClassName,
+   onBack,
+   onNavigate
+}: {
+   pathname: string;
+   itemClassName: string;
+   onBack: () => void;
+   onNavigate?: () => void;
+}) {
    const t = useTranslations('settings');
    const { targets } = useTargets();
 
    return (
       <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label={t('pageTitle')}>
-         <button type="button" className={cn(itemClassName, 'mb-3')} onClick={onBack}>
+         <button
+            type="button"
+            className={cn(itemClassName, 'mb-3')}
+            onClick={() => {
+               onBack();
+               onNavigate?.();
+            }}
+         >
             <ArrowLeft className="size-4 shrink-0" />
-            <span className="hidden truncate sm:block">{t('back')}</span>
+            <span className="truncate">{t('back')}</span>
          </button>
          {settingsPages
             .filter((page) => page.visible?.(targets) ?? true)
@@ -60,9 +78,10 @@ export function SettingsNav({ pathname, itemClassName, onBack }: { pathname: str
                      to={to}
                      aria-current={active ? 'page' : undefined}
                      className={cn(itemClassName, active && 'bg-accent text-accent-foreground')}
+                     onClick={onNavigate}
                   >
                      <Icon className="size-4 shrink-0" />
-                     <span className="hidden truncate sm:block">{t(`pages.${page}`)}</span>
+                     <span className="truncate">{t(`pages.${page}`)}</span>
                   </AppLink>
                );
             })}

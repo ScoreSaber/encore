@@ -22,10 +22,10 @@ import {
 
 export function RepositorySection() {
   return (
-    <section className="overflow-hidden bg-[#05070e] px-6 pt-14 pb-12 sm:px-10 sm:pt-16 sm:pb-14">
+    <section className="bg-surface overflow-hidden px-6 pt-14 pb-12 sm:px-10 sm:pt-16 sm:pb-14">
       <div className="mx-auto max-w-[1440px]">
         <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-4xl font-medium tracking-[-0.045em] text-balance sm:text-5xl">
+          <h2 className="tracking-display text-4xl font-medium text-balance sm:text-5xl">
             Custom repositories
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-white/52">
@@ -72,8 +72,8 @@ function RepositoryPreview() {
               <p className="text-sm font-medium">BeatMods</p>
               <p className="truncate text-xs text-white/30">https://beatmods.com</p>
             </div>
-            <span className="flex h-5 w-9 shrink-0 items-center justify-end rounded-full bg-[#59b0f4] p-0.5">
-              <span className="size-4 rounded-full bg-[#0b0b11]" />
+            <span className="bg-accent flex h-5 w-9 shrink-0 items-center justify-end rounded-full p-0.5">
+              <span className="bg-panel size-4 rounded-full" />
             </span>
           </div>
 
@@ -86,7 +86,7 @@ function RepositoryPreview() {
             </span>
           </div>
 
-          <div className="mt-3 rounded-md border border-white/10 bg-[#08090f] p-4">
+          <div className="bg-panel mt-3 rounded-md border border-white/10 p-4">
             <div className="flex items-start gap-3">
               <PackagePlus className="mt-0.5 size-5 shrink-0 text-white/55" aria-hidden="true" />
               <div className="min-w-0">
@@ -151,12 +151,12 @@ function RepositoryPreview() {
                   <ModSkeletonRow muted />
                 </div>
                 <PreviewScrollbar position="bottom" />
-                <span className="pointer-events-none absolute top-px right-0 bottom-px z-20 hidden w-px bg-[#393a3e] lg:block" />
+                <span className="pointer-events-none absolute top-px right-0 bottom-px z-20 hidden w-px bg-white/20 lg:block" />
               </div>
 
-              <div className="relative hidden min-w-0 overflow-hidden bg-[#020205] p-5 pr-7 lg:block">
+              <div className="relative hidden min-w-0 overflow-hidden bg-black/70 p-5 pr-7 lg:block">
                 <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-[#59b0f4]/12 text-sm font-semibold text-[#8fcdfb]">
+                  <span className="bg-accent/12 text-accent-light grid size-10 shrink-0 place-items-center rounded-md text-sm font-semibold">
                     CM
                   </span>
                   <div className="min-w-0 flex-1">
@@ -190,7 +190,7 @@ function RepositoryPreview() {
                 <PreviewScrollbar />
               </div>
             </div>
-            <span className="pointer-events-none absolute inset-0 z-30 rounded-[inherit] ring-1 ring-white/20 ring-inset" />
+            <span className="pointer-events-none absolute inset-0 z-30 rounded-lg ring-1 ring-white/20 ring-inset" />
           </div>
         </div>
       </div>
@@ -212,7 +212,7 @@ function ModRow({
   return (
     <div
       className={`home-preview-row flex min-h-10 items-center gap-3 px-3 py-2 ${
-        active ? "bg-[#292625]" : ""
+        active ? "bg-selected" : ""
       }`}
     >
       <PreviewCheckbox checked={checked} />
@@ -224,7 +224,7 @@ function ModRow({
 
 function ModGroupHeader({ name }: { name: string }) {
   return (
-    <div className="home-preview-row flex min-h-10 items-center gap-2 bg-[#0f0e13] px-2 py-2 text-xs text-white/55">
+    <div className="home-preview-row flex min-h-10 items-center gap-2 bg-white/3 px-2 py-2 text-xs text-white/55">
       <GripVertical className="size-3.5 text-white/35" aria-hidden="true" />
       <ChevronRight className="size-3.5 rotate-90 text-white/55" aria-hidden="true" />
       <span className="min-w-0 truncate font-medium text-white/85">{name}</span>

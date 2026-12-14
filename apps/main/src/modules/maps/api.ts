@@ -68,4 +68,3 @@ export const mapSyncApi = defineDomainApi('map-sync', {
 });
 
 export type TargetMapCollectionRequest = TargetCall<typeof mapsApi.procedures.list>;
-export type TargetMapSelectionRequest = TargetCall<typeof mapsApi.procedures.previewDelete>;

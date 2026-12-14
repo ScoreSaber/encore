@@ -96,6 +96,7 @@ import { detectLocalStores } from '@/modules/targets/main/local-target';
 import { createTargetsIpcModule } from '@/modules/targets/main/register-ipc';
 import { createTargetRegistry } from '@/modules/targets/main/target-registry';
 import { startTelemetry } from '@/modules/telemetry/main/start-telemetry';
+import { describeOperatingSystem } from '@/modules/telemetry/main/telemetry-service';
 import { updatesApi } from '@/modules/updates/api';
 import { createUpdater, loadElectronUpdater } from '@/modules/updates/main/updater';
 import { createAppPackaging } from '@/packaging';
@@ -135,7 +136,15 @@ function composeEncore(log: AppLogWriter) {
          detectStores: detectLocalStores
       })
    );
-   const telemetry = startTelemetry({ dataPath, appVersion, settings: settingsStore, installs: installRegistry, log });
+   const telemetry = startTelemetry({
+      dataPath,
+      appVersion,
+      operatingSystem: describeOperatingSystem(process.platform, process.getSystemVersion()),
+      platform: process.platform,
+      settings: settingsStore,
+      installs: installRegistry,
+      log
+   });
    if (telemetry) disposeOnQuit(telemetry);
    const installManagement = createInstallManagementService({
       registry: installRegistry,

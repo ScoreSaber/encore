@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { CheckCircle2, FolderOpen, Monitor, Wifi } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { z } from 'zod';
@@ -8,7 +10,7 @@ import { RefreshButton } from '@/components/refresh-button';
 import { WarningLine } from '@/components/state/state-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/components/utils';
@@ -77,9 +79,25 @@ export function AddInstallDialog({
              ? (step.status === 'stores' ? 1 : 2) + offset
              : 3 + offset;
 
-   const addFolder = (targetId: string) => {
+   const pendingHandoff = useRef<number | null>(null);
+
+   useEffect(() => {
+      return () => {
+         if (pendingHandoff.current !== null) window.clearTimeout(pendingHandoff.current);
+      };
+   }, []);
+
+   const deferAfterDismiss = (action: () => void) => {
       downloader.dismiss();
-      void importer.choose(targetId);
+      if (pendingHandoff.current !== null) window.clearTimeout(pendingHandoff.current);
+      pendingHandoff.current = window.setTimeout(() => {
+         pendingHandoff.current = null;
+         action();
+      }, 180);
+   };
+
+   const addFolder = (targetId: string) => {
+      deferAfterDismiss(() => void importer.choose(targetId));
    };
 
    return (
@@ -115,8 +133,7 @@ export function AddInstallDialog({
                         else addFolder(destination.id);
                      }}
                      onQuest={() => {
-                        downloader.dismiss();
-                        onQuest();
+                        deferAfterDismiss(onQuest);
                      }}
                   />
                ) : null}
@@ -226,9 +243,7 @@ export function AddInstallDialog({
                ) : null}
 
                {phase === 'where' || ((phase === 'stores' || phase === 'stores-loading') && !downloader.askedWhere) ? (
-                  <Button type="button" size="sm" onClick={downloader.dismiss}>
-                     {common('close')}
-                  </Button>
+                  <DialogCloseButton onClick={downloader.dismiss} />
                ) : null}
 
                {(phase === 'stores' || phase === 'stores-loading') && downloader.askedWhere ? (
@@ -236,9 +251,7 @@ export function AddInstallDialog({
                      <Button type="button" variant="outline" size="sm" onClick={downloader.back}>
                         {common('back')}
                      </Button>
-                     <Button type="button" size="sm" onClick={downloader.dismiss}>
-                        {common('close')}
-                     </Button>
+                     <DialogCloseButton onClick={downloader.dismiss} />
                   </>
                ) : null}
 
@@ -284,19 +297,13 @@ export function AddInstallDialog({
                            {common('back')}
                         </Button>
                      ) : (
-                        <Button type="button" variant="outline" size="sm" onClick={downloader.dismiss}>
-                           {common('close')}
-                        </Button>
+                        <DialogCloseButton variant="outline" onClick={downloader.dismiss} />
                      )}
                      <RefreshButton label={common('retry')} variant="default" onClick={downloader.refresh} />
                   </>
                ) : null}
 
-               {state.status === 'failed' || finished || missing ? (
-                  <Button type="button" size="sm" onClick={downloader.dismiss}>
-                     {common('close')}
-                  </Button>
-               ) : null}
+               {state.status === 'failed' || finished || missing ? <DialogCloseButton onClick={downloader.dismiss} /> : null}
             </DialogFooter>
          </DialogContent>
       </Dialog>

@@ -5,18 +5,15 @@ import { deletePathWithProgress } from '@/lib/filesystem/operations';
 import { isSamePath } from '@/lib/filesystem/path';
 import { getDirectorySize } from '@/lib/filesystem/scan';
 import { translate } from '@/lib/messages';
-import {
-   installColorSchema,
-   installNameSchema,
-   type InstallActionIssue,
-   type InstallActionProblem,
-   type InstallDeletePreview,
-   type InstallForgetPreview,
-   type InstallUpdateRequest
+import type {
+   InstallActionIssue,
+   InstallActionProblem,
+   InstallDeletePreview,
+   InstallForgetPreview,
+   InstallUpdateRequest
 } from '@/modules/installs/contract';
 import { inspectInstallFolder } from '@/modules/installs/main/beat-saber-files';
 import type { InstallRegistry } from '@/modules/installs/main/install-registry';
-import type { InstallRecordPatch } from '@/modules/installs/main/install-store';
 import type { OperationRegistry } from '@/modules/operations/main/operation-registry';
 import type { SettingsStore } from '@/modules/settings/main/settings-store';
 import { isRootInsideInstall, sharedRootPaths } from '@/modules/shared-content/main/shared-library';
@@ -36,13 +33,7 @@ export function createInstallManagementService(options: InstallManagementOptions
       const install = await options.registry.get(request.installId);
       if (!install) return failure(request.installId, 'not-found');
 
-      const name = request.name === undefined ? null : installNameSchema.safeParse(request.name);
-      if (name && !name.success) return failure(request.installId, 'invalid-name');
-
-      const color = request.color === undefined || request.color === null ? null : installColorSchema.safeParse(request.color);
-      if (color && !color.success) return failure(request.installId, 'invalid-color');
-
-      let path = request.path?.trim();
+      let path = request.path;
       if (path !== undefined && isSamePath(path, install.path)) path = undefined;
       if (path !== undefined && install.source === 'store') return failure(request.installId, 'store-owned');
 
@@ -60,12 +51,7 @@ export function createInstallManagementService(options: InstallManagementOptions
          path = inspected.path;
       }
 
-      const patch: InstallRecordPatch = {};
-      if (name) patch.name = name.data;
-      if (request.color !== undefined) patch.color = color ? color.data : null;
-      if (path !== undefined) patch.path = path;
-
-      const updated = await options.registry.update(request.installId, patch);
+      const updated = await options.registry.update(request.installId, { name: request.name, color: request.color, path });
       if (Result.isError(updated)) return Result.err(updated.error);
 
       return updated.value ? Result.ok(updated.value) : failure(request.installId, 'not-found');

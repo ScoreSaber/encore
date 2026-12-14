@@ -19,8 +19,7 @@ import { SharedInstallList } from '@/modules/shared-content/renderer/shared-inst
 import { SharedRootsPanel } from '@/modules/shared-content/renderer/shared-roots-panel';
 import { useSharedConnect } from '@/modules/shared-content/renderer/use-shared-connect';
 import { useSharedRoots } from '@/modules/shared-content/renderer/use-shared-roots';
-import { localTargetId } from '@/modules/targets/contract';
-import { runsOnSteamFrame } from '@/modules/targets/contract';
+import { localTargetId, runsOnSteamFrame } from '@/modules/targets/contract';
 import { TargetPicker } from '@/modules/targets/renderer/target-picker';
 import { useSelectedTarget } from '@/modules/targets/renderer/use-selected-target';
 import { useTargetName } from '@/modules/targets/renderer/use-targets';
@@ -62,10 +61,13 @@ function SharedRoute() {
 
    return (
       <PageBody className="gap-5">
-         <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-               <div className="flex items-center gap-1.5">
-                  <h1 className="text-2xl font-semibold">{t('title')}</h1>
+         <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
+            <div className="min-w-0 flex-1">
+               <div className="flex flex-wrap items-center gap-1.5">
+                  <h1 className="hidden text-2xl font-semibold sm:block">{t('title')}</h1>
+                  {selectedTarget ? (
+                     <p className="text-muted-foreground text-sm sm:hidden">{t('on', { device: targetName(selectedTarget) })}</p>
+                  ) : null}
                   <SharedContentHelp />
                   {cleanup.available ? (
                      <Button type="button" variant="outline" size="sm" onClick={cleanup.open}>
@@ -73,12 +75,14 @@ function SharedRoute() {
                      </Button>
                   ) : null}
                </div>
-               {selectedTarget ? <p className="text-muted-foreground mt-1 text-sm">{t('on', { device: targetName(selectedTarget) })}</p> : null}
+               {selectedTarget ? (
+                  <p className="text-muted-foreground mt-1 hidden text-sm sm:block">{t('on', { device: targetName(selectedTarget) })}</p>
+               ) : null}
                {supportHint && !isLocal ? <p className="text-muted-foreground mt-1 text-xs">{supportHint}</p> : null}
             </div>
             <TargetPicker
                id="shared-target"
-               className="w-44 shrink-0"
+               className="w-full shrink-0 sm:w-44"
                label={targetLabels('picker')}
                targets={targets}
                status={targetList.status}

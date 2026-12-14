@@ -3,7 +3,7 @@ import { app, shell } from 'electron';
 
 import { causeMessage } from '@/lib/errors';
 import { encoreProtocol, type ShortcutProtocolState } from '@/modules/shortcuts/contract';
-import { canUnregisterProtocol, isProtocolRegistered, setProtocolRegistered } from '@/modules/shortcuts/main/deep-link';
+import { readProtocolLinkState, setProtocolRegistered } from '@/modules/shortcuts/main/deep-link';
 import { getSteamClientRoots } from '@/modules/stores/main/steam-client';
 
 type WindowsShortcutLink = {
@@ -40,14 +40,10 @@ export function createShortcutRuntime(): ShortcutRuntime {
                }),
             catch: causeMessage
          }).andThen((written) => (written ? Result.ok() : Result.err('Windows refused to write the shortcut file'))),
-      getProtocolState: protocolState,
+      getProtocolState: () => readProtocolLinkState(encoreProtocol),
       setProtocolRegistered: (registered) => {
          setProtocolRegistered(encoreProtocol, registered);
-         return protocolState();
+         return readProtocolLinkState(encoreProtocol);
       }
    };
-}
-
-function protocolState(): ShortcutProtocolState {
-   return { scheme: encoreProtocol, registered: isProtocolRegistered(encoreProtocol), canUnregister: canUnregisterProtocol() };
 }

@@ -81,7 +81,7 @@ export async function fetchJsonDocument(request: JsonDocumentRequest): Promise<R
    const { response, url } = fetched.value;
    if (response.status === 304) {
       await discardBody(response);
-      return Result.ok<JsonDocument, JsonDocumentProblem>({ status: 'not-modified' });
+      return Result.ok({ status: 'not-modified' });
    }
 
    if (!response.ok) {
@@ -92,7 +92,7 @@ export async function fetchJsonDocument(request: JsonDocumentRequest): Promise<R
    const parsed = await readBoundedJson(response, maxBytes);
    if (Result.isError(parsed)) return Result.err(parsed.error);
 
-   return Result.ok<JsonDocument, JsonDocumentProblem>({
+   return Result.ok({
       status: 'ok',
       url: redactUrl(url),
       value: parsed.value,

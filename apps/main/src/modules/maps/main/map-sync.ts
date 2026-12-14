@@ -241,7 +241,7 @@ export function createMapSyncService(options: {
 
    async function syncProfiles(request: MapSyncRequest, files: ProfileFile[], staging: string, signal: AbortSignal) {
       const sideKey = (side: MapSyncSide) => `${side.targetId}\0${side.installId}`;
-      const pair = [sideKey(request.first), sideKey(request.second)].toSorted().join('\0');
+      const pair = [sideKey(request.first), sideKey(request.second)].sort().join('\0');
       const ancestorsPath = join(options.ancestorRoot, `${sha1(pair).slice(0, 32)}.json`);
       const stored = await Result.tryPromise(async () => ancestorsSchema.parse(JSON.parse(await readFile(ancestorsPath, 'utf8'))));
       const ancestors = Result.isOk(stored) ? stored.value : {};

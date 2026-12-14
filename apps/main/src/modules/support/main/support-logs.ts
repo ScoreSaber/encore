@@ -83,7 +83,7 @@ export function createSupportLogService(options: {
       const path = await resolveLogPath(request);
       if (Result.isError(path)) return unavailableSupportLogExcerpt(path.error.issue, path.error.detail);
 
-      const contents = await Result.tryPromise({ try: () => readFile(path.value), catch: (cause) => causeCode(cause) });
+      const contents = await Result.tryPromise({ try: () => readFile(path.value), catch: causeCode });
       if (Result.isError(contents)) return unavailableSupportLogExcerpt('unreadable', contents.error);
 
       return {
@@ -144,7 +144,7 @@ function unavailableAppLogGroup(rootPath: string, detail: string): SupportAppLog
 async function collectLogFiles(root: string, folder: string, depth: number): Promise<Result<SupportLogFile[], string>> {
    const entries = await Result.tryPromise({
       try: () => readdir(folder, { withFileTypes: true }),
-      catch: (cause) => causeCode(cause)
+      catch: causeCode
    });
    if (Result.isError(entries)) return Result.err(entries.error);
 
@@ -165,7 +165,7 @@ async function collectLogFiles(root: string, folder: string, depth: number): Pro
       if (!entry.isFile() || !logFileExtensions.some((extension) => entry.name.toLowerCase().endsWith(extension))) continue;
       if (!isPathInside(root, entryPath)) continue;
 
-      const stats = await Result.tryPromise({ try: () => stat(entryPath), catch: (cause) => causeCode(cause) });
+      const stats = await Result.tryPromise({ try: () => stat(entryPath), catch: causeCode });
       if (Result.isError(stats)) continue;
 
       files.push({

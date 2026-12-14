@@ -1,15 +1,15 @@
 import { useTranslations } from 'use-intl';
 
 import { createProblem } from '@/lib/errors';
-import type { BeatSaverMapSummary, MapLinkEvent } from '@/modules/maps/contract';
+import type { MapLinkEvent } from '@/modules/maps/contract';
 import { PreviewRow } from '@/modules/operations/renderer/operation-progress';
 import { ContentLinkDialog } from '@/modules/shared-content/renderer/content-link-dialog';
 import { useContentLink, type ContentLinkPreset } from '@/modules/shared-content/renderer/use-content-link';
 
-const mapLink: ContentLinkPreset<MapLinkEvent, { key: string; map: BeatSaverMapSummary | null }, Extract<MapLinkEvent, { status: 'rejected' }>> = {
+const mapLink: ContentLinkPreset<MapLinkEvent, Extract<MapLinkEvent, { status: 'ready' }>, Extract<MapLinkEvent, { status: 'rejected' }>> = {
    client: window.encore.maps,
    capability: 'manage-maps',
-   read: (event) => (event.status === 'rejected' ? { problem: event } : { source: { key: event.key, map: event.map } }),
+   read: (event) => (event.status === 'rejected' ? { problem: event } : { source: event }),
    sharedFolderIds: () => ['maps'],
    start: (source, targetId, installId) => window.encore.maps.startDownload({ targetId, installId, source: { kind: 'beatsaver', key: source.key } }),
    failures: {

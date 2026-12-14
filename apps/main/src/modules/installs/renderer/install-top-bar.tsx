@@ -1,6 +1,7 @@
-import { Copy, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Copy, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
+import { AppLink } from '@/components/app-link';
 import { Button } from '@/components/ui/button';
 import { Collapsible } from '@/components/ui/collapsible';
 
@@ -48,10 +49,20 @@ export function InstallTopBar({
    const elsewhere = destinations?.elsewhere ?? null;
 
    return (
-      <div className="relative flex shrink-0 flex-col gap-3 border-b px-4 pt-4 pb-1.5 sm:px-8">
+      <div data-page-header className="px-gutter pt-safe-2 relative flex shrink-0 flex-col gap-3 border-b pb-3 sm:px-8 sm:pt-4 sm:pb-1.5">
          <Collapsible>
             <div className="flex flex-col gap-3">
-               <div className="flex items-center gap-3">
+               <div className="flex items-center gap-2 sm:gap-3">
+                  <Button
+                     variant="ghost"
+                     size="icon"
+                     className="-ml-2.5 size-10 shrink-0 sm:hidden"
+                     aria-label={common('back')}
+                     nativeButton={false}
+                     render={<AppLink to="/" />}
+                  >
+                     <ChevronLeft className="size-5" />
+                  </Button>
                   <div className="flex min-w-0 flex-1 flex-col">
                      <div className="flex min-w-0 items-center gap-2">
                         {onEdit ? (
@@ -90,14 +101,14 @@ export function InstallTopBar({
                   </div>
                </div>
 
-               <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                  <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-2">
+               <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                  <div className="flex min-h-8 w-full min-w-0 [scrollbar-width:none] flex-nowrap items-center gap-1.5 overflow-x-auto sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-2 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                      {summary ? (
                         <span className="text-muted-foreground truncate text-sm">{summary}</span>
                      ) : (
                         <>
                            {elsewhere ? (
-                              <span className="text-muted-foreground text-xs font-medium">
+                              <span className="text-muted-foreground shrink-0 text-xs font-medium">
                                  {launchCopy('optionsOn', { name: elsewhere.target.name })}
                               </span>
                            ) : null}

@@ -52,7 +52,7 @@ export function OperationOutcome({ operation, labels }: { operation: OperationSn
    );
 }
 
-function formatProgressValue(format: Formatters, value: number, unit: OperationProgressSnapshot['unit'] | undefined) {
+function formatProgressValue(format: Formatters, value: number, unit: OperationProgressSnapshot['unit']) {
    return unit === 'bytes' || unit === undefined ? format.bytes(value) : format.count(value);
 }
 

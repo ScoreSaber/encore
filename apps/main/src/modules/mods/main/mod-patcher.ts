@@ -25,7 +25,6 @@ type ModPatcherRun = (input: {
 
 type ModPatcherOptions = {
    platform?: NodeJS.Platform;
-   arch?: string;
    run?: ModPatcherRun;
    proton?: () => Promise<Result<ProtonLaunchPlan, Problem>>;
 };
@@ -34,7 +33,6 @@ export type ModPatcher = ReturnType<typeof createModPatcher>;
 
 export function createModPatcher(options: ModPatcherOptions = {}) {
    const platform = options.platform ?? process.platform;
-   const arch = options.arch ?? process.arch;
    const run = options.run ?? runPatcher;
    const proton = platform === 'linux' ? options.proton : undefined;
    const supported = platform === 'win32' || proton !== undefined;
@@ -62,13 +60,13 @@ export function createModPatcher(options: ModPatcherOptions = {}) {
 
    async function execute(installPath: string, args: string[]): Promise<Result<void, Problem>> {
       if (!supported) {
-         return Result.err<void, Problem>(createProblem('mods.patcher.unsupported-platform'));
+         return Result.err(createProblem('mods.patcher.unsupported-platform'));
       }
 
       const executablePath = join(installPath, bsipaPatcherName);
       const gamePath = beatSaberExecutablePath(installPath);
       if (!(await fileExists(executablePath)) || !(await fileExists(gamePath))) {
-         return Result.err<void, Problem>(createProblem('mods.patcher.missing'));
+         return Result.err(createProblem('mods.patcher.missing'));
       }
 
       if (!proton) return run({ executablePath, args: [gamePath, ...args], cwd: installPath, timeoutMs: patcherTimeoutMs });
@@ -82,7 +80,7 @@ export function createModPatcher(options: ModPatcherOptions = {}) {
          };
 
          if (!(await fileExists(join(plan.compatDataPath, 'pfx')))) yield* Result.await(inProton('getcompatpath', installPath, []));
-         const patcherPath = arch === 'arm64' ? yield* Result.await(thirtyTwoBitCopy(installPath, executablePath)) : executablePath;
+         const patcherPath = process.arch === 'arm64' ? yield* Result.await(thirtyTwoBitCopy(installPath, executablePath)) : executablePath;
          const ran = await inProton('runinprefix', patcherPath, [gamePath, ...args]);
          if (patcherPath !== executablePath) await rm(patcherPath, { force: true });
          return ran;
@@ -116,7 +114,7 @@ function runPatcher(input: { executablePath: string; args: string[]; cwd: string
          input.args,
          { cwd: input.cwd, env: input.env ? { ...process.env, ...input.env } : undefined, timeout: input.timeoutMs, windowsHide: true },
          (error) => {
-            resolve(error ? Result.err<void, Problem>(createProblem('mods.patcher.failed', { cause: error })) : Result.ok<void, Problem>(undefined));
+            resolve(error ? Result.err(createProblem('mods.patcher.failed', { cause: error })) : Result.ok(undefined));
          }
       );
    });

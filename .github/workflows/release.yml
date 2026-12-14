@@ -385,8 +385,8 @@ jobs:
               retention-days: 7
               compression-level: 0
 
-   quest:
-      name: Build Quest APK
+   android:
+      name: Build Android and Quest APK
       needs: version
       runs-on: ubuntu-24.04
       permissions:
@@ -417,10 +417,12 @@ jobs:
          - name: Install dependencies
            run: vp install --frozen-lockfile --ignore-scripts
 
-         - name: Build Quest app
+         - name: Build Android app
            shell: bash
            env:
               RELEASE_VERSION: ${{ needs.version.outputs.version }}
+              VITE_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_POSTHOG_PROJECT_TOKEN }}
+              VITE_POSTHOG_HOST: ${{ secrets.VITE_POSTHOG_HOST }}
            run: |
               node --input-type=module <<'NODE'
               import { readFileSync, writeFileSync } from "node:fs";
@@ -437,7 +439,7 @@ jobs:
               apps/mobile/android/gradlew -p apps/mobile/android --no-daemon :app:assembleRelease \
                  -PencoreVersionName="$RELEASE_VERSION" -PencoreVersionCode="$GITHUB_RUN_NUMBER"
 
-         - name: Sign Quest APK
+         - name: Sign Android APK
            shell: bash
            env:
               RELEASE_VERSION: ${{ needs.version.outputs.version }}
@@ -455,17 +457,20 @@ jobs:
               printf '%s' "$ENCORE_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
 
               apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
-              mkdir -p release-quest
-              apk="release-quest/Encore-$RELEASE_VERSION-quest.apk"
+              mkdir -p release-android
+              apk="release-android/Encore-$RELEASE_VERSION-android.apk"
               "$apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:ENCORE_ANDROID_KEYSTORE_PASSWORD \
                  --out "$apk" apps/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
               "$apksigner" verify "$apk"
+              unzip -tq "$apk" assets/public/nodejs/remote.cjs
+              unzip -tq "$apk" assets/public/nodejs/quest.cjs
+              cp "$apk" "release-android/Encore-$RELEASE_VERSION-quest.apk"
 
-         - name: Upload Quest release asset
+         - name: Upload Android and Quest release assets
            uses: actions/upload-artifact@v7
            with:
-              name: encore-quest
-              path: release-quest/*-quest.apk
+              name: encore-android
+              path: release-android/*.apk
               if-no-files-found: error
               retention-days: 7
               compression-level: 0
@@ -475,7 +480,7 @@ jobs:
       needs:
          - version
          - package
-         - quest
+         - android
       runs-on: ubuntu-latest
       steps:
          - name: Download release assets

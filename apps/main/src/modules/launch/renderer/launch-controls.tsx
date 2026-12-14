@@ -1,4 +1,18 @@
-import { Bug, ChevronRight, Cpu, Eye, Loader2, MemoryStick, Monitor, Play, ScrollText, ShieldCheck, SkipForward, SquarePen } from 'lucide-react';
+import {
+   Bug,
+   ChevronRight,
+   Cpu,
+   Eye,
+   Loader2,
+   MemoryStick,
+   Monitor,
+   Play,
+   ScrollText,
+   ShieldCheck,
+   SkipForward,
+   SlidersHorizontal,
+   SquarePen
+} from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { RiftIcon } from '@/components/headset-icons';
@@ -46,21 +60,28 @@ export function LaunchAction({ launch }: { launch: InstallLaunch }) {
    const common = useTranslations('common');
    if (launch.platform === 'quest' && launch.gameRunning) {
       return (
-         <Button type="button" variant="outline" size="lg" disabled={launch.stopping} onClick={launch.stop}>
+         <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" disabled={launch.stopping} onClick={launch.stop}>
             {launch.stopping ? t('stopping') : t('stop')}
          </Button>
       );
    }
 
    return (
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
          {launch.launching ? (
             <Button type="button" variant="outline" size="sm" disabled={launch.starting} onClick={launch.cancel}>
                {common('cancel')}
             </Button>
          ) : null}
 
-         <Button type="button" variant="launch-glow" size="lg" className="min-w-52" disabled={!launch.canLaunch} onClick={launch.launch}>
+         <Button
+            type="button"
+            variant="launch-glow"
+            size="lg"
+            className="min-w-0 flex-1 sm:min-w-52 sm:flex-none"
+            disabled={!launch.canLaunch}
+            onClick={launch.launch}
+         >
             {launch.launching ? <Loader2 /> : <Play />}
             {launch.launching ? t('result.starting') : t('start')}
          </Button>
@@ -126,8 +147,9 @@ export function LaunchAdvancedTrigger() {
 
    return (
       <CollapsibleTrigger render={<Button type="button" variant="menu" size="sm" className="group" />}>
-         <ChevronRight className="transition-transform group-data-panel-open:rotate-90" />
-         {t('advanced')}
+         <ChevronRight className="transition-transform group-data-panel-open:rotate-90 max-sm:hidden" />
+         <SlidersHorizontal className="group-data-panel-open:text-primary size-4.5 sm:hidden" />
+         <span className="max-sm:sr-only">{t('advanced')}</span>
       </CollapsibleTrigger>
    );
 }
@@ -219,7 +241,7 @@ function LaunchOption({
 
    return (
       <Tooltip>
-         <TooltipTrigger render={<span className="inline-flex" />}>
+         <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
             <Toggle variant="accent" size="xs" pressed={pressed} disabled={disabled} onPressedChange={onPressedChange}>
                <Icon />
                {t(`flags.${option}.label`)}

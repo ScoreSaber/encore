@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 
-import { useHeadsetStatus } from '@/modules/quest/renderer/quest-headset-status';
+import { managesHeadsets, useHeadsetStatus } from '@/modules/quest/renderer/quest-headset-status';
 import { QuestSetupDialog } from '@/modules/quest/renderer/quest-setup';
 import { SettingsRow, SettingsSection } from '@/modules/settings/renderer/settings-layout';
 import type { Target } from '@/modules/targets/contract';
@@ -24,7 +24,6 @@ export function QuestStandaloneSection() {
    const [setupOpen, setSetupOpen] = useState(false);
    const headsets = targets.filter((target) => target.kind === 'quest');
    const connected = headsets.find((headset) => headset.status === 'ready' && headset.connection !== 'remote') ?? null;
-   const desktop = window.encore.runtime === 'desktop';
    const headsetStatus = useHeadsetStatus();
    const action = useMutation({
       mutationFn: ({ run }: HeadsetAction) => run(),
@@ -44,7 +43,7 @@ export function QuestStandaloneSection() {
          <SettingsSection
             title={t('headsets')}
             headerAction={
-               desktop ? (
+               managesHeadsets ? (
                   <Button type="button" variant="ghost" size="xs" onClick={() => setSetupOpen(true)}>
                      <Plus />
                      {t('setup.open')}
@@ -69,13 +68,17 @@ export function QuestStandaloneSection() {
                      title={headset.name}
                      description={headsetStatus(headset)}
                      status={notice(headset.id)}
-                     control={desktop && headset.connection !== 'remote' ? <HeadsetMenu headset={headset} busy={busy} onRun={action.mutate} /> : null}
+                     control={
+                        managesHeadsets && headset.connection !== 'remote' ? (
+                           <HeadsetMenu headset={headset} busy={busy} onRun={action.mutate} />
+                        ) : null
+                     }
                   />
                ))
             )}
          </SettingsSection>
 
-         {desktop ? (
+         {managesHeadsets ? (
             <SettingsSection title={t('companion.title')}>
                <SettingsRow
                   title={t('companion.row')}
@@ -113,7 +116,6 @@ export function QuestStandaloneSection() {
 function HeadsetMenu({ headset, busy, onRun }: { headset: Target; busy: boolean; onRun: (action: HeadsetAction) => void }) {
    const t = useTranslations('quest');
    const common = useTranslations('common');
-   const address = headset.address;
 
    return (
       <DropdownMenu>
@@ -121,7 +123,7 @@ function HeadsetMenu({ headset, busy, onRun }: { headset: Target; busy: boolean;
             <MoreHorizontal />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
-            {headset.status !== 'ready' ? null : address ? (
+            {headset.status !== 'ready' ? null : headset.address ? (
                <DropdownMenuItem
                   onClick={() =>
                      onRun({

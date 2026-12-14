@@ -97,9 +97,7 @@ export function useSharedRoots(targetId: TargetId) {
 
             const result = response.value;
             if (result.status === 'invalid') {
-               const invalid: SharedRootsState = { status: 'invalid', issue: result.issue };
-               if (result.detail) invalid.detail = result.detail;
-               setState(invalid);
+               setState({ status: 'invalid', issue: result.issue, detail: result.detail });
                return;
             }
 

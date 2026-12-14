@@ -66,6 +66,7 @@
    "nav": {
       "add": "Add Beat Saber",
       "home": "Home",
+      "menu": "Menu",
       "shared": "Shared content",
       "label": "Main",
       "settings": "Settings"
@@ -96,6 +97,7 @@
    },
    "home": {
       "pageTitle": "Home",
+      "installs": "Installs",
       "links": {
          "title": "Quick links",
          "sections": {
@@ -274,6 +276,7 @@
             "title": "Install not found",
             "description": "This install isn't in the registry anymore. It was deleted or moved outside Encore"
          },
+         "sections": "Install sections",
          "tabs": {
             "mods": "Mods",
             "maps": "Maps",
@@ -386,7 +389,7 @@
             "wifi": "Wi-Fi",
             "usb": "USB"
          },
-         "slow": "Each map travels through this computer over the network twice, so this can be slow.",
+         "slow": "Each map travels through this {device, select, phone {phone} other {computer}} over the network twice, so this can be slow.",
          "slowWifi": "Plugging the Quest into this computer with USB is faster.",
          "slowSameHost": "Syncing from Encore on {host} is faster.",
          "progress": "{done} of {total}",
@@ -1635,6 +1638,7 @@
                "code": "Pairing code",
                "deviceName": "This device name",
                "defaultDeviceName": "Encore desktop",
+               "defaultMobileDeviceName": "Encore mobile",
                "pair": "Pair",
                "pairing": "Pairing"
             },
@@ -1647,7 +1651,8 @@
             "scan": {
                "start": "Scan code",
                "type": "Type it instead",
-               "hint": "Choose Show QR code on the other device, then look straight at it",
+               "hint": "Choose Show QR code on the other device, then point the camera at it",
+               "headsetHint": "Choose Show QR code on the other device, then look straight at it",
                "failed": "The camera couldn't be opened",
                "permission": "Allow headset camera access to scan a pairing code",
                "wrongCode": "That QR code isn't an Encore pairing code",
@@ -1723,7 +1728,7 @@
       "invalidAddress": "Enter a headset address with a port",
       "forget": "Forget headset",
       "headsetStatus": {
-         "connected": "{connection, select, wifi {{address, select, none {Connected over Wi-Fi} other {Connected over Wi-Fi at {address}}}} remote {Connected through {via}} other {Connected by USB}}",
+         "connected": "{connection, select, wifi {Connected over Wi-Fi} remote {Connected through {via}} other {Connected by USB}}",
          "unpaired": "Waiting for you to allow debugging in the headset",
          "offline": "{connection, select, wifi {Offline. Put it on to reconnect over Wi-Fi} remote {Offline. Usually connected through {via}} usb {Offline. Plug it in with USB to reconnect} other {Not connected}}"
       },
@@ -1732,6 +1737,7 @@
          "unpairedTitle": "Allow debugging on {name}",
          "unpaired": "Put the headset on and choose Allow when it asks",
          "description": "{connection, select, wifi {It connects over Wi-Fi. Put it on to wake it, or plug it into this computer with USB} remote {It's connected through {via}. Make sure Encore is open there, or plug the headset into this computer with USB} usb {It was set up with a USB cable. Plug it into this computer to manage it} other {Plug it into this computer with USB or set it up again}}",
+         "phoneDescription": "{connection, select, remote {It's connected through {via}. Make sure Encore is open there} other {It connects over Wi-Fi. Put it on to wake it and keep it on the same network as this phone}}",
          "setup": "Set up again",
          "refresh": "Check again",
          "forget": "Forget headset"
@@ -1783,7 +1789,7 @@
             "body": "Manage mods from the headset or use it as an Encore remote"
          },
          "bluetooth": {
-            "hint": "No cable needed. Sign in once with the Meta account that owns the Quest and Encore turns on developer mode and wireless debugging over Bluetooth. This computer stays allowed after that",
+            "hint": "No cable needed. Sign in once with the Meta account that owns the Quest and Encore turns on developer mode and wireless debugging over Bluetooth. This device stays allowed after that",
             "start": "Sign in with Meta",
             "code": "Sign in at meta.com and enter this code",
             "waiting": "Encore continues once you've signed in",
@@ -1840,7 +1846,7 @@
       "headsets": "Headsets",
       "empty": {
          "title": "No headsets connected",
-         "description": "Mod Beat Saber on your Quest from this computer"
+         "description": "Mod Beat Saber on your Quest from this device"
       },
       "companion": {
          "title": "Encore on the headset",
@@ -1958,6 +1964,7 @@
          "adb": {
             "disconnected": "The ADB connection is disconnected",
             "connection-cancelled": "The ADB connection was closed",
+            "connection-lost": "The headset stopped responding. Wake it and try again",
             "shell-failed": "The device command failed",
             "unsupported-command": "This ADB command isn't available on the device",
             "connection-failed": "Turn on wireless ADB on the device, then allow debugging when it asks",
@@ -2055,8 +2062,6 @@
          "manage": {
             "inspect-failed": "This install folder couldn't be read",
             "holds-shared-library": "This folder holds a shared library other installs use. Move the library first",
-            "invalid-color": "That colour isn't one Encore can store",
-            "invalid-name": "The name has to be between 1 and 60 characters",
             "not-found": "This install isn't in the registry anymore",
             "store-detected": "Steam and Oculus installs stay in the list while the store still has them",
             "store-owned": "Steam and Oculus own these files. Remove the install from the store instead",
@@ -2394,7 +2399,9 @@
          },
          "bluetooth": {
             "not-chosen": "No headset was chosen",
-            "unavailable": "Your Quest couldn't be reached over Bluetooth. Turn on Bluetooth on this computer, keep the Quest awake nearby and try again",
+            "unavailable": "Your Quest couldn't be reached over Bluetooth. Turn on Bluetooth on this device, keep the Quest awake nearby and try again",
+            "off": "Bluetooth is off. Turn it on and try again",
+            "denied": "Encore can't use Bluetooth. Allow it in Settings, then try again",
             "interrupted": "Bluetooth setup was interrupted, try again"
          },
          "companion": {
@@ -2603,7 +2610,6 @@
          }
       },
       "shortcuts": {
-         "invalid-options": "These launch options aren't something Encore can put in a shortcut",
          "steam-client-missing": "The Steam client isn't installed on this machine",
          "steam-file-unreadable": "The Steam shortcuts file couldn't be read, so Encore left it alone",
          "steam-user-missing": "No Steam user folder was found. Sign in to Steam once and try again",

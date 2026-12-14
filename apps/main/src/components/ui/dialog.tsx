@@ -3,20 +3,26 @@
 import * as React from 'react';
 
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { useMediaQuery } from '@base-ui/react/unstable-use-media-query';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
+import { Drawer, DrawerClose, DrawerContent } from '@/components/ui/drawer';
 import { cn, type ClassNameProps } from '@/components/utils';
 
-const DialogOpenContext = React.createContext<boolean | undefined>(undefined);
+const DialogContext = React.createContext<{ open: boolean | undefined; isMobile: boolean }>({ open: undefined, isMobile: false });
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
+function Dialog(
+   props: Pick<React.ComponentProps<typeof Drawer>, 'open' | 'defaultOpen' | 'onOpenChange' | 'modal' | 'disablePointerDismissal' | 'children'>
+) {
+   const isMobile = useMediaQuery('(width < 40rem)', { noSsr: true });
+   const Root = isMobile ? Drawer : DialogPrimitive.Root;
    return (
-      <DialogOpenContext.Provider value={props.open}>
-         <DialogPrimitive.Root data-slot="dialog" {...props} />
-      </DialogOpenContext.Provider>
+      <DialogContext.Provider value={{ open: props.open, isMobile }}>
+         <Root {...props} />
+      </DialogContext.Provider>
    );
 }
 
@@ -50,14 +56,25 @@ function DialogContent({
    children,
    showCloseButton = true,
    ...props
-}: ClassNameProps<DialogPrimitive.Popup.Props> & {
+}: ClassNameProps<Omit<DialogPrimitive.Popup.Props, 'render' | 'style'>> & {
    showCloseButton?: boolean;
 }) {
    const common = useTranslations('common');
-   const open = React.useContext(DialogOpenContext);
+   const { open, isMobile } = React.useContext(DialogContext);
    const openChildren = React.useRef(children);
 
    if (open !== false) openChildren.current = children;
+
+   const rendered = open === false ? openChildren.current : children;
+
+   if (isMobile) {
+      return (
+         <DrawerContent className="w-full max-w-none overflow-hidden shadow-2xl" {...props}>
+            {showCloseButton && <DrawerClose />}
+            <div className={cn('grid min-h-0 flex-auto gap-4 overflow-y-auto px-5 pt-3 pb-safe-5', className)}>{rendered}</div>
+         </DrawerContent>
+      );
+   }
 
    return (
       <DialogPortal>
@@ -70,7 +87,7 @@ function DialogContent({
             )}
             {...props}
          >
-            {open === false ? openChildren.current : children}
+            {rendered}
             {showCloseButton && (
                <DialogPrimitive.Close
                   data-slot="dialog-close"
@@ -86,34 +103,38 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-   return <div data-slot="dialog-header" className={cn('flex flex-col gap-2 text-center sm:text-left', className)} {...props} />;
+   return <div data-slot="dialog-header" className={cn('flex flex-col gap-2 pr-7 text-left sm:pr-0', className)} {...props} />;
 }
 
-function DialogFooter({
-   className,
-   showCloseButton = false,
-   children,
-   ...props
-}: React.ComponentProps<'div'> & {
-   showCloseButton?: boolean;
-}) {
+function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
    return (
-      <div data-slot="dialog-footer" className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} {...props}>
-         {children}
-         {showCloseButton && <DialogPrimitive.Close render={<Button variant="outline" />}>Close</DialogPrimitive.Close>}
-      </div>
+      <div data-slot="dialog-footer" className={cn('flex flex-col-reverse gap-2 empty:hidden sm:flex-row sm:justify-end', className)} {...props} />
+   );
+}
+
+function DialogCloseButton(props: Omit<React.ComponentProps<typeof Button>, 'children'>) {
+   const common = useTranslations('common');
+   const { isMobile } = React.useContext(DialogContext);
+   if (isMobile) return null;
+
+   return (
+      <Button type="button" size="sm" {...props}>
+         {common('close')}
+      </Button>
    );
 }
 
 function DialogTitle({ className, ...props }: ClassNameProps<DialogPrimitive.Title.Props>) {
-   return <DialogPrimitive.Title data-slot="dialog-title" className={cn('text-lg leading-none font-semibold', className)} {...props} />;
+   return (
+      <DialogPrimitive.Title data-slot="dialog-title" className={cn('text-lg leading-tight font-semibold sm:leading-none', className)} {...props} />
+   );
 }
 
 const dialogDescriptionVariants = cva('', {
    variants: {
       variant: {
          hidden: 'sr-only',
-         visible: 'text-sm leading-normal',
+         visible: 'text-foreground text-sm leading-normal',
          muted: 'text-muted-foreground text-sm leading-relaxed'
       }
    },
@@ -130,4 +151,16 @@ function DialogDescription({
    return <DialogPrimitive.Description data-slot="dialog-description" className={cn(dialogDescriptionVariants({ variant }), className)} {...props} />;
 }
 
-export { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger };
+export {
+   Dialog,
+   DialogClose,
+   DialogCloseButton,
+   DialogContent,
+   DialogDescription,
+   DialogFooter,
+   DialogHeader,
+   DialogOverlay,
+   DialogPortal,
+   DialogTitle,
+   DialogTrigger
+};

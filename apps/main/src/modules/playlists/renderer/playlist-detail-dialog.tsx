@@ -7,7 +7,7 @@ import { useTranslations } from 'use-intl';
 
 import { ErrorPanel, LoadingPanel } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import type { TargetPlaylistCollectionRequest } from '@/modules/playlists/api';
 import type { PlaylistId, PlaylistSongRef } from '@/modules/playlists/contract';
@@ -41,7 +41,6 @@ function OpenPlaylistDetailDialog({
    onInstallMissing: (playlistId: PlaylistId) => void;
 }) {
    const t = useTranslations('playlists.detail');
-   const common = useTranslations('common');
    const { targetId, installId } = request;
    const detailQuery = useQuery(playlistDetailQueryOptions({ targetId, installId, playlistId }));
    const detail = detailQuery.data;
@@ -49,40 +48,46 @@ function OpenPlaylistDetailDialog({
 
    return (
       <Dialog open onOpenChange={onOpenChange}>
-         <DialogContent className="sm:max-w-2xl">
-            <DialogHeader>
+         <DialogContent className="flex h-[85dvh] flex-col overflow-hidden sm:grid sm:h-auto sm:max-w-2xl sm:overflow-y-auto">
+            <DialogHeader className="shrink-0">
                <DialogTitle>{detail?.title || t('title')}</DialogTitle>
                <DialogDescription>{detail ? t('by', { author: detail.author || t('unknownAuthor') }) : t('description')}</DialogDescription>
             </DialogHeader>
 
-            <div className="flex max-h-96 min-h-0 flex-col gap-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 sm:h-96 sm:flex-none">
                {status === 'loading' ? (
                   <LoadingPanel />
                ) : status === 'error' || !detail ? (
                   <ErrorPanel message={t('loadError')} onRetry={() => void detailQuery.refetch()} />
                ) : (
                   <>
-                     {detail.description ? <p className="text-muted-foreground text-sm break-words">{detail.description}</p> : null}
-                     {detail.problem ? <p className="text-sm break-words">{detail.problem.message}</p> : null}
+                     {detail.description ? <p className="text-muted-foreground shrink-0 text-sm break-words">{detail.description}</p> : null}
+                     {detail.problem ? <p className="shrink-0 text-sm break-words">{detail.problem.message}</p> : null}
 
-                     <p className="text-muted-foreground text-sm">{t('summary', { count: detail.songCount, missing: detail.missingCount })}</p>
+                     <p className="text-muted-foreground shrink-0 text-sm">
+                        {t('summary', { count: detail.songCount, missing: detail.missingCount })}
+                     </p>
 
                      <VirtualSongList songs={detail.songs} />
                   </>
                )}
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="shrink-0">
                {status === 'ready' && detail && detail.missingCount > 0 ? (
-                  <Button type="button" size="sm" className="mr-auto" disabled={detailQuery.isFetching} onClick={() => onInstallMissing(detail.id)}>
+                  <Button
+                     type="button"
+                     size="sm"
+                     className="sm:mr-auto"
+                     disabled={detailQuery.isFetching}
+                     onClick={() => onInstallMissing(detail.id)}
+                  >
                      <Download data-icon="inline-start" />
                      {t('installMissing', { count: detail.missingCount })}
                   </Button>
                ) : null}
 
-               <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-                  {common('close')}
-               </Button>
+               <DialogCloseButton onClick={() => onOpenChange(false)} />
             </DialogFooter>
          </DialogContent>
       </Dialog>
@@ -104,7 +109,7 @@ function VirtualSongList({ songs }: { songs: PlaylistSongRef[] }) {
    };
 
    return (
-      <div ref={scrollRef} className="max-h-72 min-h-0 overflow-y-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto sm:max-h-72">
          <div className="h-virtual relative w-full" style={listStyle}>
             {virtualizer.getVirtualItems().map((item) => {
                const song = songs[item.index];

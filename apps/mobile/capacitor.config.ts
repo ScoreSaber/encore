@@ -7,11 +7,11 @@ const config: CapacitorConfig = {
    loggingBehavior: 'none',
    android: {
       allowMixedContent: false,
-      backgroundColor: '#101014'
+      backgroundColor: '#09090b'
    },
    ios: {
-      backgroundColor: '#101014',
-      contentInset: 'automatic'
+      backgroundColor: '#09090b',
+      contentInset: 'never'
    },
    plugins: {
       Nodejs: {

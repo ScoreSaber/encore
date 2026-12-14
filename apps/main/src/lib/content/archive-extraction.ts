@@ -33,12 +33,12 @@ export async function extractZipArchive(options: ExtractArchiveOptions): Promise
    const destinationPath = resolveFilesystemPath(options.destinationPath);
 
    const prepared = await prepareDestination(destinationPath);
-   if (Result.isError(prepared)) return Result.err<ArchiveExtraction, ContentProblem>(prepared.error);
+   if (Result.isError(prepared)) return Result.err(prepared.error);
 
    const archive = await openZipArchive(options.inspection.archivePath, { maxEntries: limits.maxEntries });
    if (Result.isError(archive)) {
       await removeQuietly(destinationPath);
-      return Result.err<ArchiveExtraction, ContentProblem>(archive.error);
+      return Result.err(archive.error);
    }
 
    const extraction = await Result.tryPromise({
@@ -65,24 +65,24 @@ async function writeEntries(
    let directories = 0;
 
    for (const entry of options.inspection.entries) {
-      if (options.signal?.aborted) return Result.err<ArchiveExtraction, ContentProblem>(createProblem('content.extract.cancelled'));
+      if (options.signal?.aborted) return Result.err(createProblem('content.extract.cancelled'));
 
       const target = resolveEntryPath(options.destinationPath, entry);
-      if (Result.isError(target)) return Result.err<ArchiveExtraction, ContentProblem>(target.error);
+      if (Result.isError(target)) return Result.err(target.error);
 
       if (entry.kind === 'directory') {
          const created = await createDirectory(target.value);
-         if (Result.isError(created)) return Result.err<ArchiveExtraction, ContentProblem>(created.error);
+         if (Result.isError(created)) return Result.err(created.error);
 
          directories += 1;
          continue;
       }
 
       const parent = await createDirectory(dirname(target.value));
-      if (Result.isError(parent)) return Result.err<ArchiveExtraction, ContentProblem>(parent.error);
+      if (Result.isError(parent)) return Result.err(parent.error);
 
       const written = await writeEntryFile({ ...options, entry, targetPath: target.value, archive });
-      if (Result.isError(written)) return Result.err<ArchiveExtraction, ContentProblem>(written.error);
+      if (Result.isError(written)) return Result.err(written.error);
 
       bytes += written.value;
       files += 1;
@@ -91,7 +91,7 @@ async function writeEntries(
 
    report({ ...bytesProgress('extracting', bytes, totalBytes, `${files}/${totalFiles} files`), percent: 100 }, true);
 
-   return Result.ok<ArchiveExtraction, ContentProblem>({ path: options.destinationPath, files, directories, bytes });
+   return Result.ok({ path: options.destinationPath, files, directories, bytes });
 }
 
 async function writeEntryFile(
@@ -104,7 +104,7 @@ async function writeEntryFile(
    }
 ): Promise<Result<number, ContentProblem>> {
    const source = await options.archive.openEntryStream(options.entry.record);
-   if (Result.isError(source)) return Result.err<number, ContentProblem>(source.error);
+   if (Result.isError(source)) return Result.err(source.error);
 
    const file = await Result.tryPromise({
       try: () => open(options.targetPath, 'wx'),
@@ -113,7 +113,7 @@ async function writeEntryFile(
    });
    if (Result.isError(file)) {
       source.value.destroy();
-      return Result.err<number, ContentProblem>(file.error);
+      return Result.err(file.error);
    }
 
    const declaredBytes = options.entry.record.uncompressedBytes;
@@ -159,10 +159,10 @@ function resolveEntryPath(destinationPath: string, entry: InspectedArchiveEntry)
    const targetPath = resolveFilesystemPath(join(destinationPath, ...entry.path.split('/')));
 
    if (!isPathInside(destinationPath, targetPath)) {
-      return Result.err<string, ContentProblem>(createProblem('content.extract.escaped-root', { entry: entry.path, path: targetPath }));
+      return Result.err(createProblem('content.extract.escaped-root', { entry: entry.path, path: targetPath }));
    }
 
-   return Result.ok<string, ContentProblem>(targetPath);
+   return Result.ok(targetPath);
 }
 
 async function prepareDestination(destinationPath: string): Promise<Result<void, ContentProblem>> {
@@ -173,13 +173,13 @@ async function prepareDestination(destinationPath: string): Promise<Result<void,
       },
       catch: (cause): ContentProblem => createProblem('content.extract.staging-failed', { path: destinationPath, cause })
    });
-   if (Result.isError(created)) return Result.err<void, ContentProblem>(created.error);
+   if (Result.isError(created)) return Result.err(created.error);
 
    if (created.value.length > 0) {
-      return Result.err<void, ContentProblem>(createProblem('content.extract.destination-not-empty', { path: destinationPath }));
+      return Result.err(createProblem('content.extract.destination-not-empty', { path: destinationPath }));
    }
 
-   return Result.ok<void, ContentProblem>(undefined);
+   return Result.ok(undefined);
 }
 
 async function createDirectory(directoryPath: string): Promise<Result<void, ContentProblem>> {
@@ -188,5 +188,5 @@ async function createDirectory(directoryPath: string): Promise<Result<void, Cont
       catch: (cause): ContentProblem => createProblem('content.extract.folder-failed', { path: directoryPath, cause })
    });
 
-   return Result.isError(created) ? Result.err<void, ContentProblem>(created.error) : Result.ok<void, ContentProblem>(undefined);
+   return Result.isError(created) ? Result.err(created.error) : Result.ok(undefined);
 }

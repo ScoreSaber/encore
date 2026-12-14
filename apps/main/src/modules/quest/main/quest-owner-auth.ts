@@ -209,10 +209,6 @@ export function createQuestOwnerAuth(secrets: SecretStore) {
       return Result.err(createProblem(signal.aborted ? 'quest.owner.cancelled' : 'quest.owner.expired'));
    }
 
-   function cancel() {
-      abortActive();
-   }
-
    async function signedIn() {
       await restore();
       return ownerKey !== null;
@@ -236,7 +232,7 @@ export function createQuestOwnerAuth(secrets: SecretStore) {
    return {
       start,
       wait,
-      cancel,
+      cancel: abortActive,
       signedIn,
       signOut,
       prove,

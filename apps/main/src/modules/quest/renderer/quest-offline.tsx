@@ -11,6 +11,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/components/utils';
 
+import { managesHeadsets, onPhone } from '@/modules/quest/renderer/quest-headset-status';
 import { QuestSetupDialog } from '@/modules/quest/renderer/quest-setup';
 import type { Target } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
@@ -21,7 +22,6 @@ export function QuestOffline({ target }: { target: Target }) {
    const navigate = useNavigate();
    const { reload } = useTargets();
    const [setupOpen, setSetupOpen] = useState(false);
-   const desktop = window.encore.runtime === 'desktop';
    const forget = useMutation({
       mutationFn: async () => unwrapIpc(await window.encore.quest.forgetHeadset({ targetId: target.id })),
       onSuccess: () => {
@@ -64,10 +64,15 @@ export function QuestOffline({ target }: { target: Target }) {
                   </div>
                </EmptyTitle>
                <EmptyDescription>
-                  {unpaired ? t('unpaired') : t('description', { connection: target.connection ?? 'other', via: target.via ?? '' })}
+                  {unpaired
+                     ? t('unpaired')
+                     : t(onPhone ? 'phoneDescription' : 'description', {
+                          connection: target.connection ?? 'other',
+                          via: target.via ?? ''
+                       })}
                </EmptyDescription>
             </EmptyHeader>
-            {desktop && !unpaired ? (
+            {managesHeadsets && !unpaired ? (
                <EmptyContent>
                   <div className="flex items-center justify-center gap-2">
                      <Button type="button" variant="outline" size="sm" onClick={() => setSetupOpen(true)}>

@@ -6,7 +6,7 @@ import { useTranslations } from 'use-intl';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -15,7 +15,9 @@ import { cn } from '@/components/utils';
 import { useInstalls } from '@/modules/installs/renderer/use-installs';
 import { modListQueryOptions } from '@/modules/mods/renderer/mod-queries';
 import { questInstallId, questLocalPairingSchema, questWirelessRequestSchema, type QuestLocalPairing } from '@/modules/quest/contract';
+import { questBluetooth } from '@/modules/quest/renderer/quest-bluetooth';
 import { QuestBluetoothSetup } from '@/modules/quest/renderer/quest-bluetooth-setup';
+import { onHeadset } from '@/modules/quest/renderer/quest-headset-status';
 import { QuestPatchProgress, useQuestPatch } from '@/modules/quest/renderer/quest-patch-banner';
 import { questStateQueryOptions } from '@/modules/quest/renderer/quest-queries';
 import type { Target, TargetId } from '@/modules/targets/contract';
@@ -29,8 +31,6 @@ type ConnectMethod = 'cable' | 'bluetooth' | 'wireless';
 
 export function QuestSetupDialog({ open, onOpenChange, targetId }: { open: boolean; onOpenChange: (open: boolean) => void; targetId?: TargetId }) {
    const t = useTranslations('quest');
-   const common = useTranslations('common');
-   const onHeadset = window.encore.platform === 'android';
 
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,9 +41,7 @@ export function QuestSetupDialog({ open, onOpenChange, targetId }: { open: boole
             </DialogHeader>
             {open ? <QuestSetup targetId={targetId} /> : null}
             <DialogFooter>
-               <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-                  {common('close')}
-               </Button>
+               <DialogCloseButton variant="outline" onClick={() => onOpenChange(false)} />
             </DialogFooter>
          </DialogContent>
       </Dialog>
@@ -64,7 +62,7 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
       queryKey: apiKey('quest', 'getConnectionStatus'),
       queryFn: () => window.encore.quest.getConnectionStatus(),
       refetchInterval: ready ? false : 3_000,
-      enabled: desktop
+      enabled: !onHeadset
    });
    const problem = connection.data?.error?.message ?? null;
    const host = useQuery({
@@ -73,7 +71,7 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
       enabled: desktop && !headset,
       refetchInterval: 10_000
    });
-   const bluetoothReady = 'bluetooth' in navigator && host.data?.bluetooth !== 'missing';
+   const bluetoothReady = questBluetooth !== null && host.data?.bluetooth !== 'missing';
    const pluggedIn = host.data?.questPluggedIn ?? false;
    const suggested: ConnectMethod = bluetoothReady && !pluggedIn ? 'bluetooth' : 'cable';
    const [initialMethod, setInitialMethod] = useState<ConnectMethod | null>(null);
@@ -84,10 +82,15 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
    const method = requestedMethod === 'bluetooth' && !bluetoothReady ? 'cable' : requestedMethod;
    const connectedSummary = headset ? t('connect.done', { name: headset.name, wifi: headset.address ? 'yes' : 'no' }) : null;
    const methods: ConnectMethod[] = defaultMethod === 'bluetooth' ? ['bluetooth', 'cable', 'wireless'] : ['cable', 'bluetooth', 'wireless'];
+   const bluetoothSetup = <QuestBluetoothSetup power={host.data?.bluetooth ?? 'unknown'} onPowerChanged={() => void host.refetch()} />;
 
    return (
       <ol className="flex flex-col">
-         {desktop ? (
+         {onHeadset ? (
+            <SetupStep number={1} state={ready ? 'done' : 'current'} title={t('local.title')}>
+               {ready ? t('local.connected') : <LocalWirelessSetup />}
+            </SetupStep>
+         ) : (
             <>
                <SetupStep number={1} state={headset || method === 'bluetooth' ? 'done' : 'current'} title={t('developer.title')}>
                   {t(
@@ -103,7 +106,7 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
                <SetupStep number={2} state={headset ? 'done' : 'current'} title={t('connect.title')} problem={headset ? null : problem}>
                   {headset ? (
                      connectedSummary
-                  ) : (
+                  ) : desktop ? (
                      <Tabs
                         value={method}
                         onValueChange={(value) => setChosen(methods.find((option) => option === value) ?? null)}
@@ -124,31 +127,29 @@ export function QuestSetup({ targetId }: { targetId?: TargetId }) {
                            <p>{connection.data?.adbReady === false && !problem ? t('connect.preparing') : t('connect.cableBody')}</p>
                         </TabsContent>
                         <TabsContent value="bluetooth" keepMounted>
-                           <QuestBluetoothSetup power={host.data?.bluetooth ?? 'unknown'} onPowerChanged={() => void host.refetch()} />
+                           {bluetoothSetup}
                         </TabsContent>
                         <TabsContent value="wireless">
                            <WirelessConnect />
                         </TabsContent>
                      </Tabs>
+                  ) : (
+                     bluetoothSetup
                   )}
                </SetupStep>
             </>
-         ) : (
-            <SetupStep number={1} state={ready ? 'done' : 'current'} title={t('local.title')}>
-               {ready ? t('local.connected') : <LocalWirelessSetup />}
-            </SetupStep>
          )}
-         {desktop ? (
+         {onHeadset ? null : (
             <SetupStep number={3} state={ready ? 'done' : headset ? 'current' : 'upcoming'} title={t('allow.title')}>
                {t(ready ? 'allow.done' : 'allow.body')}
             </SetupStep>
-         ) : null}
-         {ready && headset ? (
-            <GameStep key={headset.id} number={desktop ? 4 : 2} headset={headset} />
-         ) : (
-            <SetupStep number={desktop ? 4 : 2} state="upcoming" title={t('game.title')} />
          )}
-         {desktop ? <CompanionStep key={headset?.id} headset={ready ? headset : null} /> : null}
+         {ready && headset ? (
+            <GameStep key={headset.id} number={onHeadset ? 2 : 4} headset={headset} />
+         ) : (
+            <SetupStep number={onHeadset ? 2 : 4} state="upcoming" title={t('game.title')} />
+         )}
+         {onHeadset ? null : <CompanionStep key={headset?.id} headset={ready ? headset : null} />}
       </ol>
    );
 }

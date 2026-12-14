@@ -7,7 +7,7 @@ import { useTranslations } from 'use-intl';
 import { WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { createProblem } from '@/lib/errors';
 import { mirrorResultSchema, type MirrorPreview, type MirrorRequest } from '@/modules/install-mirror/contract';
@@ -141,9 +141,7 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
       if (operation?.status === 'completed' && installId && !preview?.resync) {
          return (
             <>
-               <Button type="button" variant="outline" size="sm" onClick={close}>
-                  {common('close')}
-               </Button>
+               <DialogCloseButton variant="outline" onClick={close} />
                <Button
                   type="button"
                   size="sm"
@@ -164,11 +162,7 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
             </Button>
          );
       }
-      return (
-         <Button type="button" size="sm" onClick={close}>
-            {common('close')}
-         </Button>
-      );
+      return <DialogCloseButton onClick={close} />;
    };
 
    return (
