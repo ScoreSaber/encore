@@ -2613,7 +2613,8 @@
             "spawn-failed": "无法启动 Beat Saber"
          },
          "steam": {
-            "missing": "这台设备上没有安装 Steam"
+            "missing": "这台设备上没有安装 Steam",
+            "start-failed": ""
          },
          "oculus": {
             "missing": "这台设备上没有安装 Oculus 客户端"

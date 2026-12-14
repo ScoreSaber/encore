@@ -4,7 +4,8 @@ import { pathExists } from '@/lib/filesystem/path';
 import { queryRegistryValue } from '@/lib/windows-registry';
 
 import { spawn } from 'node:child_process';
-import { readFile, readlink } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { open, readFile, readlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -91,16 +92,25 @@ async function getWindowsSteamRoots() {
    return [...new Set(roots)];
 }
 
+function linuxSteamHomes() {
+   const home = homedir();
+   return [home, join(home, '.var', 'app', 'com.valvesoftware.Steam'), join(home, 'snap', 'steam', 'common')];
+}
+
 function getLinuxSteamRoots() {
    const home = homedir();
+   return [join(home, '.steam', 'steam'), join(home, '.steam', 'root'), ...linuxSteamHomes().map((path) => join(path, '.local', 'share', 'Steam'))];
+}
 
-   return [
-      join(home, '.steam', 'steam'),
-      join(home, '.steam', 'root'),
-      join(home, '.local', 'share', 'Steam'),
-      join(home, '.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam'),
-      join(home, 'snap', 'steam', 'common', '.local', 'share', 'Steam')
-   ];
+export async function isLinuxSteamRunning() {
+   for (const home of linuxSteamHomes()) {
+      const listening = await Result.tryPromise(async () => {
+         await using pipe = await open(join(home, '.steam', 'steam.pipe'), constants.O_WRONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+         return (await pipe.stat()).isFIFO();
+      });
+      if (Result.isOk(listening) && listening.value) return true;
+   }
+   return false;
 }
 
 export async function openSteamLink(link: string) {

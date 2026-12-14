@@ -107,8 +107,11 @@ export function LaunchProgress({ launch }: { launch: InstallLaunch }) {
 
    const progress = launch.operation?.progress;
    const percent = Math.min(Math.max(progress?.percent ?? 0, 0), 100);
+   const phase = progress?.phase;
    const status =
-      progress?.phase === 'arm64-download' ? t('arm64-download', { percent }) : progress?.phase === 'arm64-runtime' ? t('arm64-runtime') : null;
+      phase === 'arm64-download' || phase === 'arm64-runtime' || phase === 'startingSteam' || phase === 'startingOculus'
+         ? t(phase, { percent })
+         : null;
 
    const progressStyle: React.CSSProperties & { '--progress': string } = { '--progress': `${percent}%` };
 

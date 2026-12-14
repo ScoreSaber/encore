@@ -1,5 +1,7 @@
 import { Result } from 'better-result';
+import { shell } from 'electron';
 
+import { abortableSleep, abortedBy } from '@/lib/async';
 import { createProblem, type Problem } from '@/lib/errors';
 import { isSteamFrame } from '@/lib/platform/steam-frame';
 import type { LaunchEnvironment, ProtonValidation } from '@/modules/launch/contract';
@@ -11,7 +13,7 @@ import {
    type LinuxLaunchHost
 } from '@/modules/launch/main/proton';
 import { readOculusClientState, type OculusClientState } from '@/modules/stores/main/oculus-client';
-import { readSteamClientState, type SteamClientState } from '@/modules/stores/main/steam-client';
+import { isLinuxSteamRunning, readSteamClientState, type SteamClientState } from '@/modules/stores/main/steam-client';
 
 import { spawn } from 'node:child_process';
 import { dirname } from 'node:path';
@@ -39,12 +41,13 @@ export type LaunchRuntime = {
    platform: NodeJS.Platform;
    steamFrame: boolean;
    readSteamClient: () => Promise<SteamClientState>;
+   isLinuxSteamRunning: () => Promise<boolean>;
    readOculusClient: () => Promise<OculusClientState>;
    readLinuxHost: () => Promise<LinuxLaunchHost>;
    validateProtonFolder: (path: string) => Promise<ProtonValidation>;
    findProton: (steamClientPath: string) => Promise<string | null>;
    prepareProtonCompatData: (compatDataPath: string) => Promise<Result<void, Problem>>;
-   startSteamClient: () => Promise<Result<SpawnedProcess, Problem>>;
+   startSteamClient: (signal: AbortSignal) => Promise<Result<SpawnedProcess, Problem>>;
    startOculusClient: () => Promise<Result<SpawnedProcess, Problem>>;
    spawn: (command: LaunchCommand) => Promise<Result<RunningProcess, Problem>>;
    prepareWatchdog: PrepareLaunchWatchdog;
@@ -56,12 +59,15 @@ export function createLaunchRuntime({ prepareWatchdog }: { prepareWatchdog: Prep
       platform: process.platform,
       steamFrame: isSteamFrame(),
       readSteamClient: readSteamClientState,
+      isLinuxSteamRunning,
       readOculusClient: readOculusClientState,
       readLinuxHost: readLinuxLaunchHost,
       validateProtonFolder: (path) => validateProtonFolder(path, process.arch),
       findProton: (steamClientPath) => findInstalledProton(steamClientPath, process.arch),
       prepareProtonCompatData: ensureProtonCompatData,
-      startSteamClient: async () => {
+      startSteamClient: async (signal) => {
+         if (process.platform === 'linux') return startLinuxSteam(signal);
+
          const steam = await readSteamClientState();
          if (steam.status === 'missing' || steam.status === 'unsupported-platform') {
             return Result.err(createProblem('launch.steam.missing'));
@@ -87,6 +93,23 @@ export function createLaunchRuntime({ prepareWatchdog }: { prepareWatchdog: Prep
       prepareWatchdog,
       spawnWatchdog: (command) => spawnDetached(command.executablePath, command.args, command.workingDirectory, {}, 'launch.watchdog.spawn-failed')
    };
+}
+
+async function startLinuxSteam(signal: AbortSignal) {
+   const deadline = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
+   const cancelled = abortedBy(deadline, () => createProblem('launch.steam.start-failed'));
+   const opening = Result.tryPromise({
+      try: () => shell.openExternal('steam://open/games'),
+      catch: (cause) => createProblem('launch.steam.start-failed', { cause })
+   });
+   const opened = await Promise.race([opening, cancelled.result]).finally(cancelled.release);
+   if (Result.isError(opened)) return Result.err(opened.error);
+
+   while (!deadline.aborted) {
+      if (await isLinuxSteamRunning()) return Result.ok({ pid: null });
+      await abortableSleep(1_000, deadline);
+   }
+   return Result.err(createProblem('launch.steam.start-failed'));
 }
 
 function spawnDetached(

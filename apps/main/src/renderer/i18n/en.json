@@ -2613,7 +2613,8 @@
             "spawn-failed": "Beat Saber couldn't be started"
          },
          "steam": {
-            "missing": "Steam isn't installed on this device"
+            "missing": "Steam isn't installed on this device",
+            "start-failed": "Steam didn't start. Open Steam, sign in and try again"
          },
          "oculus": {
             "missing": "The Oculus client isn't installed on this device"
