@@ -1036,6 +1036,15 @@
          "optionsOn": "On {name}"
       },
       "advanced": "Advanced",
+      "buttons": {
+         "edit": "Customise launch buttons",
+         "title": "Launch buttons",
+         "reset": "Reset",
+         "show": "Show {name}",
+         "hide": "Hide {name}",
+         "up": "Move {name} up",
+         "down": "Move {name} down"
+      },
       "flags": {
          "oculus-mode": {
             "label": "Oculus mode",

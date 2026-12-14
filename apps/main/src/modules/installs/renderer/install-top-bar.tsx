@@ -16,7 +16,8 @@ import {
    LaunchNotices,
    LaunchOptions,
    LaunchProgress,
-   LaunchProton
+   LaunchProton,
+   useLaunchButtons
 } from '@/modules/launch/renderer/launch-controls';
 import type { InstallLaunch } from '@/modules/launch/renderer/use-install-launch';
 import { demoTargetId } from '@/modules/targets/contract';
@@ -49,6 +50,7 @@ export function InstallTopBar({
    const launchCopy = useTranslations('launch.choice');
    const copyCopy = useTranslations('installs.mirror');
    const common = useTranslations('common');
+   const buttons = useLaunchButtons(launch, detail.version);
    const elsewhere = destinations?.elsewhere ?? null;
 
    return (
@@ -120,7 +122,7 @@ export function InstallTopBar({
                                  {launchCopy('optionsOn', { name: elsewhere.target.name })}
                               </span>
                            ) : null}
-                           <LaunchOptions launch={launch} />
+                           <LaunchOptions launch={launch} buttons={buttons} />
                         </>
                      )}
                   </div>
@@ -128,7 +130,7 @@ export function InstallTopBar({
                   <LaunchChoice launch={launch} destinations={destinations} />
                </div>
 
-               {launch.platform !== 'quest' ? <LaunchAdvanced launch={launch} /> : null}
+               {launch.platform !== 'quest' ? <LaunchAdvanced launch={launch} hidden={buttons.hidden} /> : null}
             </div>
          </Collapsible>
 

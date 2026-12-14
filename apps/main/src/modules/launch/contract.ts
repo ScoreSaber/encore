@@ -1,3 +1,4 @@
+import semver from 'semver';
 import { z } from 'zod';
 
 import { hasControlCharacter } from '@/lib/control-characters';
@@ -193,8 +194,11 @@ export function launchPlatformFor(platform: NodeJS.Platform): LaunchPlatform {
    return 'other';
 }
 
-export function launchFlagsFor(platform: LaunchPlatform, steamFrame: boolean): readonly LaunchFlag[] {
-   return steamFrame ? steamFrameLaunchFlags : platformLaunchFlags[platform];
+export function launchFlagsFor(platform: LaunchPlatform, steamFrame: boolean, version: string | null): readonly LaunchFlag[] {
+   if (steamFrame) return steamFrameLaunchFlags;
+   const flags = platformLaunchFlags[platform];
+   const game = semver.coerce(version);
+   return game && semver.gt(game, '1.29.1') ? flags.filter((flag) => flag !== 'oculus-mode') : flags;
 }
 
 export function createDefaultLaunchOptions(): LaunchOptions {

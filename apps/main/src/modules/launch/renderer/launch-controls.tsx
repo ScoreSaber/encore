@@ -1,13 +1,19 @@
+import { useState } from 'react';
+
 import {
    Bug,
+   ChevronDown,
    ChevronRight,
+   ChevronUp,
    Cpu,
    Eye,
+   EyeOff,
    Loader2,
    MemoryStick,
    Monitor,
    Play,
    ScrollText,
+   Settings2,
    ShieldCheck,
    SkipForward,
    SlidersHorizontal,
@@ -22,12 +28,15 @@ import { Button } from '@/components/ui/button';
 import { CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 import { formatLaunchArgs, launchFlagsFor, type ReadyLaunchPreview } from '@/modules/launch/contract';
 import { ProtonFolderField } from '@/modules/launch/renderer/proton-folder-field';
 import type { InstallLaunch } from '@/modules/launch/renderer/use-install-launch';
+import { createDefaultLaunchButtons, type AppSettings } from '@/modules/settings/contract';
+import { useSettings } from '@/modules/settings/renderer/use-settings';
 import { demoTargetId } from '@/modules/targets/contract';
 
 const optionIcons = {
@@ -43,7 +52,9 @@ const optionIcons = {
    'close-encore': MemoryStick
 };
 
-const launchOptionOrder: (keyof typeof optionIcons)[] = [
+type LaunchButton = keyof typeof optionIcons;
+const defaultButtons = createDefaultLaunchButtons();
+const launchOptionOrder: LaunchButton[] = [
    'editor',
    'oculus-mode',
    'skip-steam',
@@ -111,36 +122,102 @@ export function LaunchProgress({ launch }: { launch: InstallLaunch }) {
    );
 }
 
-export function LaunchOptions({ launch }: { launch: InstallLaunch }) {
-   const disabled = launch.launching || !launch.ready;
-   const supportedFlags = launchFlagsFor(launch.platform, launch.steamFrame);
-   const options = launchOptionOrder.filter((option) => {
+export function useLaunchButtons(launch: InstallLaunch, version: string | null) {
+   const settings = useSettings();
+   const [demoButtons, setDemoButtons] = useState(defaultButtons);
+   const demo = launch.targetId === demoTargetId;
+   const layout = demo ? demoButtons : (settings.snapshot?.app.launchButtons ?? defaultButtons);
+   const order = [...new Set([...layout.order, ...launchOptionOrder])];
+   const supportedFlags = launchFlagsFor(launch.platform, launch.steamFrame, version);
+   const options = order.filter((option) => {
       if (option === 'run-as-admin') return launch.platform === 'windows';
       if (option === 'close-encore') return launch.platform === 'windows' || launch.platform === 'linux';
       return supportedFlags.includes(option);
    });
 
-   return options.map((option) => (
-      <LaunchOption
-         key={option}
-         option={option}
-         pressed={
-            option === 'run-as-admin'
-               ? launch.options.runAsAdmin
-               : option === 'close-encore'
-                 ? launch.options.closeEncore
-                 : launch.options.flags.includes(option)
-         }
-         disabled={disabled}
-         onPressedChange={(pressed) =>
-            option === 'run-as-admin'
-               ? launch.setRunAsAdmin(pressed)
-               : option === 'close-encore'
-                 ? launch.setCloseEncore(pressed)
-                 : launch.toggleFlag(option, pressed)
-         }
-      />
-   ));
+   function save(launchButtons: AppSettings['launchButtons']) {
+      if (demo) setDemoButtons(launchButtons);
+      else void settings.updateApp({ launchButtons });
+   }
+
+   return {
+      options,
+      hidden: options.filter((option) => layout.hidden.includes(option)),
+      toggle(option: LaunchButton) {
+         const hidden = layout.hidden.includes(option) ? layout.hidden.filter((id) => id !== option) : [...layout.hidden, option];
+         save({ ...layout, hidden });
+      },
+      move(option: LaunchButton, neighbour: LaunchButton | undefined) {
+         if (!neighbour) return;
+         save({ ...layout, order: order.with(order.indexOf(option), neighbour).with(order.indexOf(neighbour), option) });
+      },
+      reset: () => save(defaultButtons)
+   };
+}
+
+export function LaunchOptions({ launch, buttons }: { launch: InstallLaunch; buttons: ReturnType<typeof useLaunchButtons> }) {
+   const t = useTranslations('launch');
+   if (!buttons.options.length) return null;
+
+   return (
+      <>
+         <Popover>
+            <Tooltip>
+               <TooltipTrigger render={<PopoverTrigger render={<Button variant="menu" size="icon-sm" aria-label={t('buttons.edit')} />} />}>
+                  <Settings2 />
+               </TooltipTrigger>
+               <TooltipContent>{t('buttons.edit')}</TooltipContent>
+            </Tooltip>
+            <PopoverContent align="start" className="max-h-(--available-height) overflow-y-auto" aria-label={t('buttons.edit')}>
+               <div className="mb-2 flex items-center justify-between">
+                  <span className="text-sm font-medium">{t('buttons.title')}</span>
+                  <Button variant="menu" size="xs" onClick={buttons.reset}>
+                     {t('buttons.reset')}
+                  </Button>
+               </div>
+               {buttons.options.map((option, index) => {
+                  const name = t(`flags.${option}.label`);
+                  const hidden = buttons.hidden.includes(option);
+                  const previous = buttons.options[index - 1];
+                  const next = buttons.options[index + 1];
+                  return (
+                     <div key={option} className="flex items-center gap-1">
+                        <Button
+                           variant={hidden ? 'menu' : 'ghost'}
+                           size="sm"
+                           className="min-w-0 flex-1 justify-start"
+                           aria-label={t(hidden ? 'buttons.show' : 'buttons.hide', { name })}
+                           onClick={() => buttons.toggle(option)}
+                        >
+                           {hidden ? <EyeOff /> : <Eye />}
+                           <span className="truncate">{name}</span>
+                        </Button>
+                        <Button
+                           variant="menu"
+                           size="icon-sm"
+                           aria-label={t('buttons.up', { name })}
+                           disabled={!previous}
+                           onClick={() => buttons.move(option, previous)}
+                        >
+                           <ChevronUp />
+                        </Button>
+                        <Button
+                           variant="menu"
+                           size="icon-sm"
+                           aria-label={t('buttons.down', { name })}
+                           disabled={!next}
+                           onClick={() => buttons.move(option, next)}
+                        >
+                           <ChevronDown />
+                        </Button>
+                     </div>
+                  );
+               })}
+            </PopoverContent>
+         </Popover>
+         {buttons.options.map((option) => (buttons.hidden.includes(option) ? null : <LaunchOption key={option} option={option} launch={launch} />))}
+      </>
+   );
 }
 
 export function LaunchAdvancedTrigger() {
@@ -155,13 +232,20 @@ export function LaunchAdvancedTrigger() {
    );
 }
 
-export function LaunchAdvanced({ launch }: { launch: InstallLaunch }) {
+export function LaunchAdvanced({ launch, hidden }: { launch: InstallLaunch; hidden: LaunchButton[] }) {
    const t = useTranslations('launch');
    const disabled = launch.launching || !launch.ready;
 
    return (
       <CollapsibleContent>
          <div className="flex flex-col gap-3 pb-1">
+            {hidden.length > 0 ? (
+               <div className="flex flex-wrap gap-2">
+                  {hidden.map((option) => (
+                     <LaunchOption key={option} option={option} launch={launch} />
+                  ))}
+               </div>
+            ) : null}
             <LaunchProton launch={launch} when="ready" />
             <div className="flex flex-col gap-1.5">
                <Label htmlFor="launch-line" size="sm">
@@ -226,24 +310,32 @@ export function LaunchNotices({ launch }: { launch: InstallLaunch }) {
    );
 }
 
-function LaunchOption({
-   option,
-   pressed,
-   disabled,
-   onPressedChange
-}: {
-   option: keyof typeof optionIcons;
-   pressed: boolean;
-   disabled: boolean;
-   onPressedChange: (pressed: boolean) => void;
-}) {
+function LaunchOption({ option, launch }: { option: LaunchButton; launch: InstallLaunch }) {
    const t = useTranslations('launch');
    const Icon = optionIcons[option];
 
    return (
       <Tooltip>
          <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
-            <Toggle variant="accent" size="xs" pressed={pressed} disabled={disabled} onPressedChange={onPressedChange}>
+            <Toggle
+               variant="accent"
+               size="xs"
+               pressed={
+                  option === 'run-as-admin'
+                     ? launch.options.runAsAdmin
+                     : option === 'close-encore'
+                       ? launch.options.closeEncore
+                       : launch.options.flags.includes(option)
+               }
+               disabled={launch.launching || !launch.ready}
+               onPressedChange={(pressed) =>
+                  option === 'run-as-admin'
+                     ? launch.setRunAsAdmin(pressed)
+                     : option === 'close-encore'
+                       ? launch.setCloseEncore(pressed)
+                       : launch.toggleFlag(option, pressed)
+               }
+            >
                <Icon />
                {t(`flags.${option}.label`)}
             </Toggle>

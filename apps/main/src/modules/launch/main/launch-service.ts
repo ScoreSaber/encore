@@ -100,9 +100,9 @@ export function createLaunchService(options: LaunchServiceOptions) {
       const parsed = launchOptionsSchema.safeParse(request.options);
       if (!parsed.success) return unavailableLaunchPreview(request, 'invalid-options');
 
-      const launchOptions = supportedLaunchOptions(parsed.data);
       const install = await options.registry.get(request.installId);
       if (!install) return unavailableLaunchPreview(request, 'not-found');
+      const launchOptions = supportedLaunchOptions(parsed.data, install.version);
 
       const executablePath = beatSaberExecutablePath(install.path);
       const exists = await pathExists(executablePath);
@@ -368,8 +368,8 @@ export function createLaunchService(options: LaunchServiceOptions) {
       stopIfBlocked();
    }
 
-   function supportedLaunchOptions(launchOptions: LaunchOptions): LaunchOptions {
-      const supportedFlags = launchFlagsFor(platform, runtime.steamFrame);
+   function supportedLaunchOptions(launchOptions: LaunchOptions, version: string | null = null): LaunchOptions {
+      const supportedFlags = launchFlagsFor(platform, runtime.steamFrame, version);
 
       return {
          ...launchOptions,
