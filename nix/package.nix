@@ -36,7 +36,7 @@ stdenv.mkDerivation (finalAttrs: {
     inherit pnpm;
     fetcherVersion = 5;
     # updated by .github/workflows/nix-pnpm-hash.yml
-    hash = "sha256-j2GX6qLIdkrDHfeYEVTE6JgNRSnKOa539/Ypc4iQIdE=";
+    hash = "sha256-j2GX6qLIdkrDHfeYEVTE6JgNRSnKOa539/Ypc4iQId1=";
   };
 
   nativeBuildInputs = [
