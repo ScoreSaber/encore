@@ -168,7 +168,7 @@ export function AddInstallDialog({
                {phase === 'catalog-unavailable' ? (
                   <>
                      <p>{t('catalog.unavailable')}</p>
-                     {catalog?.problem ? <p className="text-muted-foreground text-xs break-all">{catalog.problem.message}</p> : null}
+                     {downloader.catalogError ? <p className="text-muted-foreground text-xs break-all">{downloader.catalogError}</p> : null}
                   </>
                ) : null}
 
@@ -180,6 +180,7 @@ export function AddInstallDialog({
                            <p className="text-muted-foreground mt-1 text-xs">{t('stores.steam.requirements', { name })}</p>
                         ) : null}
                      </div>
+                     {downloader.catalogError ? <WarningLine>{downloader.catalogError}</WarningLine> : null}
                      <ScrollArea variant="framed" className="h-72">
                         <VersionList
                            versions={catalog.versions}

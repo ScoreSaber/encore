@@ -244,7 +244,7 @@ function InstallDetail({ targetId, installId }: { targetId: TargetId; installId:
                      />
                   }
                   tabs={
-                     <TabsList variant="line" className="max-w-full overflow-x-auto max-sm:hidden">
+                     <TabsList variant="line" className="max-sm:hidden">
                         {tabs.map((tab) => (
                            <TabsTrigger key={tab} value={tab}>
                               {t(`detail.tabs.${tab}`)}
