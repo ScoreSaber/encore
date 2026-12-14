@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { installIdSchema } from '@/modules/installs/contract';
-import { launchOptionsSchema, launchRecordSchema } from '@/modules/launch/contract';
+import { launchFlags, launchOptionsSchema, launchRecordSchema } from '@/modules/launch/contract';
 import { defaultModSourceResolutionSettings, modRepositoryRecordSchema, modSourceResolutionSettingsSchema } from '@/modules/mods/contract';
 import { defaultReceiverPort, receiverBindHostSchema, receiverPortSchema } from '@/modules/receiver/address';
 import { customSharedFolderSchema } from '@/modules/shared-content/contract';
@@ -59,8 +59,14 @@ const modGroupSettingsSchema = z.object({
    collapsed: z.array(z.string().trim().min(1))
 });
 
-export function createDefaultModGroupSettings() {
+export function createDefaultModGroupSettings(): AppSettings['modGroups'] {
    return { order: [], collapsed: ['category:library'] };
+}
+
+const launchButtonSchema = z.enum([...launchFlags, 'run-as-admin', 'close-encore']);
+
+export function createDefaultLaunchButtons(): AppSettings['launchButtons'] {
+   return { order: [], hidden: [] };
 }
 
 const linkDestinationSchema = z.object({
@@ -91,6 +97,7 @@ export const appSettingsSchema = z.object({
    startAtLogin: z.boolean(),
    combineInstalls: z.boolean(),
    launchVia: z.record(z.string(), z.string()),
+   launchButtons: z.object({ order: z.array(launchButtonSchema), hidden: z.array(launchButtonSchema) }),
    dismissedHints: z.array(z.string()),
    modGroups: modGroupSettingsSchema,
    linkHandling: linkHandlingSettingsSchema
@@ -178,6 +185,7 @@ export function createDefaultAppSettings(): AppSettings {
       startAtLogin: false,
       combineInstalls: false,
       launchVia: {},
+      launchButtons: createDefaultLaunchButtons(),
       dismissedHints: [],
       modGroups: createDefaultModGroupSettings(),
       linkHandling: { launchWithoutAsking: false, downloadInstalls: [] }

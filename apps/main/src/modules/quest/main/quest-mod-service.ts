@@ -32,12 +32,11 @@ import type { ModRepositoryService } from '@/modules/mods/main/repo-service';
 import type { OperationSerializable, OperationSnapshot } from '@/modules/operations/contract';
 import type { CreateOperationInput, OperationRegistry } from '@/modules/operations/main/operation-registry';
 import { questInstallId } from '@/modules/quest/contract';
-import { openQmod } from '@/modules/quest/main/qmod';
+import { inspectQmod } from '@/modules/quest/main/qmod';
 import type { QuestDeviceService } from '@/modules/quest/main/quest-device-service';
 import { createQuestModCatalog, type QuestModCatalog } from '@/modules/quest/main/quest-mod-catalog';
 import {
    defaultQuestDownload,
-   localQmod,
    prepareInstall,
    toQueuedQmod,
    validateQmod,
@@ -52,20 +51,13 @@ import {
 import {
    describeScan,
    installedRecords,
-   readLegacyQuestDependencies,
+   inspectLegacyQuestPackage,
    readQuestMods,
    recordModId,
    type QuestScan
 } from '@/modules/quest/main/quest-mod-records';
 import type { QuestMutationLock } from '@/modules/quest/main/quest-mutation-lock';
-import {
-   questEarlyModsDir,
-   questLateModsDir,
-   questLibsDir,
-   questModDataDir,
-   questModloaderDir,
-   questPackagePath
-} from '@/modules/quest/main/quest-paths';
+import { questEarlyModsDir, questLateModsDir, questLibsDir, questModDataDir, questModloaderDir } from '@/modules/quest/main/quest-paths';
 import type { TargetId, TargetRequest } from '@/modules/targets/contract';
 
 import { stat } from 'node:fs/promises';
@@ -299,7 +291,7 @@ export function createQuestModService(options: {
 
    async function install(job: QuestModJob, queue: QueuedQmod[]) {
       const installed = await Result.gen(async function* () {
-         const scan = yield* Result.await(scanMods(job.context, false));
+         const scan = yield* Result.await(scanMods(job.context, true));
          const prepared = yield* Result.await(prepareInstall(job, queue, installedRecords(scan)));
          return writeInstall(job, prepared, scan.records);
       });
@@ -320,7 +312,7 @@ export function createQuestModService(options: {
                remaining.filter((record) => !scan.missing.has(record.id))
             )
          );
-         if (prepared.some(({ manifest }) => removedRecords.some((record) => record.id === manifest.id))) {
+         if (prepared.some(({ record }) => removedRecords.some((removed) => removed.id === record.id))) {
             return Result.err(createProblem('quest.mods.conflicting-changes'));
          }
          if (job.signal.aborted) return Result.err(createProblem('quest.install.cancelled'));
@@ -357,31 +349,32 @@ export function createQuestModService(options: {
       scan: QuestScan
    ): Promise<Result<ReadyModUninstallPreview, ModProblem>> {
       const externalIds = new Set(request.externalIds);
+      const records = request.scope === 'all' ? scan.records : installedRecords(scan);
       const selected =
          request.scope === 'all'
-            ? scan.records
-            : scan.records.filter((record) => request.modIds.includes(recordModId(record, scan)) || externalIds.has(`record:${record.id}`));
+            ? records
+            : records.filter((record) => request.modIds.includes(recordModId(record, scan)) || externalIds.has(`record:${record.id}`));
       const external =
          request.scope === 'all' ? scan.external : scan.external.filter((file) => externalIds.has(file.id) && !file.id.startsWith('record:'));
       if (selected.length === 0 && external.length === 0 && request.scope === 'selection') return Result.err({ issue: 'nothing-selected' });
 
       let removals = selected;
       if (request.scope === 'selection' && selected.length > 0) {
-         const recordsById = new Map(scan.records.map((record) => [record.id, record]));
-         const packageIdsByModId = new Map(scan.records.map((record) => [recordModId(record, scan), record.id]));
+         const recordsById = new Map(records.map((record) => [record.id, record]));
+         const packageIdsByModId = new Map(records.map((record) => [recordModId(record, scan), record.id]));
          const dependencies = new Map<string, string[]>();
-         const legacy = scan.records.filter((record) => record.requiredDependencies === undefined);
+         const legacy = records.filter((record) => record.requiredDependencies === undefined);
          if (legacy.length > 0) {
             const inspected = await withStaging(options.stagingRoot, async (staging) => {
                for (const record of legacy) {
-                  const required = await readLegacyQuestDependencies(context.connection, record, staging, modContentLimits.maxArchiveBytes);
-                  if (required) dependencies.set(record.id, required);
+                  const pkg = await inspectLegacyQuestPackage(context.connection, record, staging);
+                  if (pkg) dependencies.set(record.id, pkg.manifest.requiredDependencies);
                }
                return Result.ok(undefined);
             });
             if (Result.isError(inspected)) return Result.err({ issue: 'inspect-failed', detail: inspected.error.message });
          }
-         for (const record of scan.records) {
+         for (const record of records) {
             if (dependencies.has(record.id)) continue;
             const entry = context.index.byModId.get(recordModId(record, scan));
             dependencies.set(record.id, record.requiredDependencies ?? (entry?.dependencies ?? []).flatMap((id) => packageIdsByModId.get(id) ?? []));
@@ -503,22 +496,20 @@ export function createQuestModService(options: {
          return invalid(request, { issue: 'unsupported-file', detail: translate('quest.operations.importTooLarge') });
       }
 
-      const opened = await openQmod(request.sourcePath);
-      if (Result.isError(opened)) return invalid(request, { issue: 'unsupported-file', detail: opened.error.message });
+      const inspected = await inspectQmod(request.sourcePath);
+      if (Result.isError(inspected)) return invalid(request, { issue: 'unsupported-file', detail: inspected.error.message });
 
-      const manifest = opened.value.manifest;
-      opened.value.close();
-      const compatible = validateQmod(context.gameVersion, localQmod(request.sourcePath, manifest.name), manifest);
-      if (Result.isError(compatible)) return invalid(request, { issue: 'unsupported-file', detail: compatible.error.message });
+      const record = validateQmod(context.gameVersion, inspected.value.manifest);
+      if (Result.isError(record)) return invalid(request, { issue: 'unsupported-file', detail: record.error.message });
 
       return {
          status: 'ok',
          installId: request.installId,
          sourcePath: request.sourcePath,
          kind: 'qmod',
-         name: manifest.name,
+         name: record.value.name,
          sizeBytes: info.value.size,
-         destinationPath: questPackagePath(manifest.id),
+         destinationPath: record.value.packagePath,
          warnings: ['unverified-source']
       };
    }
@@ -543,7 +534,7 @@ export function createQuestModService(options: {
          await dispose();
          return Result.err(lock.error);
       }
-      const queue = [localQmod(previewed.sourcePath, previewed.name)];
+      const queue = [{ id: previewed.name, name: previewed.name, localPath: previewed.sourcePath }];
       const operation = options.operations.start(
          {
             kind: 'import',
@@ -585,7 +576,7 @@ export function createQuestModService(options: {
       if (Result.isError(connection)) return Result.err({ issue: 'inspect-failed', detail: connection.error.message });
 
       const gameVersion = connection.value.gameVersion;
-      if (!gameVersion) return Result.err({ issue: 'unknown-version' });
+      if (!gameVersion || !/^\d[\w.-]*$/.test(gameVersion)) return Result.err({ issue: 'unknown-version' });
 
       const index = refresh ? await catalog.refresh(gameVersion, { requiredCore: input.requiredCore }) : await catalog.get(gameVersion);
       if (Result.isOk(index)) return Result.ok({ targetId: request.targetId, connection: connection.value, gameVersion, index: index.value });

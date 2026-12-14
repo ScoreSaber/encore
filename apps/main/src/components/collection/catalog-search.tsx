@@ -2,12 +2,11 @@ import { useState, type ReactNode } from 'react';
 
 import { useQuery, type QueryKey } from '@tanstack/react-query';
 import { ExternalLink, Search } from 'lucide-react';
-import { useTranslations } from 'use-intl';
 
 import { CopyPathContextMenu } from '@/components/copy-path-context-menu';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
 import { TargetCallError } from '@/renderer/ipc-result';
@@ -91,17 +90,16 @@ export function CatalogSearchDialog<Item, Issue>({
    children: (item: Item) => ReactNode;
    onOpenChange: (open: boolean) => void;
 }) {
-   const common = useTranslations('common');
    const { state } = search;
 
    return (
       <Dialog open onOpenChange={onOpenChange}>
-         <DialogContent className="sm:max-w-2xl">
-            <DialogHeader>
-               <div className="flex items-baseline gap-3">
+         <DialogContent className="flex h-[86dvh] flex-col overflow-hidden sm:grid sm:h-auto sm:max-w-2xl sm:overflow-y-auto">
+            <DialogHeader className="shrink-0">
+               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <DialogTitle>{labels.title}</DialogTitle>
                   <CopyPathContextMenu pathType="url" value={browse.url}>
-                     <Button type="button" variant="link-muted" className="h-auto p-0 text-xs font-normal" onClick={browse.open}>
+                     <Button type="button" variant="link-muted" size="inline" onClick={browse.open}>
                         {labels.browse}
                         <ExternalLink className="size-3" />
                      </Button>
@@ -111,6 +109,7 @@ export function CatalogSearchDialog<Item, Issue>({
             </DialogHeader>
 
             <form
+               className="shrink-0"
                onSubmit={(event) => {
                   event.preventDefault();
                   if (disabled) return;
@@ -125,14 +124,14 @@ export function CatalogSearchDialog<Item, Issue>({
                      aria-label={labels.placeholder}
                      onChange={(event) => search.setQuery(event.target.value)}
                   />
-                  <Button type="submit" disabled={state.status === 'searching' || disabled}>
+                  <Button type="submit" className="shrink-0" disabled={state.status === 'searching' || disabled}>
                      <Search data-icon="inline-start" />
                      {labels.submit}
                   </Button>
                </div>
             </form>
 
-            <div className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto sm:h-96 sm:flex-none">
                {state.status === 'searching' ? <LoadingPanel /> : null}
 
                {state.status === 'failed' ? (
@@ -144,21 +143,29 @@ export function CatalogSearchDialog<Item, Issue>({
                {state.status === 'ok' ? state.items.map((item) => <div key={itemKey(item)}>{children(item)}</div>) : null}
             </div>
 
-            <DialogFooter>
-               {state.status === 'ok' ? (
-                  <div className="mr-auto flex gap-2">
-                     <Button type="button" variant="outline" size="sm" disabled={state.page === 0} onClick={() => search.goToPage(state.page - 1)}>
-                        {labels.previous}
-                     </Button>
-                     <Button type="button" variant="outline" size="sm" disabled={!state.hasMore} onClick={() => search.goToPage(state.page + 1)}>
-                        {labels.next}
-                     </Button>
-                  </div>
-               ) : null}
+            <DialogFooter className="shrink-0 flex-row items-center justify-between">
+               <div className="flex gap-2">
+                  <Button
+                     type="button"
+                     variant="outline"
+                     size="sm"
+                     disabled={state.status !== 'ok' || state.page === 0}
+                     onClick={() => state.status === 'ok' && search.goToPage(state.page - 1)}
+                  >
+                     {labels.previous}
+                  </Button>
+                  <Button
+                     type="button"
+                     variant="outline"
+                     size="sm"
+                     disabled={state.status !== 'ok' || !state.hasMore}
+                     onClick={() => state.status === 'ok' && search.goToPage(state.page + 1)}
+                  >
+                     {labels.next}
+                  </Button>
+               </div>
 
-               <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-                  {common('close')}
-               </Button>
+               <DialogCloseButton onClick={() => onOpenChange(false)} />
             </DialogFooter>
          </DialogContent>
       </Dialog>

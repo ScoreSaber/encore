@@ -166,9 +166,9 @@ async function writeAsset(path: string, data: Uint8Array) {
 }
 
 function downloadFailed(detail: string) {
-   return Result.err<never, Problem>(createProblem('arm64.download-failed', { detail }));
+   return Result.err(createProblem('arm64.download-failed', { detail }));
 }
 
 function verifyFailed(detail: string) {
-   return Result.err<never, Problem>(createProblem('arm64.verify-failed', { detail }));
+   return Result.err(createProblem('arm64.verify-failed', { detail }));
 }

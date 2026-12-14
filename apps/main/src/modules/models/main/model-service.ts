@@ -27,7 +27,8 @@ import {
    type ModelOperationResult,
    type ModelSearchRequest,
    type ModelSearchResult,
-   type ModelSelectionRequest
+   type ModelSelectionRequest,
+   type ReadyModelDeletePreview
 } from '@/modules/models/contract';
 import { createBeatModsAssetCatalog, modelDownloadHosts } from '@/modules/models/main/beatmods-assets';
 import { exportModelsToZip } from '@/modules/models/main/model-archive';
@@ -65,8 +66,6 @@ type ModelServiceOptions = {
 };
 
 export type ModelService = ReturnType<typeof createModelService>;
-
-type ReadyDeletePreview = Extract<ModelDeletePreview, { status: 'ok' }>;
 
 type ResolvedSelection = { status: 'invalid'; issue: ModelActionIssue } | { status: 'ok'; models: LocalModelSummary[] };
 
@@ -189,7 +188,7 @@ export function createModelService(options: ModelServiceOptions) {
       return { ok: true, value: operation };
    }
 
-   async function runDelete(operationId: string, request: ModelSelectionRequest, previewed: ReadyDeletePreview, signal: AbortSignal) {
+   async function runDelete(operationId: string, request: ModelSelectionRequest, previewed: ReadyModelDeletePreview, signal: AbortSignal) {
       const selected = await resolveSelection(request);
       if (selected.status === 'invalid') {
          return options.operations.fail(operationId, createProblem(`models.${selected.issue}`));

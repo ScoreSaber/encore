@@ -44,6 +44,7 @@ const features = tableFeatures({
 
 export type DataTableColumn<T extends RowData> = ColumnDef<typeof features, T>;
 
+const rowHeight = 48;
 type SortLabel = NonNullable<React.AriaAttributes['aria-sort']>;
 
 type SortLabels = {
@@ -64,8 +65,6 @@ export function DataTable<T extends RowData>({
    getRowId,
    label,
    tableId,
-   defaultSorting = [],
-   rowHeight = 48,
    rowProps,
    virtual = true,
    className
@@ -75,17 +74,12 @@ export function DataTable<T extends RowData>({
    getRowId: (item: T) => string;
    label: string;
    tableId?: string;
-   defaultSorting?: SortingState;
-   rowHeight?: number;
    rowProps?: (item: T) => Omit<React.ComponentProps<'tr'>, 'style'>;
    virtual?: boolean;
    className?: string;
 }) {
    const scrollRef = useRef<HTMLDivElement>(null);
-   const [sorting, setSorting] = useState<SortingState>(() => {
-      const remembered = tableId ? readTableSorting(tableId) : [];
-      return remembered.length > 0 ? remembered : defaultSorting;
-   });
+   const [sorting, setSorting] = useState<SortingState>(() => (tableId ? readTableSorting(tableId) : []));
    const table = useTable({
       features,
       data,
@@ -118,14 +112,13 @@ export function DataTable<T extends RowData>({
    const paddingBottom = lastRow ? virtualizer.getTotalSize() - lastRow.end : 0;
    const paddingTopStyle: DataTableStyle = { '--data-table-height': `${paddingTop}px` };
    const paddingBottomStyle: DataTableStyle = { '--data-table-height': `${paddingBottom}px` };
-   const tableStyle: DataTableStyle = { '--data-table-min-width': `${table.getTotalSize()}px` };
+   const tableStyle: DataTableStyle = { '--data-table-height': `${rowHeight}px`, '--data-table-min-width': `${table.getTotalSize()}px` };
 
-   const renderRow = (row: Row<typeof features, T>, height: number | undefined) => {
+   const renderRow = (row: Row<typeof features, T>) => {
       const extra = rowProps?.(row.original);
-      const rowStyle: DataTableStyle = { '--data-table-height': height === undefined ? undefined : `${height}px` };
 
       return (
-         <TableRow key={row.id} {...extra} className={cn('h-(--data-table-height)', extra?.className)} style={rowStyle}>
+         <TableRow key={row.id} {...extra} className={cn(virtual && 'h-(--data-table-height)', extra?.className)}>
             {row.getAllCells().map((cell) => {
                const meta = cell.column.columnDef.meta;
 
@@ -222,9 +215,9 @@ export function DataTable<T extends RowData>({
                   ? virtualRows.map((virtualRow) => {
                        const row = rows[virtualRow.index];
 
-                       return row ? renderRow(row, rowHeight) : null;
+                       return row ? renderRow(row) : null;
                     })
-                  : rows.map((row) => renderRow(row, undefined))}
+                  : rows.map(renderRow)}
 
                {paddingBottom > 0 ? (
                   <tr aria-hidden="true">

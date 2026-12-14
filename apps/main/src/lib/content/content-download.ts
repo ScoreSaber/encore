@@ -41,7 +41,7 @@ export async function downloadContent(options: DownloadContentOptions): Promise<
 
    try {
       const response = await requestContent({ ...options, limits, fetchContent }, scope);
-      if (Result.isError(response)) return Result.err<DownloadedContent, ContentProblem>(response.error);
+      if (Result.isError(response)) return Result.err(response.error);
 
       return await streamToFile({ ...options, limits }, response.value.response, response.value.url, scope);
    } finally {
@@ -103,14 +103,12 @@ async function streamToFile(
    const declaredBytes = Number.isFinite(parsedContentLength) && parsedContentLength >= 0 ? parsedContentLength : null;
    if (declaredBytes !== null && declaredBytes > options.limits.maxDownloadBytes) {
       await discardBody(response);
-      return Result.err<DownloadedContent, ContentProblem>(
-         createProblem('content.download.too-large', { detail: `${options.limits.maxDownloadBytes} bytes` })
-      );
+      return Result.err(createProblem('content.download.too-large', { detail: `${options.limits.maxDownloadBytes} bytes` }));
    }
 
    const body = response.body;
    if (!body) {
-      return Result.err<DownloadedContent, ContentProblem>(createProblem('content.download.empty'));
+      return Result.err(createProblem('content.download.empty'));
    }
 
    const prepared = await Result.tryPromise({
@@ -119,7 +117,7 @@ async function streamToFile(
    });
    if (Result.isError(prepared)) {
       await discardBody(response);
-      return Result.err<DownloadedContent, ContentProblem>(prepared.error);
+      return Result.err(prepared.error);
    }
 
    const handle = await Result.tryPromise({
@@ -128,7 +126,7 @@ async function streamToFile(
    });
    if (Result.isError(handle)) {
       await discardBody(response);
-      return Result.err<DownloadedContent, ContentProblem>(handle.error);
+      return Result.err(handle.error);
    }
 
    const hash = createHash('sha256');
@@ -174,12 +172,12 @@ async function streamToFile(
 
    if (Result.isError(streamed)) {
       await removeQuietly(options.destinationPath);
-      return Result.err<DownloadedContent, ContentProblem>(streamed.error);
+      return Result.err(streamed.error);
    }
 
    report(bytesProgress('downloading', bytes, bytes), true);
 
-   return Result.ok<DownloadedContent, ContentProblem>({
+   return Result.ok({
       path: options.destinationPath,
       url: redactUrl(url),
       bytes,

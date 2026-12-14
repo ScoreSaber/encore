@@ -9,10 +9,6 @@ if (platform === 'android' && task === 'update') {
    await writeFile(pluginsFile, plugins.replace('io.capawesome.capacitorjs.plugins.nodejs.NodejsPlugin', 'com.scoresaber.encore.EncoreNodejsPlugin'));
 }
 
-if (platform === 'android' && task === 'copy') {
-   await rm(new URL('../android/app/src/main/assets/public/nodejs/remote.cjs', import.meta.url), { force: true });
-}
-
 if (platform === 'ios' && task === 'copy') {
    await rm(new URL('../ios/App/App/public/nodejs/quest.cjs', import.meta.url), { force: true });
 }

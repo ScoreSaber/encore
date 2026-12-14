@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 import { WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { formatLaunchArgs } from '@/modules/launch/contract';
 import { PreviewRow } from '@/modules/operations/renderer/operation-progress';
@@ -105,9 +105,7 @@ export function DeepLinkLaunchDialog() {
                ) : null}
 
                {state.status === 'rejected' || state.status === 'unavailable' || state.status === 'failed' || state.status === 'started' ? (
-                  <Button type="button" size="sm" onClick={dismiss}>
-                     {common('close')}
-                  </Button>
+                  <DialogCloseButton onClick={dismiss} />
                ) : null}
             </DialogFooter>
          </DialogContent>

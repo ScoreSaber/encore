@@ -154,8 +154,6 @@ export type SupportDiagnosticsBundle = z.infer<typeof supportDiagnosticsBundleSc
 export type SupportExportResult = z.infer<typeof supportExportResultSchema>;
 export type SupportLogOpenResult = z.infer<typeof supportLogOpenResultSchema>;
 
-export type SupportLogSelection = SupportLogReadRequest;
-
 export function unavailableSupportLogExcerpt(issue: SupportLogIssue, detail?: string): SupportLogExcerpt {
    const excerpt: SupportLogExcerpt = { status: 'unavailable', issue };
    if (detail) excerpt.detail = detail;

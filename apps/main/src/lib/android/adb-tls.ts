@@ -77,7 +77,7 @@ export async function startAdbTls(socket: Socket, privateKey: Uint8Array) {
    const features = Buffer.from(`host::features=${ADB_DAEMON_DEFAULT_FEATURES.join(',')}`);
    const header = readPacketHeader(socket);
    socket.write(serializeAdbPacket(AdbCommand.Connect, ADB_DAEMON_VERSION_OMIT_CHECKSUM, maxPayloadSize, features));
-   if ((await header).readUInt32LE(0) !== adbTlsCommand) throw new Error('The device did not offer wireless debugging TLS');
+   if ((await header).readUInt32LE(0) !== adbTlsCommand) return null;
    socket.write(serializeAdbPacket(adbTlsCommand, adbTlsVersion, 0));
    const key = createPrivateKey({ key: Buffer.from(privateKey), format: 'der', type: 'pkcs8' });
    const secure = connect({

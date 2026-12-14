@@ -66,11 +66,13 @@
    "nav": {
       "add": "Add Beat Saber",
       "home": "Home",
+      "menu": "Menu",
       "shared": "Shared content",
       "label": "Main",
       "settings": "Settings"
    },
    "targets": {
+      "demo": "Demo",
       "status": {
          "ready": "Ready",
          "unpaired": "Unpaired",
@@ -96,6 +98,7 @@
    },
    "home": {
       "pageTitle": "Home",
+      "installs": "Installs",
       "links": {
          "title": "Quick links",
          "sections": {
@@ -266,6 +269,22 @@
                "completed": "Encore forgot this install. The folder is untouched",
                "failed": "The install couldn't be forgotten"
             }
+         },
+         "clone": {
+            "action": "Clone",
+            "title": "Clone install",
+            "description": "Encore copies this install into a new folder in your library. Shared content stays linked",
+            "path": "New folder",
+            "name": "{name} copy",
+            "confirm": "Clone install",
+            "preparing": "Preparing the copy",
+            "progress": "Copied {copied} of {total}",
+            "result": {
+               "completed": "The install was cloned",
+               "cancelled": "The clone was cancelled and nothing was added",
+               "failed": "The clone failed"
+            },
+            "operation": "Clone {name}"
          }
       },
       "detail": {
@@ -274,6 +293,7 @@
             "title": "Install not found",
             "description": "This install isn't in the registry anymore. It was deleted or moved outside Encore"
          },
+         "sections": "Install sections",
          "tabs": {
             "mods": "Mods",
             "maps": "Maps",
@@ -286,38 +306,40 @@
          "sync": "Sync from {device}",
          "checking": "Checking the install",
          "title": "Copy {version} from {device}",
-         "description": "Makes this Frame an exact copy of {name} on {device}",
+         "description": "Sets up {name} on this Frame",
          "copies": "Copies Beat Saber {version} with its mods, settings and UserData",
-         "shared": "Shared folders like maps, sabers and bloqs are copied once into this Frame's shared library and linked the same way",
-         "appData": "Beat Saber's own settings and save data come across too",
+         "shared": "Puts maps, sabers and bloqs in this Frame's shared library",
+         "profile": "Merges scores both ways",
          "removes": "Removed from this Frame",
-         "storeRemoval": "Steam asks before it uninstalls its copy",
-         "understand": "I understand anything on this Frame that {device} doesn't have, like its own maps and settings, is replaced",
-         "understandRemovals": "I understand these installs are removed and anything on this Frame that {device} doesn't have is replaced",
+         "storeRemoval": "Steam asks before uninstalling",
+         "understand": "I understand maps and settings already on this Frame get replaced",
+         "understandRemovals": "I understand these installs get removed and maps and settings on this Frame get replaced",
          "confirm": "Copy",
          "preparing": "Getting the file list",
          "progress": "{done} of {total} · {speed}/s",
          "phase": {
             "scanning": "Comparing files",
             "linking": "Linking shared folders",
-            "removing": "Removing the other installs"
+            "removing": "Removing other installs"
          },
-         "done": "This Frame now matches {device}",
-         "cancelled": "The copy was cancelled. Nothing was removed",
+         "done": "Copied from {device}",
+         "cancelled": "Cancelled. Nothing was removed",
          "syncTitle": "Sync from {device}",
-         "syncDescription": "Brings this copy up to date with {name} on {device}",
-         "syncDetail": "Only files that changed move across. Mods, maps and settings added only on this Frame are removed",
-         "later": "After this, Sync from {device} copies only what changed",
+         "syncDescription": "Updates {name} on this Frame",
+         "syncChanged": "Copies only what changed on {device}",
+         "syncKeeps": "Keeps mods and settings you changed on this Frame",
+         "replaceChanges": "Overwrite my Frame changes",
+         "later": "Later syncs only copy what changed",
          "syncConfirm": "Sync",
          "synced": "Up to date with {device}",
-         "combine": "Show it together with {device}'s in the sidebar",
+         "combine": "Group with {device} in the sidebar",
          "open": "Open it",
-         "steamAsks": "Steam now asks to uninstall its own copy. Choose Uninstall to finish, the copy Encore made stays",
-         "proton": "Steam is also installing Proton, which Beat Saber needs to start on this Frame",
+         "steamAsks": "Steam will ask to uninstall its copy. Choose Uninstall, Encore's copy stays",
+         "proton": "Steam is installing Proton, which Beat Saber needs on this Frame",
          "titleMany": "Copy {count} versions from {device}",
-         "descriptionMany": "Makes this Frame an exact copy of {versions} on {device}",
-         "syncDescriptionMany": "Brings {versions} up to date with {device}",
-         "copiesMany": "Copies Beat Saber {versions}, each with its mods, settings and UserData",
+         "descriptionMany": "Sets up {versions} on this Frame",
+         "syncDescriptionMany": "Updates {versions} on this Frame",
+         "copiesMany": "Copies Beat Saber {versions} with their mods, settings and UserData",
          "hint": "Play {version} standalone on this Frame too. Copying it brings its mods, maps and settings"
       }
    },
@@ -370,6 +392,9 @@
          "noOther": "Connect another device or headset to sync maps with it",
          "checking": "Comparing maps",
          "inSync": "Both installs already have the same maps",
+         "profile": "Merges scores and settings too",
+         "merging": "Merging scores",
+         "profileFailed": "Maps are in sync, but scores couldn't be merged. Sync again",
          "counts": "{send, plural, =0 {Nothing to send} one {# map to send} other {# maps to send}} · {receive, plural, =0 {nothing to receive} one {# to receive} other {# to receive}}",
          "preparing": "Getting ready",
          "done": "Maps are in sync",
@@ -381,7 +406,7 @@
             "wifi": "Wi-Fi",
             "usb": "USB"
          },
-         "slow": "Each map travels through this computer over the network twice, so this can be slow.",
+         "slow": "Each map travels through this {device, select, phone {phone} other {computer}} over the network twice, so this can be slow.",
          "slowWifi": "Plugging the Quest into this computer with USB is faster.",
          "slowSameHost": "Syncing from Encore on {host} is faster.",
          "progress": "{done} of {total}",
@@ -994,6 +1019,8 @@
       "start": "Launch Beat Saber",
       "choice": {
          "action": "Launch Beat Saber",
+         "simulate": "Simulate launch",
+         "simulated": "Beat Saber launch simulated",
          "standaloneAction": "Play standalone",
          "streamAction": "Stream Beat Saber",
          "standalone": "Play standalone on this Frame",
@@ -1009,6 +1036,15 @@
          "optionsOn": "On {name}"
       },
       "advanced": "Advanced",
+      "buttons": {
+         "edit": "Customise launch buttons",
+         "title": "Launch buttons",
+         "reset": "Reset",
+         "show": "Show {name}",
+         "hide": "Hide {name}",
+         "up": "Move {name} up",
+         "down": "Move {name} down"
+      },
       "flags": {
          "oculus-mode": {
             "label": "Oculus mode",
@@ -1170,8 +1206,10 @@
       "summary": "{count, plural, =0 {No mods for Beat Saber {version} on {platform}} one {# mod for Beat Saber {version} on {platform}} other {# mods for Beat Saber {version} on {platform}}}",
       "size": "Size",
       "moreActions": "More mod actions",
+      "select": "Select",
+      "all": "All",
       "selectFromInstall": {
-         "action": "Select from install",
+         "action": "From install",
          "title": "Select mods from install",
          "description": "Select another install and Encore will tick its installed mods when they are available for this install",
          "install": "Install",
@@ -1593,6 +1631,14 @@
             "renameTitle": "Rename device",
             "renameAction": "Rename"
          },
+         "demo": {
+            "advanced": "Advanced",
+            "title": "Demo mode",
+            "description": "Try Encore with two empty Beat Saber installs. Browse live catalogues and simulate changes without a PC",
+            "start": "Start demo",
+            "end": "End demo",
+            "reset": "Ending the demo clears your changes"
+         },
          "remotes": {
             "loadError": "Encore couldn't read the connected device list",
             "forgetConfirm": {
@@ -1628,6 +1674,7 @@
                "code": "Pairing code",
                "deviceName": "This device name",
                "defaultDeviceName": "Encore desktop",
+               "defaultMobileDeviceName": "Encore mobile",
                "pair": "Pair",
                "pairing": "Pairing"
             },
@@ -1640,7 +1687,8 @@
             "scan": {
                "start": "Scan code",
                "type": "Type it instead",
-               "hint": "Choose Show QR code on the other device, then look straight at it",
+               "hint": "Choose Show QR code on the other device, then point the camera at it",
+               "headsetHint": "Choose Show QR code on the other device, then look straight at it",
                "failed": "The camera couldn't be opened",
                "permission": "Allow headset camera access to scan a pairing code",
                "wrongCode": "That QR code isn't an Encore pairing code",
@@ -1716,7 +1764,7 @@
       "invalidAddress": "Enter a headset address with a port",
       "forget": "Forget headset",
       "headsetStatus": {
-         "connected": "{connection, select, wifi {{address, select, none {Connected over Wi-Fi} other {Connected over Wi-Fi at {address}}}} remote {Connected through {via}} other {Connected by USB}}",
+         "connected": "{connection, select, wifi {Connected over Wi-Fi} remote {Connected through {via}} other {Connected by USB}}",
          "unpaired": "Waiting for you to allow debugging in the headset",
          "offline": "{connection, select, wifi {Offline. Put it on to reconnect over Wi-Fi} remote {Offline. Usually connected through {via}} usb {Offline. Plug it in with USB to reconnect} other {Not connected}}"
       },
@@ -1725,6 +1773,7 @@
          "unpairedTitle": "Allow debugging on {name}",
          "unpaired": "Put the headset on and choose Allow when it asks",
          "description": "{connection, select, wifi {It connects over Wi-Fi. Put it on to wake it, or plug it into this computer with USB} remote {It's connected through {via}. Make sure Encore is open there, or plug the headset into this computer with USB} usb {It was set up with a USB cable. Plug it into this computer to manage it} other {Plug it into this computer with USB or set it up again}}",
+         "phoneDescription": "{connection, select, remote {It's connected through {via}. Make sure Encore is open there} other {It connects over Wi-Fi. Put it on to wake it and keep it on the same network as this phone}}",
          "setup": "Set up again",
          "refresh": "Check again",
          "forget": "Forget headset"
@@ -1776,7 +1825,7 @@
             "body": "Manage mods from the headset or use it as an Encore remote"
          },
          "bluetooth": {
-            "hint": "No cable needed. Sign in once with the Meta account that owns the Quest and Encore turns on developer mode and wireless debugging over Bluetooth. This computer stays allowed after that",
+            "hint": "No cable needed. Sign in once with the Meta account that owns the Quest and Encore turns on developer mode and wireless debugging over Bluetooth. This device stays allowed after that",
             "start": "Sign in with Meta",
             "code": "Sign in at meta.com and enter this code",
             "waiting": "Encore continues once you've signed in",
@@ -1833,7 +1882,7 @@
       "headsets": "Headsets",
       "empty": {
          "title": "No headsets connected",
-         "description": "Mod Beat Saber on your Quest from this computer"
+         "description": "Mod Beat Saber on your Quest from this device"
       },
       "companion": {
          "title": "Encore on the headset",
@@ -1951,6 +2000,7 @@
          "adb": {
             "disconnected": "The ADB connection is disconnected",
             "connection-cancelled": "The ADB connection was closed",
+            "connection-lost": "The headset stopped responding. Wake it and try again",
             "shell-failed": "The device command failed",
             "unsupported-command": "This ADB command isn't available on the device",
             "connection-failed": "Turn on wireless ADB on the device, then allow debugging when it asks",
@@ -2048,8 +2098,6 @@
          "manage": {
             "inspect-failed": "This install folder couldn't be read",
             "holds-shared-library": "This folder holds a shared library other installs use. Move the library first",
-            "invalid-color": "That colour isn't one Encore can store",
-            "invalid-name": "The name has to be between 1 and 60 characters",
             "not-found": "This install isn't in the registry anymore",
             "store-detected": "Steam and Oculus installs stay in the list while the store still has them",
             "store-owned": "Steam and Oculus own these files. Remove the install from the store instead",
@@ -2387,7 +2435,9 @@
          },
          "bluetooth": {
             "not-chosen": "No headset was chosen",
-            "unavailable": "Your Quest couldn't be reached over Bluetooth. Turn on Bluetooth on this computer, keep the Quest awake nearby and try again",
+            "unavailable": "Your Quest couldn't be reached over Bluetooth. Turn on Bluetooth on this device, keep the Quest awake nearby and try again",
+            "off": "Bluetooth is off. Turn it on and try again",
+            "denied": "Encore can't use Bluetooth. Allow it in Settings, then try again",
             "interrupted": "Bluetooth setup was interrupted, try again"
          },
          "companion": {
@@ -2501,9 +2551,7 @@
             "invalid-manifest": "The mod manifest is missing required fields",
             "missing-manifest": "The qmod has no usable mod.json",
             "unreadable": "The file isn't a readable qmod",
-            "too-large": "The unpacked qmod is too large",
             "missing-file": "The qmod is missing a file its manifest lists",
-            "entry-unreadable": "{entry} in the qmod couldn't be unpacked",
             "manifest-unreadable": "The mod manifest couldn't be read"
          },
          "catalog": {
@@ -2565,7 +2613,8 @@
             "spawn-failed": "Beat Saber couldn't be started"
          },
          "steam": {
-            "missing": "Steam isn't installed on this device"
+            "missing": "Steam isn't installed on this device",
+            "start-failed": "Steam didn't start. Open Steam, sign in and try again"
          },
          "oculus": {
             "missing": "The Oculus client isn't installed on this device"
@@ -2598,7 +2647,6 @@
          }
       },
       "shortcuts": {
-         "invalid-options": "These launch options aren't something Encore can put in a shortcut",
          "steam-client-missing": "The Steam client isn't installed on this machine",
          "steam-file-unreadable": "The Steam shortcuts file couldn't be read, so Encore left it alone",
          "steam-user-missing": "No Steam user folder was found. Sign in to Steam once and try again",
@@ -2779,6 +2827,13 @@
          "plan-changed": "What's on this device changed since you looked. Check again before copying",
          "local-unreadable": "{path} on this device couldn't be read, so nothing was changed",
          "restore-incomplete": "The copy failed and not everything could be put back. Anything missing is in the .encore-backup folders Encore left inside {path} and its shared folders"
+      },
+      "profile": {
+         "missing": "{path} isn't there any more",
+         "changed": "{path} changed during the sync. Sync again",
+         "invalid": "{path} isn't a valid Beat Saber profile",
+         "write-failed": "Couldn't save {path}",
+         "game-running": "Close Beat Saber to merge scores"
       }
    },
    "files": {

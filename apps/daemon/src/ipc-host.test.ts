@@ -30,7 +30,15 @@ afterEach(() => cleanup());
 
 test('routes generated Quest procedures and events by target and rejects malformed requests', async () => {
    const { host, daemon } = await createHarness();
-   const api = createEncoreApi('android', host.invoke, host.subscribe, 'mobile');
+   const api = createEncoreApi(
+      'android',
+      host.invoke,
+      (channel, listener) =>
+         host.subscribeAll((eventChannel, payload) => {
+            if (eventChannel === channel) listener(payload);
+         }),
+      'mobile'
+   );
    expect((await api.targets.list()).map((target) => target.id)).toEqual([targetId]);
 
    const events: string[] = [];
@@ -110,8 +118,11 @@ async function createHarness() {
       core,
       quest: daemon,
       platform: 'android',
+      role: 'headset',
       native: {
          chooseFile: async () => Result.ok({ status: 'cancelled' }),
+         saveTextFile: async (fileName) => Result.ok({ status: 'saved', path: fileName }),
+         openTextFile: async () => Result.ok({ status: 'opened' }),
          copyText: async () => Result.ok(undefined),
          openLink: async () => Result.ok({ status: 'opened' })
       }

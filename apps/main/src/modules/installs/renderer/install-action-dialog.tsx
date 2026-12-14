@@ -14,9 +14,10 @@ export function InstallActionDialog({ request, actions }: { request: InstallActi
    const problems = useTranslations('problems.installs.manage');
    const format = useFormatters();
    const { state } = actions.flow;
-   const lastKind = useRef<'delete' | 'forget'>('delete');
+   const lastKind = useRef(state.status === 'idle' ? 'delete' : state.kind);
    if (state.status !== 'idle') lastKind.current = state.kind;
    const kind = state.status === 'idle' ? lastKind.current : state.kind;
+   const operationKind = kind === 'clone' ? 'clone' : 'delete';
 
    return (
       <OperationFlowDialog
@@ -27,8 +28,9 @@ export function InstallActionDialog({ request, actions }: { request: InstallActi
          preview={(ready) => (
             <>
                <InstallScopeRows request={request} showPath={false} />
+               {ready.kind === 'clone' ? <PreviewRow label={t('edit.name')} value={ready.preview.name} /> : null}
                <PreviewRow label={t(`${ready.kind}.path`)} value={ready.preview.path} />
-               {ready.kind === 'delete' ? (
+               {ready.kind !== 'forget' ? (
                   <PreviewRow
                      label={t('size')}
                      value={t('sizeValue', { size: format.bytes(ready.preview.sizeBytes), count: ready.preview.fileCount })}
@@ -38,10 +40,10 @@ export function InstallActionDialog({ request, actions }: { request: InstallActi
          )}
          labels={{
             failed: t(`${kind}.result.failed`),
-            completed: t('delete.result.completed'),
-            cancelled: t('delete.result.cancelled'),
-            preparing: t('delete.preparing'),
-            progress: (values) => t('delete.progress', values)
+            completed: t(`${operationKind}.result.completed`),
+            cancelled: t(`${operationKind}.result.cancelled`),
+            preparing: t(`${operationKind}.preparing`),
+            progress: (values) => t(`${operationKind}.progress`, values)
          }}
          confirm={{
             label: t(`${kind}.confirm`),

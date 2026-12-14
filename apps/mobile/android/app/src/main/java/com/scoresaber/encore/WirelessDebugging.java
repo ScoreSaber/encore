@@ -39,6 +39,7 @@ public class WirelessDebugging extends BroadcastReceiver {
     }
 
     static void restore(Context context) {
+        if (!EncoreDevicePlugin.IS_HEADSET) return;
         if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return;
         try {
             if (Settings.Global.getInt(context.getContentResolver(), "adb_wifi_enabled", 0) != 1) {

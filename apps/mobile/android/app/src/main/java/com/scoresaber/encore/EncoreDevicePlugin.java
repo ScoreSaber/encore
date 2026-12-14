@@ -1,5 +1,6 @@
 package com.scoresaber.encore;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -8,6 +9,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -27,9 +31,12 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.List;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -39,11 +46,49 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(
     name = "EncoreDevice",
-    permissions = @Permission(alias = "headsetCamera", strings = "horizonos.permission.HEADSET_CAMERA")
+    permissions = {
+        @Permission(alias = "headsetCamera", strings = "horizonos.permission.HEADSET_CAMERA"),
+        @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT }),
+        @Permission(alias = "bluetoothLegacy", strings = Manifest.permission.ACCESS_FINE_LOCATION)
+    }
 )
 public class EncoreDevicePlugin extends Plugin {
+    static final boolean IS_HEADSET = "Oculus".equalsIgnoreCase(Build.MANUFACTURER);
     private static final String KEY_ALIAS = "encore.master-wrap";
     private static final long MAX_IMPORT_BYTES = 128L * 1024 * 1024;
+    private static final List<String> pendingUrls = new ArrayList<>();
+    private static EncoreDevicePlugin activeInstance = null;
+    private static boolean listenersReady = false;
+    private static final String BLUETOOTH_ALIAS = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? "bluetooth" : "bluetoothLegacy";
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final List<AdbConnectLookup> adbLookups = new ArrayList<>();
+    private QuestBluetooth questBluetooth;
+
+    public static synchronized void handleIncomingIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        Uri data = intent.getData();
+        if (data == null) return;
+        String url = data.toString();
+        if (url.isEmpty()) return;
+        if (activeInstance != null && listenersReady) {
+            activeInstance.notifyListeners("urlOpened", new JSObject().put("url", url));
+        } else {
+            pendingUrls.add(url);
+        }
+    }
+
+    @Override
+    public void load() {
+        synchronized (EncoreDevicePlugin.class) {
+            activeInstance = this;
+        }
+        questBluetooth = new QuestBluetooth(getContext(), devices -> notifyListeners("questBluetoothDevices", new JSObject().put("devices", devices)));
+    }
+
+    @PluginMethod
+    public void isHeadset(PluginCall call) {
+        call.resolve(new JSObject().put("headset", IS_HEADSET));
+    }
 
     @PluginMethod
     public void getSecretKey(PluginCall call) {
@@ -182,6 +227,84 @@ public class EncoreDevicePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void saveTextFile(PluginCall call) {
+        if (call.getString("text") == null) {
+            call.reject("Text is required", "mobile.file-picker");
+            return;
+        }
+        String rawName = call.getString("fileName");
+        String fileName = (rawName == null || rawName.isBlank()) ? "encore-log.txt" : new File(rawName).getName();
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, fileName);
+        startActivityForResult(call, intent, "fileSaved");
+    }
+
+    @ActivityCallback
+    private void fileSaved(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.resolve(new JSObject().put("status", "cancelled"));
+            return;
+        }
+        Uri uri = result.getData().getData();
+        String text = call.getString("text");
+        String fallbackName = call.getString("fileName");
+        getBridge().execute(() -> {
+            try {
+                try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Could not open destination file");
+                    output.write((text == null ? "" : text).getBytes(StandardCharsets.UTF_8));
+                }
+                String fileName = (fallbackName == null || fallbackName.isBlank()) ? "encore-log.txt" : new File(fallbackName).getName();
+                try (Cursor cursor = getContext().getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) fileName = new File(cursor.getString(0)).getName();
+                }
+                JSObject saved = new JSObject();
+                saved.put("status", "saved");
+                saved.put("path", fileName);
+                call.resolve(saved);
+            } catch (Exception exception) {
+                call.reject("Encore could not save the file", "mobile.file-picker", exception);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void openTextFile(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null) {
+            call.resolve(new JSObject().put("status", "failed").put("detail", "Text is required"));
+            return;
+        }
+        String rawName = call.getString("fileName");
+        String fileName = (rawName == null || rawName.isBlank()) ? "encore-log.txt" : new File(rawName).getName();
+        try {
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_SUBJECT, fileName);
+            share.putExtra(Intent.EXTRA_TEXT, text);
+            getActivity().startActivity(Intent.createChooser(share, fileName));
+            call.resolve(new JSObject().put("status", "opened"));
+        } catch (Exception exception) {
+            call.resolve(new JSObject().put("status", "failed").put("detail", exception.getMessage() == null ? "open-failed" : exception.getMessage()));
+        }
+    }
+
+    @PluginMethod
+    public void takePendingUrls(PluginCall call) {
+        JSArray array = new JSArray();
+        synchronized (EncoreDevicePlugin.class) {
+            activeInstance = this;
+            listenersReady = true;
+            for (String url : pendingUrls) array.put(url);
+            pendingUrls.clear();
+        }
+        call.resolve(new JSObject().put("urls", array));
+    }
+
+    @PluginMethod
     public void copyText(PluginCall call) {
         String text = call.getString("text");
         if (text == null) {
@@ -223,6 +346,76 @@ public class EncoreDevicePlugin extends Plugin {
         } catch (RuntimeException exception) {
             call.reject("Encore could not keep the receiver running in the background", "mobile.native-failed", exception);
         }
+    }
+
+    @PluginMethod
+    public void startQuestScan(PluginCall call) {
+        if (getPermissionState(BLUETOOTH_ALIAS) == PermissionState.GRANTED) {
+            bluetoothPermission(call);
+        } else {
+            requestPermissionForAlias(BLUETOOTH_ALIAS, call, "bluetoothPermission");
+        }
+    }
+
+    @PermissionCallback
+    private void bluetoothPermission(PluginCall call) {
+        if (getPermissionState(BLUETOOTH_ALIAS) != PermissionState.GRANTED) {
+            call.reject("Encore is not allowed to use Bluetooth", "denied");
+            return;
+        }
+        main.post(() -> questBluetooth.startScan(call));
+    }
+
+    @PluginMethod
+    public void stopQuestScan(PluginCall call) {
+        main.post(() -> {
+            questBluetooth.stopScan();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void connectQuest(PluginCall call) {
+        main.post(() -> questBluetooth.connect(call));
+    }
+
+    @PluginMethod
+    public void writeQuest(PluginCall call) {
+        main.post(() -> questBluetooth.write(call));
+    }
+
+    @PluginMethod
+    public void readQuest(PluginCall call) {
+        main.post(() -> questBluetooth.read(call));
+    }
+
+    @PluginMethod
+    public void disconnectQuest(PluginCall call) {
+        main.post(() -> {
+            questBluetooth.disconnect();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void findAdbConnectPort(PluginCall call) {
+        String host = call.getString("host");
+        if (host == null) {
+            call.reject("Host is required");
+            return;
+        }
+        main.post(() -> {
+            AdbConnectLookup lookup = new AdbConnectLookup(getContext(), host, (done, port) -> {
+                adbLookups.remove(done);
+                if (port != null) {
+                    call.resolve(new JSObject().put("port", port));
+                } else {
+                    call.reject("The headset isn't advertising wireless debugging", "mobile.wireless-debugging");
+                }
+            });
+            adbLookups.add(lookup);
+            lookup.start();
+        });
     }
 
     private static final class ImportRejected extends Exception {

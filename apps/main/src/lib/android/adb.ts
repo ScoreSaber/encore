@@ -28,6 +28,7 @@ type AdbClientOptions = {
    adbPath: string;
    exec?: AdbExec;
    installViaShell?: boolean;
+   findConnectPort?: (host: string) => Promise<Result<number, Problem>>;
 };
 
 export type AdbClient = ReturnType<typeof createAdbClient>;
@@ -89,6 +90,10 @@ export function createAdbClient(options: AdbClientOptions) {
    }
 
    async function mdnsConnectPort(host: string) {
+      if (options.findConnectPort) {
+         const found = await options.findConnectPort(host);
+         return Result.isOk(found) ? found.value : null;
+      }
       const ran = await run(['mdns', 'services']);
       if (Result.isError(ran)) return null;
       const escaped = host.replaceAll('.', '\\.');

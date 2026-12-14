@@ -13,7 +13,7 @@ import { cn } from '@/components/utils';
 
 import { createProblem, type Problem } from '@/lib/errors';
 import type { QuestBluetoothDevice, QuestBluetoothPower, QuestPairingRequest } from '@/modules/quest/contract';
-import { connectBluetoothHeadset } from '@/modules/quest/renderer/quest-bluetooth';
+import { questBluetooth } from '@/modules/quest/renderer/quest-bluetooth';
 import { runCompanionSetup, waitAbortable, type CompanionPhase } from '@/modules/quest/renderer/quest-companion';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 
@@ -35,11 +35,10 @@ const allowWaitMs = 120_000;
 const waitingForAllow = new Set([
    'android.adb.pair-failed',
    'android.adb.connect-failed',
+   'android.adb.connection-failed',
    'quest.wireless.no-connect-port',
    'quest.wireless.not-ready'
 ]);
-
-const quest = () => window.encore.quest;
 
 export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBluetoothPower; onPowerChanged: () => void }) {
    const t = useTranslations('quest.setup.bluetooth');
@@ -48,12 +47,13 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
    const [state, setState] = useState<SetupState>({ status: 'checking' });
    const abort = useRef<AbortController | null>(null);
    const mounted = useRef(true);
+   const bluetooth = questBluetooth;
 
    useEffect(
       () =>
-         quest().onBluetoothDevices((found) => {
+         bluetooth?.onDevices((found) => {
             if (abort.current?.signal.aborted && found.length > 0) {
-               void quest().selectBluetoothDevice({ deviceId: null });
+               bluetooth.select(null);
                return;
             }
             setState((current) => (current.status === 'scanning' ? { status: 'scanning', devices: found } : current));
@@ -62,7 +62,7 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
    );
    useEffect(() => {
       let active = true;
-      void Result.tryPromise(() => quest().ownerSignedIn()).then((result) => {
+      void Result.tryPromise(() => window.encore.quest.ownerSignedIn()).then((result) => {
          if (!active) return;
          const signedIn = Result.isOk(result) && result.value;
          setState((current) => (current.status === 'checking' ? { status: signedIn ? 'signed-in' : 'signed-out', problem: null } : current));
@@ -75,23 +75,23 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
       () => () => {
          mounted.current = false;
          abort.current?.abort();
-         void quest().cancelOwnerSignIn();
-         void quest().selectBluetoothDevice({ deviceId: null });
+         void window.encore.quest.cancelOwnerSignIn();
+         bluetooth?.select(null);
       },
       []
    );
 
-   if (window.encore.runtime !== 'desktop' || !('bluetooth' in navigator)) return null;
+   if (!bluetooth) return null;
 
    const signIn = async () => {
       if (state.status !== 'signed-out') return;
       setState({ status: 'starting-sign-in' });
-      const started = await quest().startOwnerSignIn();
+      const started = await window.encore.quest.startOwnerSignIn();
       if (!mounted.current) return;
       if (!started.ok) return setState({ status: 'signed-out', problem: started.error });
       setState({ status: 'signing-in', userCode: started.value.userCode });
-      void quest().openOwnerSignIn();
-      const signedIn = await quest().waitForOwner();
+      void window.encore.quest.openOwnerSignIn();
+      const signedIn = await window.encore.quest.waitForOwner();
       if (!mounted.current) return;
       if (!signedIn.ok) {
          return setState({ status: 'signed-out', problem: signedIn.error.code === 'quest.owner.cancelled' ? null : signedIn.error });
@@ -103,20 +103,20 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
       if (state.status !== 'signed-in') return;
       abort.current?.abort();
       setState({ status: 'signing-out' });
-      await Result.tryPromise(() => quest().signOutOwner());
+      await Result.tryPromise(() => window.encore.quest.signOutOwner());
       if (!mounted.current) return;
       setState({ status: 'signed-out', problem: null });
    };
 
    const pairHeadset = async (signal: AbortSignal): Promise<Result<string, Problem>> => {
-      const headset = await connectBluetoothHeadset(() => quest().recoverBluetoothService());
+      const headset = await bluetooth.connect(() => window.encore.quest.recoverBluetoothService());
       if (Result.isError(headset)) return Result.err(headset.error);
 
       const { name, transport, disconnect } = headset.value;
       const pairing = await runCompanionSetup({
          transport,
          prove: async (challenge) => {
-            const proof = await quest().proveOwner({ challenge: [...challenge] });
+            const proof = await window.encore.quest.proveOwner({ challenge: [...challenge] });
             return proof.ok ? Result.ok(Uint8Array.from(proof.value)) : Result.err(proof.error);
          },
          onPhase: (phase) => {
@@ -149,12 +149,12 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
 
    const cancel = () => {
       abort.current?.abort();
-      void quest().selectBluetoothDevice({ deviceId: null });
+      bluetooth.select(null);
    };
 
    const choose = (device: QuestBluetoothDevice) => {
       setState((current) => (current.status === 'scanning' ? { status: 'pairing', phase: 'connecting', headset: device.name } : current));
-      void quest().selectBluetoothDevice({ deviceId: device.deviceId });
+      bluetooth.select(device.deviceId);
    };
 
    if (state.status === 'checking') return null;
@@ -164,15 +164,15 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
          <div className="flex flex-col gap-3">
             <p>{t('code')}</p>
             <div className="bg-muted/40 flex items-center rounded-lg border px-4 py-3">
-               <CopyableText text={state.userCode} className="text-foreground font-mono text-2xl font-semibold tracking-[0.3em]" />
+               <CopyableText text={state.userCode} className="text-foreground tracking-pin font-mono text-2xl font-semibold" />
             </div>
             <p className="text-xs">{t('waiting')}</p>
             <div className="flex flex-wrap items-center gap-2">
-               <Button type="button" size="sm" onClick={() => void quest().openOwnerSignIn()}>
+               <Button type="button" size="sm" onClick={() => void window.encore.quest.openOwnerSignIn()}>
                   <ExternalLink data-icon="inline-start" />
                   {t('openMeta')}
                </Button>
-               <Button type="button" variant="ghost" size="sm" onClick={() => void quest().cancelOwnerSignIn()}>
+               <Button type="button" variant="ghost" size="sm" onClick={() => void window.encore.quest.cancelOwnerSignIn()}>
                   {common('cancel')}
                </Button>
             </div>
@@ -191,16 +191,18 @@ export function QuestBluetoothSetup({ power, onPowerChanged }: { power: QuestBlu
                <CheckCircle2 className="text-status-success size-3.5" />
                {t('signedIn')}
                <Tooltip>
-                  <TooltipTrigger asChild>
-                     <button
-                        type="button"
-                        aria-label={t('signOut')}
-                        disabled={busy}
-                        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-5 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
-                        onClick={() => void signOut()}
-                     >
-                        <LogOut className="size-3" />
-                     </button>
+                  <TooltipTrigger
+                     render={
+                        <button
+                           type="button"
+                           aria-label={t('signOut')}
+                           disabled={busy}
+                           className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-5 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
+                           onClick={() => void signOut()}
+                        />
+                     }
+                  >
+                     <LogOut className="size-3" />
                   </TooltipTrigger>
                   <TooltipContent>{t('signOut')}</TooltipContent>
                </Tooltip>
@@ -288,7 +290,7 @@ async function pairOnceAllowed(request: QuestPairingRequest, signal: AbortSignal
    const deadline = Date.now() + allowWaitMs;
    for (;;) {
       if (signal.aborted) return Result.err(createProblem('quest.companion.cancelled'));
-      const paired = await quest().pairWireless(request);
+      const paired = await window.encore.quest.pairWireless(request);
       if (paired.ok) return Result.ok();
       if (signal.aborted || !waitingForAllow.has(paired.error.code) || Date.now() > deadline) return Result.err(paired.error);
       await waitAbortable(2_000, signal);
@@ -305,25 +307,27 @@ function BluetoothOff({ onChanged }: { onChanged: () => void }) {
       <Alert variant="warning">
          <AlertTriangle />
          <AlertTitle>{t('off')}</AlertTitle>
-         <AlertDescription className="flex flex-col items-start gap-2">
-            {manual ? <p>{t('turnOnManually')}</p> : null}
-            <Button
-               type="button"
-               variant="outline"
-               size="sm"
-               disabled={turningOn}
-               onClick={async () => {
-                  if (turningOn) return;
-                  setTurningOn(true);
-                  const turnedOn = await Result.tryPromise(() => quest().turnOnBluetooth());
-                  setTurningOn(false);
-                  setManual(!(Result.isOk(turnedOn) && turnedOn.value) && !mac);
-                  onChanged();
-               }}
-            >
-               <Bluetooth data-icon="inline-start" />
-               {t(mac ? 'openSettings' : 'turnOn')}
-            </Button>
+         <AlertDescription>
+            <div className="flex flex-col items-start gap-2">
+               {manual ? <p>{t('turnOnManually')}</p> : null}
+               <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={turningOn}
+                  onClick={async () => {
+                     if (turningOn) return;
+                     setTurningOn(true);
+                     const turnedOn = await Result.tryPromise(() => window.encore.quest.turnOnBluetooth());
+                     setTurningOn(false);
+                     setManual(!(Result.isOk(turnedOn) && turnedOn.value) && !mac);
+                     onChanged();
+                  }}
+               >
+                  <Bluetooth data-icon="inline-start" />
+                  {t(mac ? 'openSettings' : 'turnOn')}
+               </Button>
+            </div>
          </AlertDescription>
       </Alert>
    );

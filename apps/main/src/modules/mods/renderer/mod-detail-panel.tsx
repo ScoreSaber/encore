@@ -6,11 +6,10 @@ import { useTranslations } from 'use-intl';
 
 import { CopyPathContextMenu } from '@/components/copy-path-context-menu';
 import { RefreshButton } from '@/components/refresh-button';
-import { WarningLine } from '@/components/state/state-panel';
+import { LoadingPanel, WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
 import { RemoteImage } from '@/components/ui/remote-image';
 import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
 
 import type { ExternalMod, ModSummary } from '@/modules/mods/contract';
 import { githubRepositoryFromUrl } from '@/modules/mods/contract';
@@ -23,15 +22,7 @@ export function ModDetailPanel({ mods, mod, external }: { mods: InstallMods; mod
    const t = useTranslations('mods');
    const common = useTranslations('common');
 
-   if (mods.status === 'loading') {
-      return (
-         <div className="flex flex-col gap-3 p-4">
-            <Skeleton className="h-6 w-2/3" />
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-32 w-full" />
-         </div>
-      );
-   }
+   if (mods.status === 'loading') return <LoadingPanel />;
 
    if (mods.status === 'error') {
       return (
@@ -85,10 +76,11 @@ function ModDetail({ mods, mod }: { mods: InstallMods; mod: ModSummary }) {
                <RemoteImage
                   src={mod.iconUrl}
                   alt=""
+                  variant="framed"
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  className="bg-muted size-10 shrink-0 rounded-md border object-cover"
+                  className="size-10 shrink-0 object-cover"
                />
             ) : null}
             <div className="min-w-0 flex-1">
@@ -150,7 +142,7 @@ function ModDetail({ mods, mod }: { mods: InstallMods; mod: ModSummary }) {
          {mod.description.trim() === '' ? (
             <p className="text-muted-foreground text-sm">{mod.summary || t('detail.noDescription')}</p>
          ) : (
-            <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <Suspense fallback={<LoadingPanel className="min-h-24" />}>
                <MarkdownContent content={mod.description} onLinkClick={mods.openLink} />
             </Suspense>
          )}
@@ -196,7 +188,7 @@ function ExternalModDetail({ mods, file }: { mods: InstallMods; file: ExternalMo
          <Separator />
 
          {details?.description ? (
-            <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+            <Suspense fallback={<LoadingPanel className="min-h-24" />}>
                <MarkdownContent content={details.description} onLinkClick={mods.openLink} />
             </Suspense>
          ) : (

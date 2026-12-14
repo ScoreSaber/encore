@@ -23,7 +23,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 const unsupported = failure(404, 'receiver.target.unsupported');
-const nestedTargetNotFound = failure(404, 'receiver.target.not-found');
+const targetNotFound = failure(404, 'receiver.target.not-found');
 
 type ServedImplementations = { host: readonly ApiImplementation[]; attached: readonly ApiImplementation[] };
 
@@ -35,7 +35,7 @@ export function defineReceiverApiRoutes(implementations: ServedImplementations) 
    function resolve(request: IncomingMessage, context: ReceiverRouteContext, api: DomainApi, capability: TargetCapability) {
       const targetId = receiverAttachedTargetIdSchema.optional().safeParse(request.headers[receiverTargetIdHeader]);
       const target = targetId.success ? context.resolveTarget(targetId.data) : null;
-      if (!target) return Result.err(failure(404, 'receiver.target.not-found'));
+      if (!target) return Result.err(targetNotFound);
       if (!target.capabilities.includes(capability)) return Result.err(unsupported);
 
       return Result.ok({ targetId: target.targetId, implementation: (target.attached ? attached : host).get(api.namespace) });
@@ -72,7 +72,7 @@ function defineProcedureRoutes(api: DomainApi, resolve: Resolve) {
          const parsed = procedure.input ? procedure.input.safeParse(body.value) : { success: true, data: {} };
          if (!parsed.success) return writeError(response, failure(400, 'receiver.rpc.invalid-request'));
          const input = apiInputSchema.parse(parsed.data);
-         if (!namesServedTargets(input, context)) return writeError(response, nestedTargetNotFound);
+         if (!namesServedTargets(input, context)) return writeError(response, targetNotFound);
 
          const value = await handler(target.value.targetId, input);
          writeJson(response, 200, { protocolVersion: receiverProtocolVersion, value });
@@ -97,7 +97,7 @@ function defineUploadRoutes(api: DomainApi, resolve: Resolve) {
             catch: () => failure(400, 'receiver.upload.invalid-request')
          });
          if (Result.isError(input)) return writeError(response, input.error);
-         if (!namesServedTargets(input.value, context)) return writeError(response, nestedTargetNotFound);
+         if (!namesServedTargets(input.value, context)) return writeError(response, targetNotFound);
 
          const uploaded = await handler(target.value.targetId, input.value, request);
          if (Result.isError(uploaded)) return writeError(response, serviceFailure(uploaded.error));
@@ -123,7 +123,7 @@ function defineDownloadRoutes(api: DomainApi, resolve: Resolve) {
          const parsed = download.input.safeParse(body.value);
          if (!parsed.success) return writeError(response, failure(400, 'receiver.download.invalid-request'));
          const input = apiInputSchema.parse(parsed.data);
-         if (!namesServedTargets(input, context)) return writeError(response, nestedTargetNotFound);
+         if (!namesServedTargets(input, context)) return writeError(response, targetNotFound);
 
          const opened = await handler(target.value.targetId, input);
          if (Result.isError(opened)) return writeError(response, serviceFailure(opened.error));

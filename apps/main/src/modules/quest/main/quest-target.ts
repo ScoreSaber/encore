@@ -12,6 +12,7 @@ import { modsApi } from '@/modules/mods/api';
 import { createModUploadService, type ModUploadService } from '@/modules/mods/main/mod-upload';
 import { operationsApi } from '@/modules/operations/api';
 import type { OperationRegistry } from '@/modules/operations/main/operation-registry';
+import { profileApi } from '@/modules/profile/api';
 import { questApi } from '@/modules/quest/api';
 import { questInstallId } from '@/modules/quest/contract';
 import type { QuestDeviceService } from '@/modules/quest/main/quest-device-service';
@@ -21,6 +22,7 @@ import { createQuestMapService } from '@/modules/quest/main/quest-map-service';
 import type { QuestModService } from '@/modules/quest/main/quest-mod-service';
 import type { QuestMutationLock } from '@/modules/quest/main/quest-mutation-lock';
 import type { QuestPatchService } from '@/modules/quest/main/quest-patch-service';
+import { createQuestProfile } from '@/modules/quest/main/quest-profile';
 import { createQuestUnmodService } from '@/modules/quest/main/quest-unmod-service';
 import { isQuestTargetId, type TargetId } from '@/modules/targets/contract';
 
@@ -54,6 +56,7 @@ export function createQuestTarget(options: {
       mutations: options.mutations,
       onUnmodded: (targetId) => mods.forgetScan(targetId)
    });
+   const profile = createQuestProfile({ devices, mutations: options.mutations, stagingRoot: join(options.dataPath, 'quest-profile') });
    const appearance = createQuestInstallAppearance(options.dataPath);
    const listInstalls = (targetId: TargetId) => appearance.applyAll(targetId, devices.listInstalls(targetId));
    const changeAppearance = async (
@@ -185,6 +188,14 @@ export function createQuestTarget(options: {
                subscribe: (listener) => maps.subscribe((targetId, snapshot) => listener({ targetId, snapshot })),
                uploads: { importArchive: ({ targetId, ...request }, source) => maps.importArchive(targetId, request, source) },
                downloads: { exportArchive: ({ targetId, ...request }) => maps.exportArchive(targetId, request) }
+            }
+         ),
+         implementTargetApi(
+            profileApi,
+            { status: ({ targetId, ...request }) => profile.status(targetId, request) },
+            {
+               uploads: { write: ({ targetId, ...request }, source) => profile.write(targetId, request, source) },
+               downloads: { read: ({ targetId, ...request }) => profile.read(targetId, request) }
             }
          ),
          implementTargetApi(

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { CheckCircle2, FolderOpen, Monitor, Wifi } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { z } from 'zod';
@@ -8,7 +10,7 @@ import { RefreshButton } from '@/components/refresh-button';
 import { WarningLine } from '@/components/state/state-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/components/utils';
@@ -77,9 +79,25 @@ export function AddInstallDialog({
              ? (step.status === 'stores' ? 1 : 2) + offset
              : 3 + offset;
 
-   const addFolder = (targetId: string) => {
+   const pendingHandoff = useRef<number | null>(null);
+
+   useEffect(() => {
+      return () => {
+         if (pendingHandoff.current !== null) window.clearTimeout(pendingHandoff.current);
+      };
+   }, []);
+
+   const deferAfterDismiss = (action: () => void) => {
       downloader.dismiss();
-      void importer.choose(targetId);
+      if (pendingHandoff.current !== null) window.clearTimeout(pendingHandoff.current);
+      pendingHandoff.current = window.setTimeout(() => {
+         pendingHandoff.current = null;
+         action();
+      }, 180);
+   };
+
+   const addFolder = (targetId: string) => {
+      deferAfterDismiss(() => void importer.choose(targetId));
    };
 
    return (
@@ -91,13 +109,15 @@ export function AddInstallDialog({
             downloader.dismiss();
          }}
       >
-         <DialogContent className="sm:max-w-md" onOpenAutoFocus={(event) => event.preventDefault()}>
+         <DialogContent className="sm:max-w-md" initialFocus={false}>
             <DialogHeader>
-               <DialogTitle className="flex flex-wrap items-baseline gap-x-2">
-                  <span>{t('title')}</span>
-                  <span className="text-muted-foreground text-sm font-normal">
-                     <span aria-hidden="true">·</span> {t('step', { current: currentStep, total: 3 + offset })}
-                  </span>
+               <DialogTitle>
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                     <span>{t('title')}</span>
+                     <span className="text-muted-foreground text-sm font-normal">
+                        <span aria-hidden="true">·</span> {t('step', { current: currentStep, total: 3 + offset })}
+                     </span>
+                  </div>
                </DialogTitle>
                <DialogDescription variant={phase === 'where' || phase === 'stores' || phase === 'stores-loading' ? 'muted' : 'hidden'}>
                   {phase === 'where' ? t('where.description') : t(canImport ? 'descriptionWithFolder' : 'description', { name })}
@@ -113,8 +133,7 @@ export function AddInstallDialog({
                         else addFolder(destination.id);
                      }}
                      onQuest={() => {
-                        downloader.dismiss();
-                        onQuest();
+                        deferAfterDismiss(onQuest);
                      }}
                   />
                ) : null}
@@ -161,7 +180,7 @@ export function AddInstallDialog({
                            <p className="text-muted-foreground mt-1 text-xs">{t('stores.steam.requirements', { name })}</p>
                         ) : null}
                      </div>
-                     <ScrollArea className="bg-muted/20 h-72 rounded-lg border">
+                     <ScrollArea variant="framed" className="h-72">
                         <VersionList
                            versions={catalog.versions}
                            store={step.store}
@@ -217,18 +236,14 @@ export function AddInstallDialog({
 
             <DialogFooter className={cn(phase === 'where' && offerRemote && 'sm:justify-between')}>
                {phase === 'where' && offerRemote ? (
-                  <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                     <AppLink to="/settings/remote" onClick={downloader.dismiss}>
-                        <Wifi data-icon="inline-start" />
-                        {t('where.connectRemote')}
-                     </AppLink>
+                  <Button variant="menu" size="sm" nativeButton={false} render={<AppLink to="/settings/remote" onClick={downloader.dismiss} />}>
+                     <Wifi data-icon="inline-start" />
+                     {t('where.connectRemote')}
                   </Button>
                ) : null}
 
                {phase === 'where' || ((phase === 'stores' || phase === 'stores-loading') && !downloader.askedWhere) ? (
-                  <Button type="button" size="sm" onClick={downloader.dismiss}>
-                     {common('close')}
-                  </Button>
+                  <DialogCloseButton onClick={downloader.dismiss} />
                ) : null}
 
                {(phase === 'stores' || phase === 'stores-loading') && downloader.askedWhere ? (
@@ -236,9 +251,7 @@ export function AddInstallDialog({
                      <Button type="button" variant="outline" size="sm" onClick={downloader.back}>
                         {common('back')}
                      </Button>
-                     <Button type="button" size="sm" onClick={downloader.dismiss}>
-                        {common('close')}
-                     </Button>
+                     <DialogCloseButton onClick={downloader.dismiss} />
                   </>
                ) : null}
 
@@ -284,19 +297,13 @@ export function AddInstallDialog({
                            {common('back')}
                         </Button>
                      ) : (
-                        <Button type="button" variant="outline" size="sm" onClick={downloader.dismiss}>
-                           {common('close')}
-                        </Button>
+                        <DialogCloseButton variant="outline" onClick={downloader.dismiss} />
                      )}
                      <RefreshButton label={common('retry')} variant="default" onClick={downloader.refresh} />
                   </>
                ) : null}
 
-               {state.status === 'failed' || finished || missing ? (
-                  <Button type="button" size="sm" onClick={downloader.dismiss}>
-                     {common('close')}
-                  </Button>
-               ) : null}
+               {state.status === 'failed' || finished || missing ? <DialogCloseButton onClick={downloader.dismiss} /> : null}
             </DialogFooter>
          </DialogContent>
       </Dialog>

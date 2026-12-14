@@ -44,16 +44,19 @@ export function createModsIpcModule(
 async function chooseImportSource(
    event: IpcMainInvokeEvent,
    service: ModService,
-   request: TargetModRequest,
+   request: TargetModRequest & { sourcePath?: string },
    targets: TargetRegistry
 ): Promise<ModImportChoice> {
-   const quest = targets.listTargets().some((target) => target.id === request.targetId && target.capabilities.includes('patch-game'));
-   const picked = await showOpenDialog(event, {
-      properties: ['openFile'],
-      filters: [{ name: translate('mods.import.fileFilter'), extensions: quest ? ['qmod'] : ['dll', 'zip'] }]
-   });
-   const path = picked.filePaths[0];
-   if (picked.canceled || !path) return { status: 'cancelled' };
+   let path = request.sourcePath;
+   if (!path) {
+      const quest = targets.listTargets().some((target) => target.id === request.targetId && target.capabilities.includes('patch-game'));
+      const picked = await showOpenDialog(event, {
+         properties: ['openFile'],
+         filters: [{ name: translate('mods.import.fileFilter'), extensions: quest ? ['qmod'] : ['dll', 'zip'] }]
+      });
+      path = picked.filePaths[0];
+      if (picked.canceled || !path) return { status: 'cancelled' };
+   }
 
    const preview =
       request.targetId === localTargetId

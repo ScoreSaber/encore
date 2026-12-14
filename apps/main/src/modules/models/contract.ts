@@ -143,8 +143,6 @@ export type ModelDownloadSource = z.infer<typeof modelDownloadSourceSchema>;
 
 const modelSearchIssueSchema = z.enum(['fetch-failed', 'invalid-response', 'unsupported', 'unsupported-type']);
 
-export type ModelSearchIssue = z.infer<typeof modelSearchIssueSchema>;
-
 const catalogModelSummarySchema = z.object({
    id: z.string(),
    type: modelTypeSchema,

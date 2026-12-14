@@ -5,7 +5,6 @@ import type { MobileCore } from './mobile-core';
 import { createAndroidAdb } from '@/lib/android/android-adb';
 import { createContentIngestionService } from '@/lib/content/content-ingestion';
 import { createProblem, type Problem } from '@/lib/errors';
-import { translate } from '@/lib/messages';
 import { createOperationRegistry } from '@/modules/operations/main/operation-registry';
 import type { QuestLocalPairing, QuestWirelessSettingsPage } from '@/modules/quest/contract';
 import { createQuestDeviceService } from '@/modules/quest/main/quest-device-service';
@@ -13,22 +12,24 @@ import { createQuestModService } from '@/modules/quest/main/quest-mod-service';
 import { createQuestMutationLock } from '@/modules/quest/main/quest-mutation-lock';
 import { createQuestPatchService } from '@/modules/quest/main/quest-patch-service';
 import { createQuestTarget } from '@/modules/quest/main/quest-target';
-import { createReceiverIdentityStore } from '@/modules/receiver/main/receiver-identity';
-import { createReceiverServer } from '@/modules/receiver/main/receiver-server';
 
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export type QuestDaemon = ReturnType<typeof createQuestDaemon>;
 
-type QuestAdb = Omit<Parameters<typeof createAndroidAdb>[0], 'keyPath'> & {
+export type QuestAdb = Omit<Parameters<typeof createAndroidAdb>[0], 'keyPath'> & {
    openWirelessDebuggingSettings?: () => Promise<Result<QuestWirelessSettingsPage, Problem>>;
 };
 
 export function createQuestDaemon(core: MobileCore, adb: QuestAdb = {}) {
-   const { dataPath, appVersion, settingsStore, repositories } = core;
+   const { dataPath, appVersion, repositories } = core;
    const stagingRoot = join(dataPath, 'staging');
-   const directAdb = createAndroidAdb({ ...adb, keyPath: join(dataPath, 'quest', 'adb-key.der') });
+   const directAdb = createAndroidAdb({
+      ...adb,
+      keyPath: join(dataPath, 'quest', 'adb-key.der'),
+      log: (message) => void core.appLog.info(message)
+   });
    const operations = createOperationRegistry();
    const mutations = createQuestMutationLock();
    const devices = createQuestDeviceService({
@@ -55,23 +56,6 @@ export function createQuestDaemon(core: MobileCore, adb: QuestAdb = {}) {
       patching,
       mutations
    });
-   const name = translate('quest.receiverName');
-   const receiver = createReceiverServer({
-      settingsStore,
-      identityStore: createReceiverIdentityStore({ secretStore: core.secretStore }),
-      implementations: [],
-      attached: questTarget,
-      getSecretStoreAvailability: core.secretStore.getAvailability,
-      name,
-      getTarget: () => ({
-         id: 'receiver-local',
-         kind: 'remote',
-         name,
-         status: 'ready',
-         capabilities: [],
-         message: devices.listTargets().length > 0 ? undefined : translate('quest.standaloneDisconnected')
-      })
-   });
    type DaemonLifecycle =
       | { status: 'idle' }
       | { status: 'starting'; promise: Promise<void> }
@@ -80,7 +64,6 @@ export function createQuestDaemon(core: MobileCore, adb: QuestAdb = {}) {
       | { status: 'stopping'; promise: Promise<void> }
       | { status: 'stopped' };
    let lifecycle: DaemonLifecycle = { status: 'idle' };
-   let unsubscribeSettings: (() => void) | null = null;
 
    async function start() {
       if (lifecycle.status === 'running' || lifecycle.status === 'stopped') return;
@@ -92,9 +75,7 @@ export function createQuestDaemon(core: MobileCore, adb: QuestAdb = {}) {
 
       const promise = (async () => {
          await mkdir(stagingRoot, { recursive: true, mode: 0o700 });
-         unsubscribeSettings ??= settingsStore.subscribe((snapshot) => void receiver.reconcile(snapshot));
          devices.start();
-         await receiver.reconcile();
       })();
       lifecycle = { status: 'starting', promise };
       const started = await Result.tryPromise({ try: () => promise, catch: (cause) => cause });
@@ -111,13 +92,10 @@ export function createQuestDaemon(core: MobileCore, adb: QuestAdb = {}) {
       const starting = lifecycle.status === 'starting' ? lifecycle.promise : null;
       const promise = (async () => {
          if (starting) await Result.tryPromise({ try: () => starting, catch: () => undefined });
-         unsubscribeSettings?.();
-         unsubscribeSettings = null;
          questTarget.dispose();
          mods.dispose();
          devices.dispose();
          await operations.dispose();
-         await receiver.stop();
          await directAdb.dispose();
       })();
       lifecycle = { status: 'stopping', promise };
@@ -140,5 +118,11 @@ export function createQuestDaemon(core: MobileCore, adb: QuestAdb = {}) {
       return open ? open() : Result.err(createProblem('mobile.native-unavailable'));
    }
 
-   return { operations, devices, questTarget, receiver, start, stop, pairLocal, openLocalWirelessSettings };
+   async function reconnect(endpoint: string) {
+      const host = endpoint.slice(0, endpoint.lastIndexOf(':'));
+      const port = await directAdb.client.mdnsConnectPort(host.replace(/^\[(.*)\]$/, '$1'));
+      await devices.connectWireless({ endpoint: port === null ? endpoint : `${host}:${port}` });
+   }
+
+   return { operations, devices, questTarget, start, stop, pairLocal, openLocalWirelessSettings, reconnect };
 }

@@ -11,6 +11,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/components/utils';
 
+import { managesHeadsets, onPhone } from '@/modules/quest/renderer/quest-headset-status';
 import { QuestSetupDialog } from '@/modules/quest/renderer/quest-setup';
 import type { Target } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
@@ -21,7 +22,6 @@ export function QuestOffline({ target }: { target: Target }) {
    const navigate = useNavigate();
    const { reload } = useTargets();
    const [setupOpen, setSetupOpen] = useState(false);
-   const desktop = window.encore.runtime === 'desktop';
    const forget = useMutation({
       mutationFn: async () => unwrapIpc(await window.encore.quest.forgetHeadset({ targetId: target.id })),
       onSuccess: () => {
@@ -42,39 +42,50 @@ export function QuestOffline({ target }: { target: Target }) {
                <EmptyMedia variant="icon">
                   <QuestIcon />
                </EmptyMedia>
-               <EmptyTitle className="flex items-center gap-1.5">
-                  {t(unpaired ? 'unpairedTitle' : 'title', { name: target.name })}
-                  <Tooltip>
-                     <TooltipTrigger asChild>
-                        <button
-                           type="button"
-                           aria-label={t('refresh')}
-                           disabled={refresh.isPending}
-                           className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
-                           onClick={() => refresh.mutate()}
+               <EmptyTitle>
+                  <div className="flex items-center gap-1.5">
+                     {t(unpaired ? 'unpairedTitle' : 'title', { name: target.name })}
+                     <Tooltip>
+                        <TooltipTrigger
+                           render={
+                              <button
+                                 type="button"
+                                 aria-label={t('refresh')}
+                                 disabled={refresh.isPending}
+                                 className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50"
+                                 onClick={() => refresh.mutate()}
+                              />
+                           }
                         >
                            <RefreshCw className={cn('size-3.5', refresh.isPending && 'animate-spin')} />
-                        </button>
-                     </TooltipTrigger>
-                     <TooltipContent>{t('refresh')}</TooltipContent>
-                  </Tooltip>
+                        </TooltipTrigger>
+                        <TooltipContent>{t('refresh')}</TooltipContent>
+                     </Tooltip>
+                  </div>
                </EmptyTitle>
                <EmptyDescription>
-                  {unpaired ? t('unpaired') : t('description', { connection: target.connection ?? 'other', via: target.via ?? '' })}
+                  {unpaired
+                     ? t('unpaired')
+                     : t(onPhone ? 'phoneDescription' : 'description', {
+                          connection: target.connection ?? 'other',
+                          via: target.via ?? ''
+                       })}
                </EmptyDescription>
             </EmptyHeader>
-            {desktop && !unpaired ? (
-               <EmptyContent className="flex-row justify-center gap-2">
-                  <Button type="button" variant="outline" size="sm" onClick={() => setSetupOpen(true)}>
-                     <Plus data-icon="inline-start" />
-                     {t('setup')}
-                  </Button>
-                  {target.status === 'disconnected' ? (
-                     <Button type="button" variant="ghost" size="sm" disabled={forget.isPending} onClick={() => forget.mutate()}>
-                        <Trash2 data-icon="inline-start" />
-                        {t('forget')}
+            {managesHeadsets && !unpaired ? (
+               <EmptyContent>
+                  <div className="flex items-center justify-center gap-2">
+                     <Button type="button" variant="outline" size="sm" onClick={() => setSetupOpen(true)}>
+                        <Plus data-icon="inline-start" />
+                        {t('setup')}
                      </Button>
-                  ) : null}
+                     {target.status === 'disconnected' ? (
+                        <Button type="button" variant="ghost" size="sm" disabled={forget.isPending} onClick={() => forget.mutate()}>
+                           <Trash2 data-icon="inline-start" />
+                           {t('forget')}
+                        </Button>
+                     ) : null}
+                  </div>
                </EmptyContent>
             ) : null}
             {forget.error ? <p className="text-destructive text-xs">{forget.error.message}</p> : null}

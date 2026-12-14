@@ -19,16 +19,22 @@ export function SupportLinksCard({ support }: { support: Support }) {
                   <h3 id={`quick-links-${section.id}`} className="text-muted-foreground text-xs font-medium">
                      {t(`sections.${section.id}`)}
                   </h3>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                      {section.links.map((id) => (
                         <CopyPathContextMenu key={id} pathType="url" value={supportLinkUrls[id]}>
-                           <Button type="button" variant="outline" size="sm" className="cursor-pointer" onClick={() => void support.openLink(id)}>
+                           <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-w-0 cursor-pointer justify-start sm:justify-center"
+                              onClick={() => void support.openLink(id)}
+                           >
                               {id === 'support-encore' ? (
-                                 <Heart className="fill-pink-300 text-pink-400" data-icon="inline-start" />
+                                 <Heart className="fill-heart-fill text-heart" data-icon="inline-start" />
                               ) : (
                                  <ExternalLink data-icon="inline-start" />
                               )}
-                              {t(id)}
+                              <span className="truncate">{t(id)}</span>
                            </Button>
                         </CopyPathContextMenu>
                      ))}

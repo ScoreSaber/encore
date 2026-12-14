@@ -6,7 +6,7 @@ import type { InstallId } from '@/modules/installs/contract';
 import type { TargetId } from '@/modules/targets/contract';
 import { TargetCallError, unwrapTarget } from '@/renderer/ipc-result';
 
-type ApiDomain = Exclude<keyof EncoreApi, 'platform' | 'runtime'>;
+type ApiDomain = Exclude<keyof EncoreApi, 'platform' | 'runtime' | 'droppedFiles'>;
 type ApiMethod<Domain extends ApiDomain> = keyof EncoreApi[Domain] & string;
 type KeyPart = string | number | null;
 type InstallScope = { targetId: TargetId; installId: InstallId };

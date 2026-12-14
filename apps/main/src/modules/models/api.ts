@@ -2,7 +2,6 @@ import { defineDomainApi, targetProcedure, type TargetCall } from '@/lib/api';
 import {
    modelCollectionRequestSchema,
    modelCollectionSnapshotSchema,
-   type ModelDetailRequest,
    modelDeletePreviewSchema,
    modelDownloadRequestSchema,
    modelSearchRequestSchema,
@@ -49,5 +48,3 @@ export const modelsApi = defineDomainApi(
 );
 
 export type TargetModelCollectionRequest = TargetCall<typeof modelsApi.procedures.list>;
-export type TargetModelDetailRequest = TargetModelCollectionRequest & ModelDetailRequest;
-export type TargetModelSelectionRequest = TargetCall<typeof modelsApi.procedures.previewDelete>;

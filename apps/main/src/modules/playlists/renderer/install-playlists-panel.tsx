@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 import type { TargetPlaylistCollectionRequest } from '@/modules/playlists/api';
 import {
@@ -92,6 +93,7 @@ function InstallPlaylistsPanel({
    );
    const visibleIds = visible.map((playlist) => playlist.id);
    const selectedVisible = visibleIds.filter((playlistId) => selected.has(playlistId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
 
    const openFolder = async () => {
@@ -109,7 +111,8 @@ function InstallPlaylistsPanel({
             <Checkbox
                aria-label={t('selectAll')}
                disabled={busy}
-               checked={selectionState(selectedVisible, visible.length)}
+               checked={allSelectedState === true}
+               indeterminate={allSelectedState === 'indeterminate'}
                onCheckedChange={() => selection.toggleAll(visibleIds)}
             />
          ),
@@ -214,7 +217,14 @@ function InstallPlaylistsPanel({
             loadError: t('loadError'),
             note: scanning ? t('scanning', { scanned: scanning.scanned, total: scanning.total }) : null
          }}
-         menu={local ? { label: common('openFolder.action'), icon: <FolderOpen />, onSelect: () => void openFolder() } : null}
+         onImport={local ? actions.importPlaylists : null}
+         importDisabled={busy}
+         extraMenuItems={
+            <DropdownMenuItem onClick={() => void openFolder()}>
+               <FolderOpen />
+               {common('openFolder.action')}
+            </DropdownMenuItem>
+         }
          action={
             <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(true)}>
                <Plus data-icon="inline-start" />

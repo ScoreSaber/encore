@@ -2,13 +2,32 @@
 
 import { Result } from 'better-result';
 
-import { createProblem, type Problem } from '@/lib/errors';
-import { companionCharacteristicUuid, companionServiceUuid } from '@/modules/quest/contract';
+import type { NativeQuestBluetooth } from '@/ipc/mobile-bridge';
+import { causeCode, createProblem, type Problem } from '@/lib/errors';
+import { companionCharacteristicUuid, companionServiceUuid, type QuestBluetoothDevice } from '@/modules/quest/contract';
 import type { CompanionTransport } from '@/modules/quest/renderer/quest-companion';
 
 type BluetoothHeadset = { name: string; transport: CompanionTransport; disconnect: () => void };
 
-export async function connectBluetoothHeadset(recover: () => Promise<boolean>): Promise<Result<BluetoothHeadset, Problem>> {
+type QuestBluetooth = {
+   onDevices: (listener: (devices: QuestBluetoothDevice[]) => void) => () => void;
+   select: (deviceId: string | null) => void;
+   connect: (recover: () => Promise<boolean>) => Promise<Result<BluetoothHeadset, Problem>>;
+};
+
+const native = window.encore.questBluetooth;
+
+export const questBluetooth: QuestBluetooth | null = native
+   ? createNativeBluetooth(native)
+   : window.encore.runtime === 'desktop' && 'bluetooth' in navigator
+     ? {
+          onDevices: (listener) => window.encore.quest.onBluetoothDevices(listener),
+          select: (deviceId) => void window.encore.quest.selectBluetoothDevice({ deviceId }),
+          connect: connectWebBluetooth
+       }
+     : null;
+
+async function connectWebBluetooth(recover: () => Promise<boolean>): Promise<Result<BluetoothHeadset, Problem>> {
    const device = await Result.tryPromise({
       try: () => navigator.bluetooth.requestDevice({ filters: [{ services: [companionServiceUuid] }] }),
       catch: (cause) => createProblem(isNotFound(cause) ? 'quest.bluetooth.not-chosen' : 'quest.bluetooth.unavailable')
@@ -41,6 +60,48 @@ export async function connectBluetoothHeadset(recover: () => Promise<boolean>): 
       },
       disconnect: () => server.value.disconnect()
    });
+}
+
+function createNativeBluetooth(bluetooth: NativeQuestBluetooth): QuestBluetooth {
+   const listeners = new Set<(devices: QuestBluetoothDevice[]) => void>();
+   let choose = (_deviceId: string | null) => {};
+
+   return {
+      onDevices: (listener) => {
+         listeners.add(listener);
+         return () => listeners.delete(listener);
+      },
+      select: (deviceId) => choose(deviceId),
+      connect: async () => {
+         const chosen = new Promise<string | null>((resolve) => {
+            choose = resolve;
+         });
+         const found = await bluetooth.addListener('questBluetoothDevices', ({ devices }) => {
+            for (const listener of listeners) listener(devices);
+         });
+         const scanning = await Result.tryPromise({ try: () => bluetooth.startQuestScan(), catch: nativeProblem });
+         const deviceId = Result.isOk(scanning) ? await chosen : null;
+         choose = () => {};
+         await Promise.allSettled([bluetooth.stopQuestScan(), found.remove()]);
+         if (Result.isError(scanning)) return Result.err(scanning.error);
+         if (!deviceId) return Result.err(createProblem('quest.bluetooth.not-chosen'));
+
+         const connected = await Result.tryPromise({ try: () => bluetooth.connectQuest({ deviceId }), catch: nativeProblem });
+         return connected.map(({ name }) => ({
+            name,
+            transport: {
+               write: (chunk) => bluetooth.writeQuest({ data: [...chunk] }),
+               read: async () => Uint8Array.from((await bluetooth.readQuest()).data)
+            },
+            disconnect: () => void bluetooth.disconnectQuest()
+         }));
+      }
+   };
+}
+
+function nativeProblem(cause: unknown) {
+   const code = causeCode(cause);
+   return createProblem(code === 'off' ? 'quest.bluetooth.off' : code === 'denied' ? 'quest.bluetooth.denied' : 'quest.bluetooth.unavailable');
 }
 
 function isNotFound(cause: unknown) {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { installIdSchema } from '@/modules/installs/contract';
 
+export const demoTargetId = 'demo';
 export const localTargetId = 'local';
 export const questTargetIdPrefix = 'quest:';
 

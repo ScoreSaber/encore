@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import {
    DropdownMenu,
    DropdownMenuContent,
+   DropdownMenuGroup,
    DropdownMenuItem,
    DropdownMenuLabel,
    DropdownMenuRadioGroup,
@@ -157,30 +158,32 @@ function ThisDeviceMenu({
 
    return (
       <DropdownMenu>
-         <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={t('more')} disabled={disabled}>
-               <MoreHorizontal />
-            </Button>
+         <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={t('more')} disabled={disabled} />}>
+            <MoreHorizontal />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end" className="min-w-56">
-            <DropdownMenuLabel>{t('network')}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-               value={receiverSettings.bindHost ? customNetwork : (receiverSettings.interfaceName ?? automaticNetwork)}
-               onValueChange={(next) => {
-                  if (next !== customNetwork) receiver.selectInterface(next === automaticNetwork ? null : next);
-               }}
-            >
-               <DropdownMenuRadioItem value={automaticNetwork}>{t('networkAutomatic')}</DropdownMenuRadioItem>
-               {receiverSettings.bindHost ? <DropdownMenuRadioItem value={customNetwork}>{receiverSettings.bindHost}</DropdownMenuRadioItem> : null}
-               {missingInterface ? <DropdownMenuRadioItem value={missingInterface}>{missingInterface}</DropdownMenuRadioItem> : null}
-               {options.map((option) => (
-                  <DropdownMenuRadioItem key={option.interfaceName} value={option.interfaceName}>
-                     {option.host === allNetworksHost ? t('networkAll') : `${option.interfaceName} · ${option.host}`}
-                  </DropdownMenuRadioItem>
-               ))}
-            </DropdownMenuRadioGroup>
+            <DropdownMenuGroup>
+               <DropdownMenuLabel>{t('network')}</DropdownMenuLabel>
+               <DropdownMenuRadioGroup
+                  value={receiverSettings.bindHost ? customNetwork : (receiverSettings.interfaceName ?? automaticNetwork)}
+                  onValueChange={(next) => {
+                     if (next !== customNetwork) receiver.selectInterface(next === automaticNetwork ? null : next);
+                  }}
+               >
+                  <DropdownMenuRadioItem value={automaticNetwork}>{t('networkAutomatic')}</DropdownMenuRadioItem>
+                  {receiverSettings.bindHost ? (
+                     <DropdownMenuRadioItem value={customNetwork}>{receiverSettings.bindHost}</DropdownMenuRadioItem>
+                  ) : null}
+                  {missingInterface ? <DropdownMenuRadioItem value={missingInterface}>{missingInterface}</DropdownMenuRadioItem> : null}
+                  {options.map((option) => (
+                     <DropdownMenuRadioItem key={option.interfaceName} value={option.interfaceName}>
+                        {option.host === allNetworksHost ? t('networkAll') : `${option.interfaceName} · ${option.host}`}
+                     </DropdownMenuRadioItem>
+                  ))}
+               </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onChangePort}>{t('changePort', { port: receiverSettings.port })}</DropdownMenuItem>
+            <DropdownMenuItem onClick={onChangePort}>{t('changePort', { port: receiverSettings.port })}</DropdownMenuItem>
          </DropdownMenuContent>
       </DropdownMenu>
    );
@@ -254,7 +257,7 @@ function PairedDevicesSection({
                   </>
                }
                description={`${t('pairingExpires', { time: format.time(pairing.expiresAt) })} · ${t('pairingAttempts', { count: pairing.attemptsRemaining })}`}
-               control={<CopyableText text={pairing.code} className="font-mono text-lg font-semibold tracking-[0.25em]" />}
+               control={<CopyableText text={pairing.code} className="tracking-code font-mono text-lg font-semibold" />}
             />
          ) : null}
 
@@ -333,13 +336,13 @@ function PairedDeviceRow({
          control={
             <>
                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                     <Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={disabled}>
-                        <MoreHorizontal />
-                     </Button>
+                  <DropdownMenuTrigger
+                     render={<Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={disabled} />}
+                  >
+                     <MoreHorizontal />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                     <DropdownMenuItem onSelect={() => setRenameOpen(true)}>{t('renameAction')}</DropdownMenuItem>
+                     <DropdownMenuItem onClick={() => setRenameOpen(true)}>{t('renameAction')}</DropdownMenuItem>
                   </DropdownMenuContent>
                </DropdownMenu>
                <Button type="button" variant="destructive-outline" size="xs" disabled={disabled} onClick={() => setRevokeOpen(true)}>
@@ -531,7 +534,7 @@ function PairingQrDialog({
             ) : link ? (
                <>
                   <PairingQrCode value={link} className="mx-auto size-[min(60vh,26rem)]" />
-                  <p className="text-center font-mono text-lg font-semibold tracking-[0.25em]">{code}</p>
+                  <p className="tracking-code text-center font-mono text-lg font-semibold">{code}</p>
                </>
             ) : (
                <p className="text-muted-foreground text-center text-sm">{t('finishing')}</p>

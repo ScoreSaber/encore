@@ -1,5 +1,7 @@
 import { Result } from 'better-result';
 
+import { hasControlCharacter } from '@/lib/control-characters';
+
 import { extname } from 'node:path';
 
 type ArchivePathRejection = 'empty' | 'absolute' | 'drive' | 'traversal' | 'reservedName' | 'invalidCharacter';
@@ -23,7 +25,7 @@ const invalidWindowsCharacters = /[<>:"|?*]/;
 
 export function parseArchiveEntryPath(rawName: string): Result<ArchiveEntryPath, ArchivePathRejection> {
    if (!rawName.trim()) return Result.err('empty');
-   if (/\p{Cc}/u.test(rawName)) return Result.err('invalidCharacter');
+   if (hasControlCharacter(rawName)) return Result.err('invalidCharacter');
 
    const unified = rawName.replaceAll('\\', '/');
    if (unified.startsWith('/')) return Result.err('absolute');

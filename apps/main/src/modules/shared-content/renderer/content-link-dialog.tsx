@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { OperationProgress } from '@/modules/operations/renderer/operation-progress';
 import { contentLinkDestinationName } from '@/modules/shared-content/renderer/content-link-destinations';
@@ -136,11 +136,7 @@ export function ContentLinkDialog<Source, Problem extends { detail?: string }>({
                   </Button>
                ) : null}
 
-               {state.status === 'invalid' || state.status === 'failed' || link.finished ? (
-                  <Button type="button" size="sm" onClick={link.dismiss}>
-                     {common('close')}
-                  </Button>
-               ) : null}
+               {state.status === 'invalid' || state.status === 'failed' || link.finished ? <DialogCloseButton onClick={link.dismiss} /> : null}
             </DialogFooter>
          </DialogContent>
       </Dialog>

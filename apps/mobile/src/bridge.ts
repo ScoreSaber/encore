@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Nodejs, type MessageArg } from '@capawesome/capacitor-nodejs';
+import { Nodejs } from '@capawesome/capacitor-nodejs';
 import { Result } from 'better-result';
 import { z } from 'zod';
 
@@ -10,8 +10,6 @@ import { IpcInvokeError, ipcTransportValueSchema, type IpcTransportValue } from 
 import { createPendingCalls, webNativeRequestSchema, type WebNativeRequest } from '@/ipc/mobile-bridge';
 import { causeCode, causeMessage, createProblem, type Problem } from '@/lib/errors';
 
-const messageArgSchema = z.custom<MessageArg>();
-
 const bridgeErrorSchema = z.object({ code: z.string(), message: z.string() });
 const responseSchema = z.object({
    id: z.string(),
@@ -21,7 +19,7 @@ const responseSchema = z.object({
 const eventSchema = z.object({ channel: z.string(), payload: ipcTransportValueSchema.optional() });
 const jsNativeRequestHeaderSchema = z.object({
    id: z.string(),
-   method: z.enum(['chooseFile', 'copyText', 'openLink', 'setDaemonEnabled'])
+   method: z.enum(['chooseFile', 'saveTextFile', 'openTextFile', 'copyText', 'openLink', 'setDaemonEnabled'])
 });
 
 type BridgeBootState = 'waiting' | 'bootstrapping' | 'settled';
@@ -104,7 +102,7 @@ export async function initialiseMobileBridge() {
       const id = crypto.randomUUID();
       const result = pending.track(id, 300_000, () => createProblem('mobile.request-timeout'));
       const sent = await Result.tryPromise({
-         try: () => Nodejs.send({ eventName: 'encore:invoke', args: [messageArgSchema.parse(JSON.parse(JSON.stringify({ id, channel, args })))] }),
+         try: () => Nodejs.send({ eventName: 'encore:invoke', args: [z.json().parse(JSON.parse(JSON.stringify({ id, channel, args })))] }),
          catch: (cause) => createProblem('mobile.send-failed', { cause: causeMessage(cause) })
       });
       if (Result.isError(sent)) {
@@ -120,7 +118,7 @@ export async function initialiseMobileBridge() {
       platform === 'android' ? 'android' : 'darwin',
       invoke,
       (channel, listener) => {
-         const listeners = subscriptions.get(channel) ?? new Set<(payload: IpcTransportValue) => void>();
+         const listeners = subscriptions.get(channel) ?? new Set();
          listeners.add(listener);
          subscriptions.set(channel, listeners);
          return () => {
@@ -130,8 +128,11 @@ export async function initialiseMobileBridge() {
       },
       'mobile'
    );
-   if (platform === 'android') {
+   const { headset } = await EncoreDevice.isHeadset();
+   if (headset) {
       window.encore.scanPairingQr = EncoreDevice.scanPairingQr;
+   } else {
+      window.encore.questBluetooth = EncoreDevice;
    }
 
    const started = await Result.tryPromise({
@@ -140,7 +141,7 @@ export async function initialiseMobileBridge() {
             await Nodejs.send({ eventName: 'encore:attach' });
             return;
          }
-         await Nodejs.start({ script: platform === 'ios' ? 'remote.cjs' : 'quest.cjs' });
+         await Nodejs.start({ script: headset ? 'quest.cjs' : 'remote.cjs' });
       },
       catch: (cause) => createProblem('mobile.start-failed', { cause: causeMessage(cause) })
    });
@@ -148,7 +149,19 @@ export async function initialiseMobileBridge() {
       settleReady(started);
       return started;
    }
-   return ready;
+   const readyResult = await ready;
+   if (Result.isOk(readyResult)) {
+      const forwardUrl = (url: string) => {
+         if (!url) return;
+         void Result.tryPromise(() => Nodejs.send({ eventName: 'encore:open-url', args: [{ url }] }));
+      };
+      await Result.tryPromise(() => EncoreDevice.addListener('urlOpened', ({ url }) => forwardUrl(url)));
+      const pendingUrls = await Result.tryPromise(() => EncoreDevice.takePendingUrls());
+      if (Result.isOk(pendingUrls)) {
+         for (const url of pendingUrls.value.urls) forwardUrl(url);
+      }
+   }
+   return readyResult;
 }
 
 async function handleNativeRequest(request: WebNativeRequest) {
@@ -157,6 +170,10 @@ async function handleNativeRequest(request: WebNativeRequest) {
          switch (request.method) {
             case 'chooseFile':
                return EncoreDevice.chooseFile(request.args);
+            case 'saveTextFile':
+               return EncoreDevice.saveTextFile(request.args);
+            case 'openTextFile':
+               return EncoreDevice.openTextFile(request.args);
             case 'copyText':
                await EncoreDevice.copyText(request.args);
                return null;
@@ -165,6 +182,8 @@ async function handleNativeRequest(request: WebNativeRequest) {
             case 'setDaemonEnabled':
                await EncoreDevice.setDaemonEnabled(request.args);
                return null;
+            case 'findAdbConnectPort':
+               return EncoreDevice.findAdbConnectPort(request.args);
          }
       },
       catch: (cause) => ({ code: causeCode(cause), detail: causeMessage(cause) })

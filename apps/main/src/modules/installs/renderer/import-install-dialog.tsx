@@ -1,7 +1,7 @@
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import type { InstallImporter } from '@/modules/installs/renderer/use-install-import';
 import { PreviewRow } from '@/modules/operations/renderer/operation-progress';
@@ -75,20 +75,14 @@ export function ImportInstallDialog({ importer }: { importer: InstallImporter })
 
                {state.status === 'invalid' ? (
                   <>
-                     <Button type="button" variant="outline" size="sm" onClick={importer.dismiss}>
-                        {common('close')}
-                     </Button>
+                     <DialogCloseButton variant="outline" onClick={importer.dismiss} />
                      <Button type="button" size="sm" onClick={() => void importer.choose(state.targetId)}>
                         {t('import.chooseAnother')}
                      </Button>
                   </>
                ) : null}
 
-               {state.status === 'failed' || state.status === 'registered' ? (
-                  <Button type="button" size="sm" onClick={importer.dismiss}>
-                     {common('close')}
-                  </Button>
-               ) : null}
+               {state.status === 'failed' || state.status === 'registered' ? <DialogCloseButton onClick={importer.dismiss} /> : null}
             </DialogFooter>
          </DialogContent>
       </Dialog>

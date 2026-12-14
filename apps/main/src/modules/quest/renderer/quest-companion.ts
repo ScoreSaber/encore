@@ -31,7 +31,6 @@ type Field = { kind: 'varint'; value: number } | { kind: 'bytes'; value: Uint8Ar
 type Fields = Map<number, Field>;
 type Session = { encrypt: (plain: Uint8Array) => Uint8Array; decrypt: (packet: Uint8Array) => Result<Uint8Array, Problem> };
 type Reply = { ok: true; body: Uint8Array<ArrayBuffer> } | { ok: false; code: number; codeV2: number | null };
-type Pairing = Partial<QuestPairingRequest>;
 
 function varint(value: number) {
    const bytes: number[] = [];
@@ -273,12 +272,12 @@ function deviceProblem(reply: Extract<Reply, { ok: false }>, action: 'start' | '
    });
 }
 
-function readPairing(body: Uint8Array): Result<Pairing, Problem> {
+function readPairing(body: Uint8Array) {
    return Result.gen(function* () {
       const fields = yield* readFields(body);
       const host = bytesOf(fields, 1);
       const pairingCode = bytesOf(fields, 3);
-      const pairing: Pairing = {
+      const pairing = {
          host: host?.length ? new TextDecoder().decode(host) : undefined,
          pairingPort: varintOf(fields, 2) || undefined,
          pairingCode: pairingCode?.length ? new TextDecoder().decode(pairingCode) : undefined,

@@ -100,9 +100,9 @@ export function createLaunchService(options: LaunchServiceOptions) {
       const parsed = launchOptionsSchema.safeParse(request.options);
       if (!parsed.success) return unavailableLaunchPreview(request, 'invalid-options');
 
-      const launchOptions = supportedLaunchOptions(parsed.data);
       const install = await options.registry.get(request.installId);
       if (!install) return unavailableLaunchPreview(request, 'not-found');
+      const launchOptions = supportedLaunchOptions(parsed.data, install.version);
 
       const executablePath = beatSaberExecutablePath(install.path);
       const exists = await pathExists(executablePath);
@@ -120,6 +120,7 @@ export function createLaunchService(options: LaunchServiceOptions) {
          if (resolved.status === 'unavailable') return unavailableLaunchPreview(request, resolved.issue, resolved.detail);
 
          proton = resolved.plan;
+         if (!(await runtime.isLinuxSteamRunning())) startClient = 'steam';
          if (proton.logPath) warnings.push('proton-logs');
          if (launchOptions.runAsAdmin) warnings.push('admin-unsupported');
       } else {
@@ -243,28 +244,19 @@ export function createLaunchService(options: LaunchServiceOptions) {
    }
 
    async function runLaunch(operationId: string, previewed: ReadyLaunchPreview, signal: AbortSignal) {
-      if (previewed.startClient === 'steam') {
+      if (previewed.startClient) {
+         const steam = previewed.startClient === 'steam';
+         const phase = steam ? 'startingSteam' : 'startingOculus';
          options.operations.update(operationId, {
-            message: translate('launch.progress.startingSteam'),
-            progress: { phase: 'store-client', percent: 25 }
+            message: translate(`launch.progress.${phase}`),
+            progress: { phase, percent: 25 }
          });
 
-         const started = await runtime.startSteamClient();
+         const started = steam ? await runtime.startSteamClient(signal) : await runtime.startOculusClient();
+         if (signal.aborted) return;
          if (Result.isError(started)) return options.operations.fail(operationId, started.error);
 
-         await abortableSleep(storeClientDelayMs, signal);
-      }
-
-      if (previewed.startClient === 'oculus') {
-         options.operations.update(operationId, {
-            message: translate('launch.progress.startingOculus'),
-            progress: { phase: 'store-client', percent: 25 }
-         });
-
-         const started = await runtime.startOculusClient();
-         if (Result.isError(started)) return options.operations.fail(operationId, started.error);
-
-         await abortableSleep(storeClientDelayMs, signal);
+         if (!previewed.proton) await abortableSleep(storeClientDelayMs, signal);
       }
 
       if (previewed.proton) {
@@ -368,8 +360,8 @@ export function createLaunchService(options: LaunchServiceOptions) {
       stopIfBlocked();
    }
 
-   function supportedLaunchOptions(launchOptions: LaunchOptions): LaunchOptions {
-      const supportedFlags = launchFlagsFor(platform, runtime.steamFrame);
+   function supportedLaunchOptions(launchOptions: LaunchOptions, version: string | null = null): LaunchOptions {
+      const supportedFlags = launchFlagsFor(platform, runtime.steamFrame, version);
 
       return {
          ...launchOptions,

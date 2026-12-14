@@ -1,5 +1,7 @@
 import { Result } from 'better-result';
 
+import { replaceControlCharacters } from '@/lib/control-characters';
+
 import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -72,9 +74,6 @@ async function readMetadataFile(path: string) {
 function cleanMetadataValue(value: string | undefined) {
    if (!value) return null;
 
-   const cleaned = value
-      .replaceAll(/\p{Cc}/gu, ' ')
-      .replaceAll(/\s+/g, ' ')
-      .trim();
+   const cleaned = replaceControlCharacters(value, ' ').replaceAll(/\s+/g, ' ').trim();
    return cleaned ? cleaned.slice(0, 100) : null;
 }

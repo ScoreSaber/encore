@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Result } from 'better-result';
-import { FolderOpen, Search, Upload } from 'lucide-react';
+import { FolderOpen, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { CollectionPanel } from '@/components/collection/collection-panel';
@@ -105,6 +105,7 @@ function InstallModelsPanel({
    const visibleIds = visible.map((model) => model.id);
    const searchable = isCatalogModelType(type);
    const selectedVisible = visibleIds.filter((modelId) => selected.has(modelId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
    const activeFolderResult = folderResult?.type === type ? folderResult.status : null;
 
@@ -125,7 +126,8 @@ function InstallModelsPanel({
             <Checkbox
                aria-label={t('selectAll')}
                disabled={busy}
-               checked={selectionState(selectedVisible, visible.length)}
+               checked={allSelectedState === true}
+               indeterminate={allSelectedState === 'indeterminate'}
                onCheckedChange={() => selection.toggleAll(visibleIds)}
             />
          ),
@@ -248,7 +250,8 @@ function InstallModelsPanel({
                </TabsList>
             </Tabs>
          }
-         menu={local ? { label: common('import'), icon: <Upload />, disabled: busy, onSelect: () => void actions.importModels() } : null}
+         onImport={local ? actions.importModels : null}
+         importDisabled={busy}
          action={
             <Button
                type="button"

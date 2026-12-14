@@ -16,17 +16,17 @@ export const meta: MetaFunction = () => [
   },
 ];
 
-const headingClass = "mt-10 text-xl font-semibold tracking-[-0.025em] text-white first:mt-0";
+const headingClass = "mt-10 text-xl font-semibold tracking-tight text-white first:mt-0";
 const linkClass =
-  "text-[#8bcaff] underline decoration-[#8bcaff]/30 underline-offset-4 transition hover:text-white";
+  "text-accent-light underline decoration-accent-light/30 underline-offset-4 transition hover:text-white";
 
 export default function PrivacyPolicy() {
   return (
     <>
-      <header className="border-b border-white/10 bg-[#05070e]">
+      <header className="bg-surface border-b border-white/10">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6 sm:px-10">
           <Link
-            className="inline-flex items-center gap-2 [font-family:var(--font-pixel),ui-monospace,monospace] text-xl font-medium tracking-[-0.04em]"
+            className="font-pixel tracking-display inline-flex items-center gap-2 text-xl font-medium"
             to="/"
           >
             <img className="size-6" src={encoreLogoUrl} width={24} height={24} alt="" />
@@ -41,18 +41,18 @@ export default function PrivacyPolicy() {
       <main id="top" className="px-6 py-12 sm:px-10 sm:py-16">
         <article className="mx-auto max-w-3xl text-sm leading-7 text-white/62 sm:text-base sm:leading-8">
           <header className="border-b border-white/10 pb-8">
-            <h1 className="text-4xl font-medium tracking-[-0.045em] text-white sm:text-5xl">
+            <h1 className="tracking-display text-4xl font-medium text-white sm:text-5xl">
               Privacy policy
             </h1>
-            <p className="mt-3 text-sm text-white/38">Last updated 25 August 2026</p>
+            <p className="mt-3 text-sm text-white/38">Last updated 23 November 2026</p>
           </header>
 
           <div className="pt-8">
             <p>
               This policy explains how Stratheca Pty Ltd (ACN 701 710 081), trading as ScoreSaber,
-              handles optional usage telemetry from the Encore desktop app. Stratheca Pty Ltd
-              operates Encore from Melbourne, Australia. The Encore website does not use analytics
-              cookies or run separate product analytics.
+              handles optional usage telemetry from the Encore desktop, phone and Quest apps.
+              Stratheca Pty Ltd operates Encore from Melbourne, Australia. The Encore website does
+              not use analytics cookies or run separate product analytics.
             </p>
 
             <h2 className={headingClass}>What Encore collects</h2>
@@ -63,7 +63,8 @@ export default function PrivacyPolicy() {
               <li>
                 the operating system and a coarse version, such as Windows 11, Linux 6.x or macOS
                 27.x. On Linux this also includes the distribution name and up to two version
-                components, such as Ubuntu 24.04;
+                components, such as Ubuntu 24.04. On phones and headsets it is iOS, Android or Meta
+                Quest without a version;
               </li>
               <li>the selected Proton build version when its own version metadata is available;</li>
               <li>
@@ -126,10 +127,10 @@ export default function PrivacyPolicy() {
 
             <h2 className={headingClass}>Your choice</h2>
             <p className="mt-3">
-              You can stop telemetry at any time in Encore under{" "}
-              <strong className="font-medium text-white">Settings → Privacy</strong>. Turning it off
-              stops census reports and refresh checks. Builds made without ScoreSaber&apos;s release
-              configuration do not include Encore telemetry.
+              Release builds have telemetry on by default. You can turn it off under{" "}
+              <strong className="font-medium text-white">Settings → General → Privacy</strong>.
+              Turning it off stops census reports and refresh checks. Builds made without
+              ScoreSaber&apos;s release configuration do not include Encore telemetry.
             </p>
 
             <h2 className={headingClass}>Retention and requests</h2>

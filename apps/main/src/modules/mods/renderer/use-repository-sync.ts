@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { officialModSourceId, questModSourceId, type ModRepositorySyncRequest } from '@/modules/mods/contract';
 import { modRepositoryListQueryOptions } from '@/modules/mods/renderer/mod-queries';
-import type { TargetId } from '@/modules/targets/contract';
+import { demoTargetId, type TargetId } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 
 type SyncPayload = {
@@ -27,7 +27,11 @@ export function useRepositorySync() {
 
       const states = statesRef.current;
       const eligible = targets.filter(
-         (target) => (target.kind === 'remote' || target.via) && target.status === 'ready' && target.capabilities.includes('manage-mods')
+         (target) =>
+            target.id !== demoTargetId &&
+            (target.kind === 'remote' || target.via) &&
+            target.status === 'ready' &&
+            target.capabilities.includes('manage-mods')
       );
       const eligibleIds = new Set(eligible.map((target) => target.id));
       for (const targetId of states.keys()) {

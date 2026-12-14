@@ -16,7 +16,8 @@ export function createTargetsIpcModule(registry: TargetRegistry, broadcast: IpcB
 
    return [
       ...defineIpcHandlers(targetsIpc, {
-         list: () => registry.listTargets()
+         list: () => registry.listTargets(),
+         setDemo: ({ enabled }) => registry.setDemo(enabled)
       }),
       ...Object.values<DomainApi>(targetApis).flatMap((api) => {
          if (api.snapshot) {

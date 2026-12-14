@@ -413,7 +413,9 @@ export function configuredSharedFolderDefinitions(customFolders: CustomSharedFol
    const customDefinitions = customFolders.map(createCustomSharedFolderDefinition);
    const builtIns = sharedFolderDefinitions.filter(
       (definition) =>
-         !customDefinitions.some((custom) => isStrictRelativePathInside(sharedFolderRelativePath(definition), sharedFolderRelativePath(custom)))
+         !customDefinitions.some((custom) =>
+            relativeFolderPathKey(sharedFolderRelativePath(custom)).startsWith(`${relativeFolderPathKey(sharedFolderRelativePath(definition))}/`)
+         )
    );
 
    return [...builtIns, ...customDefinitions];
@@ -424,13 +426,6 @@ export function relativeFolderPathsOverlap(first: string, second: string) {
    const secondKey = relativeFolderPathKey(second);
 
    return firstKey === secondKey || firstKey.startsWith(`${secondKey}/`) || secondKey.startsWith(`${firstKey}/`);
-}
-
-function isStrictRelativePathInside(parent: string, child: string) {
-   const parentKey = relativeFolderPathKey(parent);
-   const childKey = relativeFolderPathKey(child);
-
-   return childKey.startsWith(`${parentKey}/`);
 }
 
 export function relativeFolderPathKey(path: string) {
@@ -482,7 +477,7 @@ export function invalidSharedContentAction(
    return problem;
 }
 
-export function createEmptySharedContentSnapshot(request: SharedContentRequest, status: SharedContentStatus = 'missing'): SharedContentSnapshot {
+export function createEmptySharedContentSnapshot(request: SharedContentRequest, status: SharedContentStatus): SharedContentSnapshot {
    return {
       installId: request.installId,
       status,
@@ -490,20 +485,6 @@ export function createEmptySharedContentSnapshot(request: SharedContentRequest, 
       sharedRootPath: null,
       linkSupport: null,
       folders: [],
-      problems: [],
-      scannedAt: null
-   };
-}
-
-export function createEmptySharedContentOverview(status: SharedContentStatus = 'missing'): SharedContentOverview {
-   return {
-      status,
-      installRoot: null,
-      sharedRootPath: null,
-      linkSupport: null,
-      folders: [],
-      roots: [],
-      installs: [],
       problems: [],
       scannedAt: null
    };

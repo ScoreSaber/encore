@@ -109,6 +109,7 @@ async function createHarness(platform: NodeJS.Platform) {
       platform,
       steamFrame: false,
       readSteamClient: () => Promise.resolve({ status: 'missing' }),
+      isLinuxSteamRunning: () => Promise.resolve(true),
       readOculusClient: () => Promise.resolve({ status: 'missing' }),
       readLinuxHost: () =>
          Promise.resolve({ steamClientPath: join(dataPath, 'steam'), nixOs: false, flatpak: false, steamFrame: false, reaperPath: null }),

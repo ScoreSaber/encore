@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { cva, type VariantProps } from 'class-variance-authority';
 import { HexColorPicker } from 'react-colorful';
 
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,22 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/components/utils';
 
-type ColorPickerProps = {
+const colorPickerTriggerVariants = cva('bg-swatch! border shadow-xs', {
+   variants: {
+      variant: {
+         default: '',
+         swatch: 'size-7 rounded-full p-0'
+      },
+      selected: {
+         true: 'ring-2 ring-ring ring-offset-2'
+      }
+   },
+   defaultVariants: {
+      variant: 'default'
+   }
+});
+
+type ColorPickerProps = VariantProps<typeof colorPickerTriggerVariants> & {
    className?: string;
    disabled?: boolean;
    inputLabel: string;
@@ -24,9 +40,10 @@ function parseHexColor(value: string) {
    return /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toLowerCase()}` : undefined;
 }
 
-export function ColorPicker({ className, disabled, inputLabel, label, value, onChange }: ColorPickerProps) {
+export function ColorPicker({ className, variant, selected, disabled, inputLabel, label, value, onChange }: ColorPickerProps) {
    const [open, setOpen] = useState(false);
    const [draft, setDraft] = useState(() => ({ color: value, input: value }));
+   const swatch: React.CSSProperties & { '--swatch-color': string } = { '--swatch-color': value };
 
    function commitColor(color: string) {
       setDraft({ ...draft, color, input: color });
@@ -51,17 +68,18 @@ export function ColorPicker({ className, disabled, inputLabel, label, value, onC
             setOpen(nextOpen);
          }}
       >
-         <PopoverTrigger asChild>
-            <Button
-               type="button"
-               variant="ghost"
-               size="icon-sm"
-               className={cn('border shadow-xs', className)}
-               disabled={disabled}
-               aria-label={label}
-               style={{ backgroundColor: value }}
-            />
-         </PopoverTrigger>
+         <PopoverTrigger
+            render={
+               <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn(colorPickerTriggerVariants({ variant, selected }), className)}
+                  disabled={disabled}
+                  aria-label={label}
+                  style={swatch}
+               />
+            }
+         />
          <PopoverContent className="flex w-60 flex-col gap-3">
             <HexColorPicker
                aria-label={label}

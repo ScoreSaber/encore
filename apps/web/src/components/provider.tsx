@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, type ReactNode } from "react";
 
 import { RootProvider } from "fumadocs-ui/provider/react-router";

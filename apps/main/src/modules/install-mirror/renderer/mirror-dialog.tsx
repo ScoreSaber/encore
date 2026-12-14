@@ -4,9 +4,10 @@ import { useNavigate } from '@tanstack/react-router';
 import { CheckCircle2, Copy, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
+import { WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { createProblem } from '@/lib/errors';
 import { mirrorResultSchema, type MirrorPreview, type MirrorRequest } from '@/modules/install-mirror/contract';
@@ -41,13 +42,14 @@ export function useInstallMirror() {
    );
 
    const confirm = useCallback(
-      (ready: MirrorReady) =>
+      (ready: MirrorReady, replaceChanges: boolean) =>
          void start(
             ready,
             () =>
                window.encore.installMirror.start({
                   targetId: localTargetId,
                   ...ready.request,
+                  replaceChanges,
                   planKey: ready.preview.planKey
                }),
             createProblem('mirror.source-unavailable')
@@ -58,16 +60,21 @@ export function useInstallMirror() {
    return { flow, open, confirm };
 }
 
+type PlanChoices = { planKey: string; understood: boolean; replaceChanges: boolean };
+
 export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
    const t = useTranslations('installs.mirror');
    const common = useTranslations('common');
    const format = useFormatters();
-   const [consent, setConsent] = useState<{ planKey: string; accepted: boolean } | null>(null);
+   const [choices, setChoices] = useState<PlanChoices | null>(null);
    const { flow } = mirror;
    const { state, operation, missing, cancelable } = flow;
    const preview = 'preview' in state ? state.preview : null;
-   const understood = preview !== null && consent?.planKey === preview.planKey && consent.accepted;
-   const needsConsent = preview !== null && (!preview.resync || preview.removals.length > 0);
+   const activeChoices = preview !== null && choices?.planKey === preview.planKey ? choices : null;
+   const understood = activeChoices?.understood ?? false;
+   const replaceChanges = activeChoices?.replaceChanges ?? false;
+   const keepsChanges = preview !== null && preview.resync && preview.hasBaseline;
+   const needsConsent = preview !== null && (!keepsChanges || preview.removals.length > 0);
    const settings = useSettings();
    const combined = settings.snapshot?.app.combineInstalls ?? false;
    const navigate = useNavigate();
@@ -76,24 +83,93 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
    const single = preview?.installs.length === 1 ? preview.installs[0] : null;
    const versions = preview?.installs.map((install) => install.version).join(', ') ?? '';
 
+   const updateChoices = (patch: Partial<Pick<PlanChoices, 'understood' | 'replaceChanges'>>) => {
+      if (!preview) return;
+      setChoices((current) => ({
+         planKey: preview.planKey,
+         understood: current?.planKey === preview.planKey ? current.understood : false,
+         replaceChanges: current?.planKey === preview.planKey ? current.replaceChanges : false,
+         ...patch
+      }));
+   };
+
    const close = () => {
-      setConsent(null);
+      setChoices(null);
       flow.dismiss();
+   };
+
+   const title = () => {
+      if (!preview) return t('checking');
+      if (preview.resync) return t('syncTitle', { device: preview.sourceDevice });
+      if (single) return t('title', { device: preview.sourceDevice, version: single.version });
+      return t('titleMany', { device: preview.sourceDevice, count: preview.installs.length });
+   };
+
+   const progressLabel = () => {
+      const progress = operation?.progress;
+      if (progress?.phase === 'downloading') {
+         return t('progress', {
+            done: format.bytes(progress.current ?? 0),
+            total: format.bytes(progress.total ?? 0),
+            speed: format.bytes(progress.perSecond ?? 0)
+         });
+      }
+      const phase = progress?.phase === 'linking' || progress?.phase === 'removing' ? progress.phase : 'scanning';
+      return t(`phase.${phase}`);
+   };
+
+   const footer = () => {
+      if (state.status === 'ready') {
+         return (
+            <>
+               <Button type="button" variant="outline" size="sm" onClick={close}>
+                  {common('cancel')}
+               </Button>
+               <Button
+                  type="button"
+                  variant={needsConsent || (state.preview.resync && replaceChanges) ? 'destructive' : 'default'}
+                  size="sm"
+                  disabled={needsConsent && !understood}
+                  onClick={() => mirror.confirm(state, state.preview.resync && replaceChanges)}
+               >
+                  {state.preview.resync ? <RefreshCw data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
+                  {t(state.preview.resync ? 'syncConfirm' : 'confirm')}
+               </Button>
+            </>
+         );
+      }
+      if (operation?.status === 'completed' && installId && !preview?.resync) {
+         return (
+            <>
+               <DialogCloseButton variant="outline" onClick={close} />
+               <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                     close();
+                     void navigate({ to: '/installs/$installId', params: { installId }, search: { targetId: localTargetId } });
+                  }}
+               >
+                  {t('open')}
+               </Button>
+            </>
+         );
+      }
+      if (flow.busy) {
+         return (
+            <Button type="button" variant="outline" size="sm" disabled={!cancelable} onClick={flow.cancel}>
+               {common('cancel')}
+            </Button>
+         );
+      }
+      return <DialogCloseButton onClick={close} />;
    };
 
    return (
       <Dialog open={state.status !== 'idle'} onOpenChange={(open) => (open || flow.busy ? undefined : close())}>
          <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-               <DialogTitle>
-                  {preview
-                     ? preview.resync
-                        ? t('syncTitle', { device: preview.sourceDevice })
-                        : single
-                          ? t('title', { device: preview.sourceDevice, version: single.version })
-                          : t('titleMany', { device: preview.sourceDevice, count: preview.installs.length })
-                     : t('checking')}
-               </DialogTitle>
+               <DialogTitle>{title()}</DialogTitle>
                {preview ? (
                   <DialogDescription variant="muted">
                      {single
@@ -111,13 +187,30 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
                {state.status === 'ready' && preview ? (
                   <>
                      {preview.resync ? (
-                        <p className="text-muted-foreground">{t('syncDetail')}</p>
+                        <>
+                           <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-5">
+                              <li>{t('syncChanged', { device: preview.sourceDevice })}</li>
+                              {preview.hasBaseline ? <li>{t('syncKeeps')}</li> : null}
+                              <li>{t('profile')}</li>
+                              {preview.hasBaseline ? null : <li>{t('later')}</li>}
+                           </ul>
+                           {preview.hasBaseline ? (
+                              <label className="flex items-start gap-2">
+                                 <Checkbox
+                                    className="mt-0.5"
+                                    checked={replaceChanges}
+                                    onCheckedChange={(checked) => updateChoices({ replaceChanges: checked })}
+                                 />
+                                 <span>{t('replaceChanges')}</span>
+                              </label>
+                           ) : null}
+                        </>
                      ) : (
                         <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-5">
                            <li>{single ? t('copies', { version: single.version }) : t('copiesMany', { versions })}</li>
                            <li>{t('shared')}</li>
-                           <li>{t('appData')}</li>
-                           <li>{t('later', { device: preview.sourceDevice })}</li>
+                           <li>{t('profile')}</li>
+                           <li>{t('later')}</li>
                         </ul>
                      )}
                      {preview.removals.length > 0 ? (
@@ -137,10 +230,7 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
                      ) : null}
                      {needsConsent ? (
                         <label className="flex items-start gap-2">
-                           <Checkbox
-                              checked={understood}
-                              onCheckedChange={(checked) => setConsent({ planKey: preview.planKey, accepted: checked === true })}
-                           />
+                           <Checkbox className="mt-0.5" checked={understood} onCheckedChange={(checked) => updateChoices({ understood: checked })} />
                            <span>{t(preview.removals.length > 0 ? 'understandRemovals' : 'understand', { device: preview.sourceDevice })}</span>
                         </label>
                      ) : null}
@@ -153,27 +243,15 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
 
                {missing ? <p className="text-muted-foreground">{common('operation.missing')}</p> : null}
 
-               {operation?.status === 'running' ? (
-                  <OperationProgress
-                     percent={operation.progress?.percent ?? 0}
-                     label={
-                        operation.progress?.phase === 'downloading'
-                           ? t('progress', {
-                                done: format.bytes(operation.progress.current ?? 0),
-                                total: format.bytes(operation.progress.total ?? 0),
-                                speed: format.bytes(operation.progress.perSecond ?? 0)
-                             })
-                           : t(
-                                `phase.${operation.progress?.phase === 'linking' || operation.progress?.phase === 'removing' ? operation.progress.phase : 'scanning'}`
-                             )
-                     }
-                  />
-               ) : null}
+               {operation?.status === 'running' ? <OperationProgress percent={operation.progress?.percent ?? 0} label={progressLabel()} /> : null}
 
                {operation?.status === 'completed' && preview ? (
                   <div className="flex flex-col items-center gap-3 py-2 text-center">
                      <CheckCircle2 className="text-status-success size-14" strokeWidth={1.5} />
                      <p>{t(preview.resync ? 'synced' : 'done', { device: preview.sourceDevice })}</p>
+                     {result.success && result.data.profileProblem ? (
+                        <WarningLine className="text-status-warning text-xs">{result.data.profileProblem}</WarningLine>
+                     ) : null}
                      {preview.removals.some((removal) => removal.store) ? <p className="text-muted-foreground text-sm">{t('steamAsks')}</p> : null}
                      {result.success && result.data.protonRequested ? <p className="text-muted-foreground text-sm">{t('proton')}</p> : null}
                      {!combined ? (
@@ -187,49 +265,7 @@ export function MirrorDialog({ mirror }: { mirror: InstallMirror }) {
                {operation?.status === 'cancelled' ? <p className="text-muted-foreground">{t('cancelled')}</p> : null}
             </div>
 
-            <DialogFooter>
-               {state.status === 'ready' ? (
-                  <>
-                     <Button type="button" variant="outline" size="sm" onClick={close}>
-                        {common('cancel')}
-                     </Button>
-                     <Button
-                        type="button"
-                        variant={needsConsent ? 'destructive' : 'default'}
-                        size="sm"
-                        disabled={needsConsent && !understood}
-                        onClick={() => mirror.confirm(state)}
-                     >
-                        {state.preview.resync ? <RefreshCw data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-                        {t(state.preview.resync ? 'syncConfirm' : 'confirm')}
-                     </Button>
-                  </>
-               ) : operation?.status === 'completed' && installId && !preview?.resync ? (
-                  <>
-                     <Button type="button" variant="outline" size="sm" onClick={close}>
-                        {common('close')}
-                     </Button>
-                     <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => {
-                           close();
-                           void navigate({ to: '/installs/$installId', params: { installId }, search: { targetId: localTargetId } });
-                        }}
-                     >
-                        {t('open')}
-                     </Button>
-                  </>
-               ) : flow.busy ? (
-                  <Button type="button" variant="outline" size="sm" disabled={!cancelable} onClick={flow.cancel}>
-                     {common('cancel')}
-                  </Button>
-               ) : (
-                  <Button type="button" size="sm" onClick={close}>
-                     {common('close')}
-                  </Button>
-               )}
-            </DialogFooter>
+            <DialogFooter>{footer()}</DialogFooter>
          </DialogContent>
       </Dialog>
    );

@@ -19,9 +19,17 @@ export function LanguageRow({ disabled }: { disabled: boolean }) {
       <SettingsRow
          title={t('language.title')}
          htmlFor="settings-locale"
+         layout="inline"
          control={
-            <Select value={locale} onValueChange={setLocale} disabled={disabled}>
-               <SelectTrigger id="settings-locale" size="sm" className="w-full sm:w-44">
+            <Select
+               items={localeNames}
+               value={locale}
+               onValueChange={(value) => {
+                  if (value !== null) setLocale(value);
+               }}
+               disabled={disabled}
+            >
+               <SelectTrigger id="settings-locale" size="sm" className="w-36 sm:w-44">
                   <SelectValue />
                </SelectTrigger>
                <SelectContent>
@@ -49,21 +57,21 @@ export function AppearanceSection({ disabled }: { disabled: boolean }) {
             title={t('theme.title')}
             control={
                <ToggleGroup
-                  className="flex-wrap justify-start"
-                  type="single"
+                  className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto sm:flex-wrap sm:justify-start"
                   size="sm"
-                  value={theme}
+                  value={[theme]}
                   spacing={2}
                   aria-label={t('theme.title')}
                   disabled={disabled}
-                  onValueChange={(value) => {
-                     if (value) setTheme(value);
+                  onValueChange={(values) => {
+                     const next = values[0];
+                     if (next !== undefined) setTheme(next);
                   }}
                >
                   {themes.map((item) => {
                      const Icon = item === 'light' ? Sun : item === 'dark' ? Moon : SunMoon;
                      return (
-                        <ToggleGroupItem key={item} value={item}>
+                        <ToggleGroupItem key={item} value={item} className="h-10 sm:h-8">
                            <Icon />
                            {t(`theme.${item}`)}
                         </ToggleGroupItem>

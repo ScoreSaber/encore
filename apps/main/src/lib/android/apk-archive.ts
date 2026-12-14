@@ -126,7 +126,7 @@ export function uint32(value: number) {
    return bytes;
 }
 
-export type ZipEndOfDirectory = {
+type ZipEndOfDirectory = {
    offsetInTail: number;
    diskInfo: number;
    diskEntries: number;

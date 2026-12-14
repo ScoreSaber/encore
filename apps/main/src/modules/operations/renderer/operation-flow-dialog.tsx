@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { OperationOutcome, OperationProgress } from '@/modules/operations/renderer/operation-progress';
 import type { OperationFlow } from '@/modules/operations/renderer/use-operation-flow';
@@ -15,7 +15,6 @@ export function OperationFlowDialog<Ready extends { kind: string }, Problem exte
    title,
    description,
    className,
-   hidden = false,
    issue,
    preview,
    labels,
@@ -25,7 +24,6 @@ export function OperationFlowDialog<Ready extends { kind: string }, Problem exte
    title: string;
    description: string | null;
    className?: string;
-   hidden?: boolean;
    issue: (problem: Problem) => string;
    preview: (ready: Ready, editable: boolean) => ReactNode;
    labels: {
@@ -40,18 +38,17 @@ export function OperationFlowDialog<Ready extends { kind: string }, Problem exte
       run: (ready: Ready) => void;
       variant?: 'default' | 'destructive';
       disabled?: boolean;
-      icon?: ReactNode;
    };
 }) {
    const common = useTranslations('common');
    const { state, operation, missing, finished, cancelable, busy } = flow;
-   const open = state.status !== 'idle' && state.status !== 'choosing' && !hidden;
+   const open = state.status !== 'idle' && state.status !== 'choosing';
 
    return (
       <Dialog
          open={open}
          onOpenChange={(nextOpen) => {
-            if (nextOpen || hidden || busy) return;
+            if (nextOpen || busy) return;
 
             flow.dismiss();
          }}
@@ -121,7 +118,6 @@ export function OperationFlowDialog<Ready extends { kind: string }, Problem exte
                            if (state.status === 'ready') confirm.run(state);
                         }}
                      >
-                        {confirm.icon}
                         {confirm.label}
                      </Button>
                   </>
@@ -133,11 +129,7 @@ export function OperationFlowDialog<Ready extends { kind: string }, Problem exte
                   </Button>
                ) : null}
 
-               {state.status === 'invalid' || state.status === 'failed' || finished || missing ? (
-                  <Button type="button" size="sm" onClick={flow.dismiss}>
-                     {common('close')}
-                  </Button>
-               ) : null}
+               {state.status === 'invalid' || state.status === 'failed' || finished || missing ? <DialogCloseButton onClick={flow.dismiss} /> : null}
             </DialogFooter>
          </DialogContent>
       </Dialog>

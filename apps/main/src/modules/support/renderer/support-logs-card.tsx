@@ -5,7 +5,7 @@ import { ErrorPanel, LoadingPanel } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-import type { SupportLogGroup, SupportLogSelection } from '@/modules/support/contract';
+import type { SupportLogGroup, SupportLogReadRequest } from '@/modules/support/contract';
 import { LogPreview } from '@/modules/support/renderer/log-preview';
 import type { Support } from '@/modules/support/renderer/use-support';
 
@@ -18,13 +18,14 @@ export function SupportLogsCard({ support, showInstallLogs = true }: { support: 
 
    return (
       <>
-         <section className="mt-6 flex min-w-0 flex-col gap-4 border-t pt-6 first:mt-0 first:border-t-0 first:pt-0">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+         <section className="mt-6 flex min-w-0 flex-col gap-3 border-t pt-6 first:mt-0 first:border-t-0 first:pt-0">
+            <div className="flex items-center justify-between gap-3">
                <h2 className="text-base font-semibold tracking-tight">{t('title')}</h2>
                <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="shrink-0"
                   disabled={support.diagnostics.status === 'building'}
                   onClick={() => void support.buildDiagnostics()}
                >
@@ -32,7 +33,7 @@ export function SupportLogsCard({ support, showInstallLogs = true }: { support: 
                   {t('supportInfo')}
                </Button>
             </div>
-            <div className="flex flex-col gap-4 text-sm">
+            <div className="bg-card/40 border-border/60 flex flex-col gap-4 rounded-xl border p-3.5 text-sm sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
                {support.loadStatus === 'error' ? <ErrorPanel message={t('loadError')} /> : null}
 
                {support.loadStatus === 'loading' ? <LoadingPanel /> : null}
@@ -44,16 +45,22 @@ export function SupportLogsCard({ support, showInstallLogs = true }: { support: 
          </section>
 
          <Dialog open={support.selection !== null} onOpenChange={(open) => !open && support.closeLog()}>
-            <DialogContent className="sm:max-w-3xl">
-               <DialogHeader>
+            <DialogContent className="flex h-[85dvh] flex-col overflow-hidden sm:grid sm:h-auto sm:max-w-3xl sm:overflow-y-auto">
+               <DialogHeader className="shrink-0">
                   <DialogTitle className="break-all">{support.selection?.fileId}</DialogTitle>
                   <DialogDescription className="sr-only">{t('actionDescription')}</DialogDescription>
                </DialogHeader>
-               {support.selectedLog.status === 'loading' ? <p className="text-muted-foreground text-sm">{common('loading')}</p> : null}
-               {support.selectedLog.status === 'error' ? <p className="text-sm">{t('issues.unreadable')}</p> : null}
-               {support.selectedLog.status === 'unavailable' ? <p className="text-sm">{t(`issues.${support.selectedLog.issue}`)}</p> : null}
-               {support.selectedLog.status === 'ready' ? <LogPreview className="h-112" text={support.selectedLog.text} /> : null}
-               <DialogFooter>
+               {support.selectedLog.status === 'loading' ? (
+                  <p className="text-muted-foreground min-h-0 flex-1 text-sm sm:flex-none">{common('loading')}</p>
+               ) : null}
+               {support.selectedLog.status === 'error' ? <p className="min-h-0 flex-1 text-sm sm:flex-none">{t('issues.unreadable')}</p> : null}
+               {support.selectedLog.status === 'unavailable' ? (
+                  <p className="min-h-0 flex-1 text-sm sm:flex-none">{t(`issues.${support.selectedLog.issue}`)}</p>
+               ) : null}
+               {support.selectedLog.status === 'ready' ? (
+                  <LogPreview className="min-h-0 flex-1 sm:h-112 sm:flex-none" text={support.selectedLog.text} />
+               ) : null}
+               <DialogFooter className="shrink-0">
                   <Button type="button" variant="outline" disabled={busy} onClick={support.closeLog}>
                      {common('cancel')}
                   </Button>
@@ -76,9 +83,9 @@ export function SupportLogsCard({ support, showInstallLogs = true }: { support: 
    );
 }
 
-function LogGroup({ group, onSelect }: { group: SupportLogGroup; onSelect: (selection: SupportLogSelection) => void }) {
+function LogGroup({ group, onSelect }: { group: SupportLogGroup; onSelect: (selection: SupportLogReadRequest) => void }) {
    const t = useTranslations('home.logs');
-   const files: { key: string; label: string; selection: SupportLogSelection }[] =
+   const files: { key: string; label: string; selection: SupportLogReadRequest }[] =
       group.source === 'install'
          ? group.files.map((file) => ({
               key: `${file.installId}:${file.id}`,

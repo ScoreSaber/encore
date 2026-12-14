@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { CheckCircle2 } from 'lucide-react';
 
 import { PathText } from '@/components/text/path-text';
@@ -50,15 +52,17 @@ export function OperationOutcome({ operation, labels }: { operation: OperationSn
    );
 }
 
-function formatProgressValue(format: Formatters, value: number, unit: OperationProgressSnapshot['unit'] | undefined) {
+function formatProgressValue(format: Formatters, value: number, unit: OperationProgressSnapshot['unit']) {
    return unit === 'bytes' || unit === undefined ? format.bytes(value) : format.count(value);
 }
 
 export function OperationProgress({ percent, label }: { percent: number; label: string }) {
+   const progressStyle: CSSProperties & { '--progress': string } = { '--progress': `${percent}%` };
+
    return (
       <div className="flex flex-col gap-2">
          <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
-            <div className="bg-primary h-full transition-[width]" style={{ width: `${percent}%` }} />
+            <div className="bg-primary w-progress transition-width h-full" style={progressStyle} />
          </div>
          <p className="text-muted-foreground text-xs">{label}</p>
       </div>

@@ -1,20 +1,44 @@
-import { useRef, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useState, useRef, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 
+import { useMediaQuery } from '@base-ui/react/unstable-use-media-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useTranslations } from 'use-intl';
 
+import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/components/utils';
 
+const MasterDetailContext = createContext<{
+   stacked: boolean;
+   detailOpen: boolean;
+   setDetailOpen: (open: boolean) => void;
+}>({
+   stacked: false,
+   detailOpen: false,
+   setDetailOpen: () => undefined
+});
+
 function MasterDetail({ className, ...props }: ComponentProps<'div'>) {
+   const stacked = useMediaQuery('(width < 48rem)', { noSsr: true });
+   const [detailOpen, setDetailOpen] = useState(false);
+
    return (
-      <div
-         data-slot="master-detail"
-         className={cn(
-            'grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(18rem,0.92fr)_minmax(20rem,1.08fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-lg border',
-            className
-         )}
-         {...props}
-      />
+      <MasterDetailContext.Provider
+         value={{
+            stacked,
+            detailOpen: stacked && detailOpen,
+            setDetailOpen
+         }}
+      >
+         <div
+            data-slot="master-detail"
+            className={cn(
+               'grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-lg border md:grid-cols-[minmax(18rem,0.92fr)_minmax(20rem,1.08fr)]',
+               className
+            )}
+            {...props}
+         />
+      </MasterDetailContext.Provider>
    );
 }
 
@@ -51,7 +75,7 @@ function MasterDetailList({ className, itemIds, selectedId, onSelect, scrollToIn
          aria-activedescendant={selectedId === null ? undefined : `master-detail-row-${selectedId}`}
          contentClassName="block! w-full! min-w-0!"
          className={cn(
-            'min-h-0 min-w-0 border-r outline-none [&>[data-slot=scroll-area-scrollbar]]:z-20 [&>[data-slot=scroll-area-scrollbar]]:w-2 [&>[data-slot=scroll-area-scrollbar]]:border-l-0 [&>[data-slot=scroll-area-scrollbar]]:bg-transparent [&>[data-slot=scroll-area-scrollbar]]:p-0.5',
+            'min-h-0 min-w-0 md:border-r outline-none [&>[data-slot=scroll-area-scrollbar]]:z-20 [&>[data-slot=scroll-area-scrollbar]]:w-2 [&>[data-slot=scroll-area-scrollbar]]:border-l-0 [&>[data-slot=scroll-area-scrollbar]]:bg-transparent [&>[data-slot=scroll-area-scrollbar]]:p-0.5',
             className
          )}
          onKeyDown={(event) => {
@@ -121,25 +145,54 @@ function VirtualMasterDetailList<Item>({
    );
 }
 
-function MasterDetailRow({ id, className, 'aria-selected': selected, ...props }: ComponentProps<'div'> & { id: string; 'aria-selected': boolean }) {
+function MasterDetailRow({
+   id,
+   className,
+   'aria-selected': selected,
+   onClick,
+   ...props
+}: ComponentProps<'div'> & { id: string; 'aria-selected': boolean }) {
+   const { stacked, detailOpen, setDetailOpen } = useContext(MasterDetailContext);
+
    return (
       <div
          data-slot="master-detail-row"
          data-item-id={id}
          id={`master-detail-row-${id}`}
          role="option"
-         aria-selected={selected}
+         aria-selected={stacked ? detailOpen && selected : selected}
          className={cn(
-            'flex min-h-10 min-w-0 items-center gap-3 border-b px-3 py-2 text-sm',
+            'flex min-h-11 min-w-0 items-center gap-3 border-b px-3 py-2 text-sm md:min-h-10',
             'aria-selected:bg-accent aria-selected:text-accent-foreground hover:bg-accent/50 cursor-default',
             className
          )}
+         onClick={(event) => {
+            onClick?.(event);
+            if (stacked && !event.defaultPrevented) setDetailOpen(true);
+         }}
          {...props}
       />
    );
 }
 
-function MasterDetailPane({ className, ...props }: ComponentProps<'div'>) {
+function MasterDetailPane({ className, children, ...props }: ComponentProps<'div'>) {
+   const common = useTranslations('common');
+   const { stacked, detailOpen, setDetailOpen } = useContext(MasterDetailContext);
+
+   if (stacked) {
+      return (
+         <Drawer open={detailOpen} onOpenChange={setDetailOpen}>
+            <DrawerContent className="bg-card h-[60dvh] w-full max-w-none overflow-hidden shadow-2xl">
+               <DrawerTitle className="sr-only">{common('more')}</DrawerTitle>
+               <DrawerClose />
+               <div data-slot="master-detail-pane" className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto pb-safe-4', className)} {...props}>
+                  {children}
+               </div>
+            </DrawerContent>
+         </Drawer>
+      );
+   }
+
    return (
       <ScrollArea
          data-slot="master-detail-pane"
@@ -149,7 +202,9 @@ function MasterDetailPane({ className, ...props }: ComponentProps<'div'>) {
             className
          )}
       >
-         <div className="flex h-full min-w-0 flex-col" {...props} />
+         <div className="flex h-full min-w-0 flex-col" {...props}>
+            {children}
+         </div>
       </ScrollArea>
    );
 }

@@ -1,10 +1,13 @@
 import { Result } from 'better-result';
 
-import { causeMessage, createProblem } from '@/lib/errors';
+import { replaceControlCharacters } from '@/lib/control-characters';
+import { createProblem } from '@/lib/errors';
+import { writeFileAtomic } from '@/lib/filesystem/atomic-write';
 import { pathExists } from '@/lib/filesystem/path';
 import { translate } from '@/lib/messages';
+import windowIcon from '@/modules/app/main/window-icon.png?inline';
 import type { InstallDetailRequest } from '@/modules/installs/contract';
-import { launchOptionsSchema, launchPlatformFor } from '@/modules/launch/contract';
+import { launchPlatformFor } from '@/modules/launch/contract';
 import {
    buildLaunchLink,
    shortcutKinds,
@@ -27,7 +30,6 @@ import {
    type SteamShortcutFile
 } from '@/modules/shortcuts/main/steam-shortcuts';
 
-import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 type ShortcutProblem = { issue: ShortcutIssue; detail?: string };
@@ -47,16 +49,13 @@ export function createShortcutService(options: {
       if (platform === 'other') return unavailable(request, 'unsupported-platform');
       if (!kinds.includes(request.kind)) return unavailable(request, 'unsupported-kind');
 
-      const parsed = launchOptionsSchema.safeParse(request.options);
-      if (!parsed.success) return unavailable(request, 'invalid-options');
-
       const install = await options.getInstall(request);
       if (!install) return unavailable(request, 'install-not-found');
 
       const link = buildLaunchLink({
          targetId: request.targetId,
          installId: request.installId,
-         options: parsed.data
+         options: request.options
       });
       const name = install.name;
 
@@ -115,16 +114,12 @@ export function createShortcutService(options: {
          return Result.isError(written) ? Result.err({ issue: 'write-failed', detail: written.error }) : Result.ok(undefined);
       }
 
-      return Result.tryPromise({
-         try: () =>
-            writeFile(preparation.shortcutPath, desktopEntry(preparation), {
-               mode: 0o755
-            }),
-         catch: (cause): ShortcutProblem => ({
-            issue: 'write-failed',
-            detail: causeMessage(cause)
-         })
-      });
+      const png = Buffer.from(windowIcon.slice(windowIcon.indexOf(',') + 1), 'base64');
+      const icon = await writeFileAtomic(options.runtime.desktopIconPath, png);
+      if (Result.isError(icon)) return Result.err({ issue: 'write-failed', detail: icon.error.detail });
+
+      const written = await writeFileAtomic(preparation.shortcutPath, desktopEntry(preparation), { fileMode: 0o755 });
+      return written.mapError((error) => ({ issue: 'write-failed', detail: error.detail }));
    }
 
    async function openSteamShortcuts(): Promise<Result<SteamShortcutFile, ShortcutProblem>> {
@@ -155,7 +150,8 @@ export function createShortcutService(options: {
          `Name=${singleLine(preparation.name)}`,
          `Comment=${translate('shortcuts.description', { name: singleLine(preparation.name) })}`,
          `Exec=${desktopExecArg(preparation.executablePath)} ${desktopExecArg(preparation.link)}`,
-         `Path=${dirname(preparation.executablePath)}`,
+         `Path=${desktopPathValue(dirname(preparation.executablePath))}`,
+         `Icon=${desktopPathValue(options.runtime.desktopIconPath)}`,
          'Terminal=false',
          'Categories=Game;'
       ].join('\n')}\n`;
@@ -193,10 +189,14 @@ function shortcutFileName(name: string) {
    return cleaned.slice(0, 80) || 'Beat Saber';
 }
 
+function desktopPathValue(path: string) {
+   return path.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('\r', '\\r').replaceAll('\t', '\\t');
+}
+
 function desktopExecArg(value: string) {
    return `"${value.replaceAll(/["`$\\]/g, '\\$&')}"`.replaceAll('\\', '\\\\').replaceAll('%', '%%');
 }
 
 function singleLine(value: string) {
-   return value.replaceAll(/\p{Cc}/gu, ' ').trim();
+   return replaceControlCharacters(value, ' ').trim();
 }

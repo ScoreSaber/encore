@@ -277,7 +277,12 @@ export function createModService(options: ModServiceOptions) {
       return Result.ok(created);
    }
 
-   async function writeInstall(operationId: string, install: InstallDetail, planned: PlannedMod[], signal: AbortSignal) {
+   async function writeInstall(
+      operationId: string,
+      install: InstallDetail,
+      planned: PlannedMod[],
+      signal: AbortSignal
+   ): Promise<Result<InstallOutcome, Problem>> {
       let files = 0;
       let bytes = 0;
       const failed: { name: string; detail: string }[] = [];
@@ -287,7 +292,7 @@ export function createModService(options: ModServiceOptions) {
 
          const permitted = await options.repositories.checkDownloadHost(entry.downloadHost);
          if (Result.isError(permitted)) {
-            return Result.err<InstallOutcome, Problem>(createProblem('mods.install-failed', { name: entry.name, detail: permitted.error.message }));
+            return Result.err(createProblem('mods.install-failed', { name: entry.name, detail: permitted.error.message }));
          }
 
          const installed = await installModVersion({
@@ -301,9 +306,7 @@ export function createModService(options: ModServiceOptions) {
          });
          if (Result.isError(installed)) {
             if (entry.isBsipa || signal.aborted) {
-               return Result.err<InstallOutcome, Problem>(
-                  createProblem('mods.install-failed', { name: entry.name, detail: installed.error.message })
-               );
+               return Result.err(createProblem('mods.install-failed', { name: entry.name, detail: installed.error.message }));
             }
             failed.push({ name: entry.name, detail: installed.error.message });
             continue;
@@ -315,17 +318,15 @@ export function createModService(options: ModServiceOptions) {
          if (!entry.isBsipa || !(await patcher.canPatch()) || (await patcher.isPatched(install.path))) continue;
 
          const patched = await patcher.patch(install.path);
-         if (Result.isError(patched)) return Result.err<InstallOutcome, Problem>(patched.error);
+         if (Result.isError(patched)) return Result.err(patched.error);
       }
 
       const [firstFailure] = failed;
       if (firstFailure) {
-         return Result.err<InstallOutcome, Problem>(
-            createProblem('mods.install-failed', { name: failed.map(({ name }) => name).join(', '), detail: firstFailure.detail })
-         );
+         return Result.err(createProblem('mods.install-failed', { name: failed.map(({ name }) => name).join(', '), detail: firstFailure.detail }));
       }
 
-      return Result.ok<InstallOutcome, Problem>({ installId: install.id, mods: planned.length, files, bytes });
+      return Result.ok({ installId: install.id, mods: planned.length, files, bytes });
    }
 
    async function writeUninstall(
