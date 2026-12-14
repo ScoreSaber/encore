@@ -6,6 +6,8 @@ import { encoreProtocol, type ShortcutProtocolState } from '@/modules/shortcuts/
 import { readProtocolLinkState, setProtocolRegistered } from '@/modules/shortcuts/main/deep-link';
 import { getSteamClientRoots } from '@/modules/stores/main/steam-client';
 
+import { join } from 'node:path';
+
 type WindowsShortcutLink = {
    target: string;
    args: string;
@@ -17,6 +19,7 @@ export type ShortcutRuntime = {
    platform: NodeJS.Platform;
    executablePath: string;
    desktopPath: string;
+   desktopIconPath: string;
    getSteamRoots: () => Promise<readonly string[]>;
    writeWindowsShortcut: (shortcutPath: string, link: WindowsShortcutLink) => Result<void, string>;
    getProtocolState: () => ShortcutProtocolState;
@@ -28,6 +31,7 @@ export function createShortcutRuntime(): ShortcutRuntime {
       platform: process.platform,
       executablePath: process.env.APPIMAGE ?? app.getPath('exe'),
       desktopPath: app.getPath('desktop'),
+      desktopIconPath: join(app.getPath('userData'), 'shortcut-icon.png'),
       getSteamRoots: getSteamClientRoots,
       writeWindowsShortcut: (shortcutPath, link) =>
          Result.try({
