@@ -3,14 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-small.url = "github:NixOS/nixpkgs/nixos-unstable-small";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nixpkgs-small,
       ...
     }:
     let
@@ -24,23 +22,21 @@
 
       rev = self.shortRev or self.dirtyShortRev or "unknown";
 
-      # TODO: remove once nodejs 26.15.0 is in nixos-unstable https://github.com/NixOS/nixpkgs/pull/599750
-      pkgsSmall = pkgs: nixpkgs-small.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-
       # share electron, nodejs and pnpm between package and devshell
       toolchain = pkgs: {
         electron = pkgs.electron_45;
 
-        nodejs = (pkgsSmall pkgs).nodejs_26;
+        nodejs = pkgs.nodejs_26;
 
         # TODO: remove override once pnpm 12.28.0 issues are fixed; e.g. https://github.com/NixOS/nixpkgs/pull/569968
         pnpm =
           (pkgs.pnpm_12.override {
             # run pnpm on the same node
-            nodejs-slim = (pkgsSmall pkgs).nodejs-slim_26;
+            nodejs-slim = pkgs.nodejs-slim_26;
             version = "12.28.0";
             srcHash = "sha256-EgKdmqkT0LPXb5rN8NGMTZiWjwNFoT88OBIyYFcVaWU=";
             cargoHash = "sha256-kETnyord1O/8WZS09HP40FamYSJGJxBmY7uGIBfHJaU=";
+            patches = [ ]; # not needed for pnpm 12.28.0 https://github.com/NixOS/nixpkgs/pull/600266
             cargoPatches = [ ];
           }).overrideAttrs
             (o: {
