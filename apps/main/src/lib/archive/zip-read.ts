@@ -41,15 +41,13 @@ export async function openZipArchive(archivePath: string, options: { maxEntries:
       try: () => openZipFile(archivePath, { lazyEntries: true, autoClose: false, decodeStrings: true, validateEntrySizes: false }),
       catch: (cause) => describeZipFailure(cause, archivePath)
    });
-   if (Result.isError(opened)) return Result.err<ZipArchive, ContentProblem>(opened.error);
+   if (Result.isError(opened)) return Result.err(opened.error);
 
    const zipFile = opened.value;
 
    if (zipFile.entryCount > options.maxEntries) {
       zipFile.close();
-      return Result.err<ZipArchive, ContentProblem>(
-         createProblem('content.archive.too-many-entries', { path: archivePath, detail: `${options.maxEntries} entries` })
-      );
+      return Result.err(createProblem('content.archive.too-many-entries', { path: archivePath, detail: `${options.maxEntries} entries` }));
    }
 
    const entries = await Result.tryPromise({
@@ -62,10 +60,10 @@ export async function openZipArchive(archivePath: string, options: { maxEntries:
    });
    if (Result.isError(entries)) {
       zipFile.close();
-      return Result.err<ZipArchive, ContentProblem>(entries.error);
+      return Result.err(entries.error);
    }
 
-   return Result.ok<ZipArchive, ContentProblem>({
+   return Result.ok({
       archivePath,
       archiveBytes: zipFile.fileSize,
       records: entries.value.map(toEntryRecord),

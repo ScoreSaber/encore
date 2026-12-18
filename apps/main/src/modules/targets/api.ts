@@ -9,6 +9,7 @@ import { modelsApi } from '@/modules/models/api';
 import { modsApi } from '@/modules/mods/api';
 import { operationsApi } from '@/modules/operations/api';
 import { playlistsApi } from '@/modules/playlists/api';
+import { profileApi } from '@/modules/profile/api';
 import { questApi } from '@/modules/quest/api';
 import { sharedContentApi } from '@/modules/shared-content/api';
 import { supportApi } from '@/modules/support/api';
@@ -27,6 +28,7 @@ export const targetApis = {
    mods: modsApi,
    operations: operationsApi,
    playlists: playlistsApi,
+   profile: profileApi,
    quest: questApi,
    sharedContent: sharedContentApi,
    support: supportApi,

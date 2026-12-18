@@ -1,6 +1,4 @@
-import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+export { twMerge as cn } from 'tailwind-merge';
 
-export function cn(...inputs: ClassValue[]) {
-   return twMerge(clsx(inputs));
-}
+// base ui also accepts className as a state function, which twMerge can't merge
+export type ClassNameProps<Props> = Omit<Props, 'className'> & { className?: string };

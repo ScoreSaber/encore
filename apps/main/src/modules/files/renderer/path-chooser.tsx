@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { cn } from '@/components/utils';
 
 import type { FileEntry } from '@/modules/files/contract';
 import { localTargetId, type TargetId } from '@/modules/targets/contract';
@@ -110,10 +109,10 @@ function FileBrowserDialog({ request, onFinish }: { request: OpenRequest; onFini
             </DialogHeader>
 
             <Input
+               variant="code"
                value={shownPath}
                aria-label={t('path')}
                spellCheck={false}
-               className="font-mono text-xs"
                onChange={(event) => setSelection({ kind: 'typed', value: event.target.value })}
                onKeyDown={(event) => {
                   if (event.key === 'Enter' && selection.kind === 'typed' && selection.value.trim()) navigate(selection.value.trim());
@@ -214,12 +213,13 @@ function BrowserRow({
 }) {
    return (
       <TableRow
+         variant={muted ? 'muted' : undefined}
          data-state={selected ? 'selected' : undefined}
-         className={cn(onClick ? 'cursor-pointer' : 'hover:bg-transparent', muted && 'text-muted-foreground')}
+         className={onClick ? 'cursor-pointer' : undefined}
          onClick={onClick}
          onDoubleClick={onDoubleClick}
       >
-         <TableCell className="py-1.5">
+         <TableCell size="compact">
             <span className="flex min-w-0 items-center gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:opacity-70">
                {icon}
                <span className="truncate">{name}</span>

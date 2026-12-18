@@ -9,18 +9,18 @@ export const questLateModsDir = `${questModloaderDir}/mods`;
 export const questLibsDir = `${questModloaderDir}/libs`;
 export const questScotland2Path = `${questModloaderDir}/libsl2.so`;
 export const questPackagesDir = `${questModDataDir}/Packages`;
-export const questDataKeeperPlayerDataPath = `${questModDataDir}/Mods/datakeeper/PlayerData.dat`;
+export const questDataKeeperDir = `${questModDataDir}/Mods/datakeeper`;
+export const questDataKeeperPlayerDataPath = `${questDataKeeperDir}/PlayerData.dat`;
 
 export const questObbDir = `/sdcard/Android/obb/${beatSaberPackageId}`;
-export const questPlayerDataPath = `/sdcard/Android/data/${beatSaberPackageId}/files/PlayerData.dat`;
+export const questGameFilesDir = `/sdcard/Android/data/${beatSaberPackageId}/files`;
+export const questPlayerDataPath = `${questGameFilesDir}/PlayerData.dat`;
 
 export const questRecordsPath = `${questModDataDir}/encore-mods.json`;
 export const questStagingDir = `${questModDataDir}/encore-staging`;
 export const questAuxiliaryPlayerDataPath = '/sdcard/Encore/PlayerData.backup.dat';
 export const questSavedPlayerDataPath = '/sdcard/Encore/PlayerData.modded.dat';
 export const questMergedPlayerDataPath = '/sdcard/Encore/PlayerData.modded.merged.dat';
-export const questPlayerDataBeforeMergePath = '/sdcard/Encore/PlayerData.before-merge.dat';
-export const questPlayerDataMergingPath = '/sdcard/Encore/PlayerData.merging.dat';
 export const questDowngradeAgentDir = '/data/local/tmp/encore-mbf';
 
 const backupDir = '/data/local/tmp/encore-patch';
@@ -36,6 +36,11 @@ export const questBackup = {
    downgradeVersion: `${backupDir}/downgrade-version`,
    runtime: `${backupDir}/runtime.json`
 };
+
+export function questReplacementPaths(remotePath: string) {
+   const name = posix.basename(remotePath, '.dat');
+   return { before: `/sdcard/Encore/${name}.before-merge.dat`, staged: `/sdcard/Encore/${name}.merging.dat` };
+}
 
 export function questRuntimeModsDir(version: string, archiveId: string) {
    return `${questModDataDir}/Encore/Runtime/${version}/${archiveId}`;
@@ -64,7 +69,7 @@ export function isQuestPackagePath(path: string) {
    return (
       path.startsWith(`${questPackagesDir}/`) &&
       posix.normalize(path) === path &&
-      /^(?:[\w.-]+\.qmod|\d[\w.-]*\/[\w.-]+)$/.test(path.slice(questPackagesDir.length + 1))
+      /^(?:[\w.-]+\.qmod|\d[\w.-]*\/[\w.+-]+)$/.test(path.slice(questPackagesDir.length + 1))
    );
 }
 

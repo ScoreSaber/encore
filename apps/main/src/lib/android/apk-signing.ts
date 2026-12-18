@@ -5,7 +5,7 @@ import { causeCode, createProblem, type Problem } from '@/lib/errors';
 import { publishFileExclusive } from '@/lib/filesystem/atomic-write';
 import { removeQuietly } from '@/lib/filesystem/path';
 
-import { createHash, createPrivateKey, randomUUID, sign, X509Certificate } from 'node:crypto';
+import { createHash, createPrivateKey, KeyObject, randomUUID, sign, X509Certificate } from 'node:crypto';
 import type { FileHandle } from 'node:fs/promises';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -144,9 +144,9 @@ function pemBlock(pem: string, label: string) {
 }
 
 async function generateSigningPem() {
+   await import('reflect-metadata');
    const x509 = await import('@peculiar/x509');
    const crypto = globalThis.crypto;
-   x509.cryptoProvider.set(crypto);
 
    const keys = await crypto.subtle.generateKey(keyAlgorithm, true, ['sign', 'verify']);
    const now = Date.now();
@@ -162,10 +162,7 @@ async function generateSigningPem() {
       crypto
    );
 
-   const privateKey = await crypto.subtle.exportKey('pkcs8', keys.privateKey);
-   const privateKeyPem = createPrivateKey({ key: Buffer.from(privateKey), format: 'der', type: 'pkcs8' })
-      .export({ format: 'pem', type: 'pkcs8' })
-      .toString();
+   const privateKeyPem = KeyObject.from(keys.privateKey).export({ format: 'pem', type: 'pkcs8' });
 
    return `${certificate.toString('pem')}\n${privateKeyPem}`;
 }

@@ -1,11 +1,10 @@
-import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslations } from 'use-intl';
 
 import { RefreshButton } from '@/components/refresh-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DataTable } from '@/components/ui/data-table';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import type { BSManagerVersion, ReadyBSManagerPlan } from '@/modules/bsmanager/contract';
 import type { BSManagerAdopter } from '@/modules/bsmanager/renderer/use-bsmanager-adoption';
@@ -82,17 +81,11 @@ export function BSManagerDialog({ adopter }: { adopter: BSManagerAdopter }) {
                   </>
                ) : null}
 
-               {state.status === 'invalid' || state.status === 'adopted' ? (
-                  <Button type="button" size="sm" onClick={adopter.dismiss}>
-                     {common('close')}
-                  </Button>
-               ) : null}
+               {state.status === 'invalid' || state.status === 'adopted' ? <DialogCloseButton onClick={adopter.dismiss} /> : null}
 
                {state.status === 'failed' ? (
                   <>
-                     <Button type="button" variant="outline" size="sm" onClick={adopter.dismiss}>
-                        {common('close')}
-                     </Button>
+                     <DialogCloseButton variant="outline" onClick={adopter.dismiss} />
                      <RefreshButton label={common('retry')} variant="default" onClick={adopter.open} />
                   </>
                ) : null}
@@ -119,7 +112,7 @@ function BSManagerPlanBody({
 }) {
    const t = useTranslations('bsmanager');
 
-   const columns: ColumnDef<BSManagerVersion>[] = [
+   const columns: DataTableColumn<BSManagerVersion>[] = [
       {
          id: 'select',
          size: 40,

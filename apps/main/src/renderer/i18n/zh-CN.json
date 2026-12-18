@@ -66,11 +66,13 @@
    "nav": {
       "add": "添加 Beat Saber",
       "home": "首页",
+      "menu": "",
       "shared": "共享内容",
       "label": "主菜单",
       "settings": "设置"
    },
    "targets": {
+      "demo": "",
       "status": {
          "ready": "就绪",
          "unpaired": "未配对",
@@ -96,6 +98,7 @@
    },
    "home": {
       "pageTitle": "首页",
+      "installs": "",
       "links": {
          "title": "快速链接",
          "sections": {
@@ -266,6 +269,22 @@
                "completed": "已将实例移出列表，文件夹保持不变",
                "failed": "无法将实例移出列表"
             }
+         },
+         "clone": {
+            "action": "",
+            "title": "",
+            "description": "",
+            "path": "",
+            "name": "",
+            "confirm": "",
+            "preparing": "",
+            "progress": "",
+            "result": {
+               "completed": "",
+               "cancelled": "",
+               "failed": ""
+            },
+            "operation": ""
          }
       },
       "detail": {
@@ -274,6 +293,7 @@
             "title": "未找到实例",
             "description": "实例列表中已经没有这个实例了，它已在 Encore 之外被删除或移动"
          },
+         "sections": "",
          "tabs": {
             "mods": "Mod",
             "maps": "谱面",
@@ -286,10 +306,10 @@
          "sync": "从 {device} 同步",
          "checking": "正在检查实例",
          "title": "从 {device} 复制 {version}",
-         "description": "让这台 Frame 与 {device} 上的 {name} 完全一致",
+         "description": "",
          "copies": "复制 Beat Saber {version} 及其 Mod、设置和 UserData",
          "shared": "谱面、光剑、方块等共享文件夹只会在这台 Frame 的共享资源库里存一份，并按原来的方式链接",
-         "appData": "Beat Saber 自身的设置和存档数据也会一并复制",
+         "profile": "",
          "removes": "将从这台 Frame 移除",
          "storeRemoval": "Steam 卸载自己的副本前会先询问",
          "understand": "我明白：这台 Frame 上有、但 {device} 上没有的内容（比如它自己的谱面和设置）都会被覆盖",
@@ -306,8 +326,10 @@
          "cancelled": "复制已取消，未移除任何内容",
          "syncTitle": "从 {device} 同步",
          "syncDescription": "把这份副本同步为 {device} 上 {name} 的最新状态",
-         "syncDetail": "只传输有改动的文件。只在这台 Frame 上添加过的 Mod、谱面和设置会被移除",
-         "later": "之后，“从 {device} 同步”只会复制有变化的内容",
+         "syncChanged": "",
+         "syncKeeps": "",
+         "replaceChanges": "",
+         "later": "",
          "syncConfirm": "同步",
          "synced": "已与 {device} 同步",
          "combine": "在侧边栏中与 {device} 的实例合并显示",
@@ -315,7 +337,7 @@
          "steamAsks": "Steam 现在会询问是否卸载它自己的副本，选择“卸载”即可完成。Encore 复制的那份会保留",
          "proton": "Steam 还在安装 Proton，这台 Frame 需要它才能启动 Beat Saber",
          "titleMany": "从 {device} 复制 {count} 个版本",
-         "descriptionMany": "让这台 Frame 与 {device} 上的 {versions} 完全一致",
+         "descriptionMany": "",
          "syncDescriptionMany": "把 {versions} 同步为 {device} 上的最新状态",
          "copiesMany": "复制 Beat Saber {versions}，各自包含其 Mod、设置和 UserData",
          "hint": "{version} 也可以在这台 Frame 上独立运行。复制过来时，Mod、谱面和设置都会一起带上"
@@ -370,6 +392,9 @@
          "noOther": "连接另一台设备或头显后，就可以和它同步谱面",
          "checking": "正在比较谱面",
          "inSync": "两边的谱面已经一致",
+         "profile": "",
+         "merging": "",
+         "profileFailed": "",
          "counts": "{send, plural, =0 {无需发送} other {发送 # 个谱面}} · {receive, plural, =0 {无需接收} other {接收 # 个}}",
          "preparing": "正在准备",
          "done": "谱面已同步",
@@ -994,6 +1019,8 @@
       "start": "启动 Beat Saber",
       "choice": {
          "action": "启动 Beat Saber",
+         "simulate": "",
+         "simulated": "",
          "standaloneAction": "独立运行",
          "streamAction": "串流 Beat Saber",
          "standalone": "在这台 Frame 上独立运行",
@@ -1009,6 +1036,15 @@
          "optionsOn": "在 {name} 上"
       },
       "advanced": "高级",
+      "buttons": {
+         "edit": "",
+         "title": "",
+         "reset": "",
+         "show": "",
+         "hide": "",
+         "up": "",
+         "down": ""
+      },
       "flags": {
          "oculus-mode": {
             "label": "Oculus 模式",
@@ -1170,6 +1206,8 @@
       "summary": "{count, plural, =0 {{platform} 上的 Beat Saber {version} 没有 Mod} other {{platform} 上的 Beat Saber {version} 有 # 个 Mod}}",
       "size": "大小",
       "moreActions": "更多 Mod 操作",
+      "select": "",
+      "all": "",
       "selectFromInstall": {
          "action": "从实例中选择",
          "title": "从实例中选择 Mod",
@@ -1593,6 +1631,14 @@
             "renameTitle": "重命名设备",
             "renameAction": "重命名"
          },
+         "demo": {
+            "advanced": "",
+            "title": "",
+            "description": "",
+            "start": "",
+            "end": "",
+            "reset": ""
+         },
          "remotes": {
             "loadError": "无法读取已连接的设备列表",
             "forgetConfirm": {
@@ -1628,6 +1674,7 @@
                "code": "配对码",
                "deviceName": "本设备名称",
                "defaultDeviceName": "Encore 桌面端",
+               "defaultMobileDeviceName": "",
                "pair": "配对",
                "pairing": "正在配对"
             },
@@ -1641,6 +1688,7 @@
                "start": "扫描二维码",
                "type": "改为手动输入",
                "hint": "在另一台设备上选择“显示二维码”，然后正对着它看",
+               "headsetHint": "",
                "failed": "无法打开摄像头",
                "permission": "请允许访问头显摄像头，以便扫描配对码",
                "wrongCode": "该二维码不是 Encore 配对码",
@@ -1725,6 +1773,7 @@
          "unpairedTitle": "在 {name} 上允许调试",
          "unpaired": "戴上头显，在提示时选择“允许”",
          "description": "{connection, select, wifi {它通过 Wi-Fi 连接。戴上头显唤醒它，或者用 USB 连到这台电脑} remote {它通过 {via} 连接。请确认那边的 Encore 已打开，或者用 USB 把头显连到这台电脑} usb {它是用 USB 数据线设置的，连到这台电脑即可管理} other {用 USB 连到这台电脑，或者重新设置}}",
+         "phoneDescription": "",
          "setup": "重新设置",
          "refresh": "再次检查",
          "forget": "忘记头显"
@@ -1951,6 +2000,7 @@
          "adb": {
             "disconnected": "ADB 连接已断开",
             "connection-cancelled": "ADB 连接已关闭",
+            "connection-lost": "",
             "shell-failed": "设备命令执行失败",
             "unsupported-command": "设备不支持这个 ADB 命令",
             "connection-failed": "请在设备上开启无线 ADB，并在提示时允许调试",
@@ -2048,8 +2098,6 @@
          "manage": {
             "inspect-failed": "无法读取实例文件夹",
             "holds-shared-library": "这个文件夹里有其他实例正在使用的共享资源库，请先把资源库移走",
-            "invalid-color": "这个颜色值无效",
-            "invalid-name": "名称长度必须在 1 到 60 个字符之间",
             "not-found": "实例列表中已没有这个实例",
             "store-detected": "只要商店里还装着，Steam 和 Oculus 的实例就会一直留在列表中",
             "store-owned": "这些文件由 Steam 或 Oculus 管理，请到商店中卸载",
@@ -2388,6 +2436,8 @@
          "bluetooth": {
             "not-chosen": "未选择头显",
             "unavailable": "无法通过蓝牙连接 Quest。请打开这台电脑的蓝牙，让 Quest 保持唤醒并放在附近，然后重试",
+            "off": "",
+            "denied": "",
             "interrupted": "蓝牙设置被中断，请重试"
          },
          "companion": {
@@ -2501,9 +2551,7 @@
             "invalid-manifest": "Mod 清单缺少必填字段",
             "missing-manifest": "qmod 中没有可用的 mod.json",
             "unreadable": "这不是有效的 qmod 文件",
-            "too-large": "qmod 解压后太大",
             "missing-file": "qmod 缺少清单中列出的文件",
-            "entry-unreadable": "无法解压 qmod 中的 {entry}",
             "manifest-unreadable": "无法读取 Mod 清单"
          },
          "catalog": {
@@ -2565,7 +2613,8 @@
             "spawn-failed": "无法启动 Beat Saber"
          },
          "steam": {
-            "missing": "这台设备上没有安装 Steam"
+            "missing": "这台设备上没有安装 Steam",
+            "start-failed": ""
          },
          "oculus": {
             "missing": "这台设备上没有安装 Oculus 客户端"
@@ -2598,7 +2647,6 @@
          }
       },
       "shortcuts": {
-         "invalid-options": "这些启动选项无法写入快捷方式",
          "steam-client-missing": "这台电脑上未安装 Steam 客户端",
          "steam-file-unreadable": "无法读取 Steam 快捷方式文件，已保持原样未作修改",
          "steam-user-missing": "找不到 Steam 用户文件夹。请先登录一次 Steam 后重试",
@@ -2779,6 +2827,13 @@
          "plan-changed": "本机内容在你查看之后有了变化，请重新检查后再复制",
          "local-unreadable": "本机上的 {path} 无法读取，未做任何更改",
          "restore-incomplete": "复制失败，而且没能完全还原。缺失的内容可以在 {path} 及其共享文件夹内的 .encore-backup 文件夹中找到"
+      },
+      "profile": {
+         "missing": "",
+         "changed": "",
+         "invalid": "",
+         "write-failed": "",
+         "game-running": ""
       }
    },
    "files": {

@@ -64,7 +64,12 @@ export function createQuestOwnerAuth(secrets: SecretStore) {
       return restored;
    }
 
-   async function post<Schema extends z.ZodType>(url: string, body: Record<string, string>, schema: Schema, signal: AbortSignal) {
+   async function post<Schema extends z.ZodType>(
+      url: string,
+      body: Record<string, string>,
+      schema: Schema,
+      signal: AbortSignal
+   ): Promise<Result<z.output<Schema>, Problem>> {
       const response = await Result.tryPromise({
          try: async () => {
             const sent = await fetch(url, {
@@ -204,10 +209,6 @@ export function createQuestOwnerAuth(secrets: SecretStore) {
       return Result.err(createProblem(signal.aborted ? 'quest.owner.cancelled' : 'quest.owner.expired'));
    }
 
-   function cancel() {
-      abortActive();
-   }
-
    async function signedIn() {
       await restore();
       return ownerKey !== null;
@@ -231,7 +232,7 @@ export function createQuestOwnerAuth(secrets: SecretStore) {
    return {
       start,
       wait,
-      cancel,
+      cancel: abortActive,
       signedIn,
       signOut,
       prove,

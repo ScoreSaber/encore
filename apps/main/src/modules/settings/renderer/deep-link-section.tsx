@@ -150,24 +150,26 @@ function DownloadLinkDestinationRow({ disabled }: { disabled: boolean }) {
          htmlFor="settings-download-link-destination"
          control={
             <DropdownMenu>
-               <DropdownMenuTrigger asChild>
-                  <Button
-                     id="settings-download-link-destination"
-                     type="button"
-                     variant="outline"
-                     size="sm"
-                     disabled={disabled || loadStatus === 'loading'}
-                     className="w-full justify-between font-normal sm:w-64"
-                  >
-                     <span className="min-w-0 truncate">
-                        {found.length === 0
-                           ? t('downloadDestination.askEveryTime')
-                           : found.length === 1 && found[0]
-                             ? name(found[0])
-                             : t('downloadDestination.count', { count: found.length })}
-                     </span>
-                     <ChevronDown className="text-muted-foreground" />
-                  </Button>
+               <DropdownMenuTrigger
+                  render={
+                     <Button
+                        id="settings-download-link-destination"
+                        type="button"
+                        variant="picker"
+                        size="sm"
+                        disabled={disabled || loadStatus === 'loading'}
+                        className="w-full justify-between sm:w-64"
+                     />
+                  }
+               >
+                  <span className="min-w-0 truncate">
+                     {found.length === 0
+                        ? t('downloadDestination.askEveryTime')
+                        : found.length === 1 && found[0]
+                          ? name(found[0])
+                          : t('downloadDestination.count', { count: found.length })}
+                  </span>
+                  <ChevronDown className="text-muted-foreground" />
                </DropdownMenuTrigger>
                <DropdownMenuContent align="end" className="w-72">
                   <DropdownMenuCheckboxItem checked={saved.length === 0} onCheckedChange={() => save([], false)}>
@@ -178,7 +180,7 @@ function DownloadLinkDestinationRow({ disabled }: { disabled: boolean }) {
                      <DropdownMenuCheckboxItem
                         key={destination.key}
                         checked={selectedKeys.has(destination.key)}
-                        onSelect={(event) => event.preventDefault()}
+                        closeOnClick={false}
                         onCheckedChange={(checked) =>
                            save(checked ? [...found, destination] : found.filter((candidate) => candidate.key !== destination.key))
                         }

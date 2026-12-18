@@ -17,7 +17,7 @@ import {
    type ModIndexEntry
 } from '@/modules/mods/main/mod-index';
 import type { ModRepositoryService } from '@/modules/mods/main/repo-service';
-import { dependencySatisfied } from '@/modules/quest/main/quest-mod-install';
+import { dependencySatisfied } from '@/modules/quest/main/qmod';
 
 const ttlMs = 10 * 60 * 1000;
 const maxCachedCatalogs = 4;
@@ -99,7 +99,7 @@ export function createQuestModCatalog(options: {
       return pending;
    }
 
-   async function runRefresh(gameVersion: string, request: { requiredCore?: boolean } = {}): Promise<Result<ModIndex, Problem>> {
+   async function runRefresh(gameVersion: string, request: { requiredCore?: boolean }): Promise<Result<ModIndex, Problem>> {
       if (!request.requiredCore && !(await options.repositories.isQuestModsEnabled())) return compose(gameVersion, [], 'remote', Date.now());
       const [listing, globalMods, coreMods] = await Promise.all([
          fetchJson(`https://${questModRepoHost}/${encodeURIComponent(gameVersion)}.json`),

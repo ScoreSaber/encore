@@ -26,24 +26,26 @@ export function DiagnosticsDialog({ support }: { support: Support }) {
             support.closeDiagnostics();
          }}
       >
-         <DialogContent className="sm:max-w-2xl">
-            <DialogHeader>
+         <DialogContent className="flex h-[85dvh] flex-col overflow-hidden sm:grid sm:h-auto sm:max-w-2xl sm:overflow-y-auto">
+            <DialogHeader className="shrink-0">
                <DialogTitle>{t('title')}</DialogTitle>
                <DialogDescription>{t('description')}</DialogDescription>
             </DialogHeader>
 
-            <div className="flex min-w-0 flex-col gap-2 text-sm">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-sm sm:flex-none">
                {state.status === 'building' ? <p className="text-muted-foreground">{common('loading')}</p> : null}
 
                {state.status === 'failed' ? <p>{t('failed')}</p> : null}
 
                {bundle ? (
                   <>
-                     <p className="text-muted-foreground text-xs">{t('meta', { name: bundle.fileName, size: format.bytes(bundle.sizeBytes) })}</p>
+                     <p className="text-muted-foreground shrink-0 text-xs">
+                        {t('meta', { name: bundle.fileName, size: format.bytes(bundle.sizeBytes) })}
+                     </p>
 
                      {bundle.logs.map((log) =>
                         log.included ? null : (
-                           <p key={log.fileId} className="text-muted-foreground text-xs">
+                           <p key={log.fileId} className="text-muted-foreground shrink-0 text-xs">
                               {t('logExcluded', {
                                  file: log.fileId,
                                  reason: logs(`issues.${log.issue}`)
@@ -52,12 +54,12 @@ export function DiagnosticsDialog({ support }: { support: Support }) {
                         )
                      )}
 
-                     <LogPreview className="h-72" text={bundle.text} />
+                     <LogPreview className="min-h-0 flex-1 sm:h-72 sm:flex-none" text={bundle.text} />
                   </>
                ) : null}
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="shrink-0">
                <Button type="button" variant="outline" disabled={exporting} onClick={support.closeDiagnostics}>
                   {common('cancel')}
                </Button>
@@ -65,12 +67,10 @@ export function DiagnosticsDialog({ support }: { support: Support }) {
                   <ClipboardCopy data-icon="inline-start" />
                   {t('copy')}
                </Button>
-               {window.encore.runtime === 'desktop' ? (
-                  <Button type="button" disabled={!bundle || exporting} onClick={() => void support.exportDiagnostics('file')}>
-                     <Save data-icon="inline-start" />
-                     {t('save')}
-                  </Button>
-               ) : null}
+               <Button type="button" disabled={!bundle || exporting} onClick={() => void support.exportDiagnostics('file')}>
+                  <Save data-icon="inline-start" />
+                  {t('save')}
+               </Button>
             </DialogFooter>
          </DialogContent>
       </Dialog>

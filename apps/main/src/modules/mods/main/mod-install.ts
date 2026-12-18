@@ -153,7 +153,8 @@ function validateImportLayout(manifest: ArchiveManifest): Result<void, ContentPr
 
 function modImportDestination(contentPath: string) {
    const segments = contentPath.split('/');
-   if (!modFileExtensions.includes(extname(contentPath).toLowerCase())) return null;
+   const extension = extname(contentPath).toLowerCase();
+   if (extension !== '.pdb' && !modFileExtensions.includes(extension)) return null;
 
    if (segments.length === 1) return `${modFolders.pluginsPending}/${contentPath}`;
    if (segments[0] === modFolders.plugins || segments[0] === modFolders.libs) return `${modFolders.pending}/${contentPath}`;

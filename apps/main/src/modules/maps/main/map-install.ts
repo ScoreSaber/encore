@@ -66,7 +66,7 @@ type InstallMapArchivesOutcome = {
 
 type PathReservation = ReturnType<typeof createPathReservation>;
 
-class MapArchiveTooLarge extends TaggedError('MapArchiveTooLarge')() {}
+class MapArchiveTooLarge extends TaggedError('MapArchiveTooLarge') {}
 
 export async function installMapArchives(input: InstallMapArchivesInput): Promise<InstallMapArchivesOutcome> {
    let cursor = 0;

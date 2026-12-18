@@ -9,21 +9,21 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root';
-import { Route as SharedRouteImport } from './routes/shared';
-import { Route as SettingsRouteImport } from './routes/settings';
 import { Route as IndexRouteImport } from './routes/index';
-import { Route as SettingsRemoteRouteImport } from './routes/settings.remote';
-import { Route as SettingsQuestRouteImport } from './routes/settings.quest';
-import { Route as SettingsModsRouteImport } from './routes/settings.mods';
-import { Route as SettingsLinksRouteImport } from './routes/settings.links';
-import { Route as SettingsLibraryRouteImport } from './routes/settings.library';
-import { Route as SettingsGeneralRouteImport } from './routes/settings.general';
-import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance';
+import { Route as SettingsRouteImport } from './routes/settings';
+import { Route as SharedRouteImport } from './routes/shared';
 import { Route as InstallsInstallIdRouteImport } from './routes/installs_.$installId';
+import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance';
+import { Route as SettingsGeneralRouteImport } from './routes/settings.general';
+import { Route as SettingsLibraryRouteImport } from './routes/settings.library';
+import { Route as SettingsLinksRouteImport } from './routes/settings.links';
+import { Route as SettingsModsRouteImport } from './routes/settings.mods';
+import { Route as SettingsQuestRouteImport } from './routes/settings.quest';
+import { Route as SettingsRemoteRouteImport } from './routes/settings.remote';
 
-const SharedRoute = SharedRouteImport.update({
-  id: '/shared',
-  path: '/shared',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any);
 const SettingsRoute = SettingsRouteImport.update({
@@ -31,34 +31,19 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any);
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const SharedRoute = SharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
   getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsRemoteRoute = SettingsRemoteRouteImport.update({
-  id: '/remote',
-  path: '/remote',
-  getParentRoute: () => SettingsRoute,
+const InstallsInstallIdRoute = InstallsInstallIdRouteImport.update({
+  id: '/installs_/$installId',
+  path: '/installs/$installId',
+  getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsQuestRoute = SettingsQuestRouteImport.update({
-  id: '/quest',
-  path: '/quest',
-  getParentRoute: () => SettingsRoute,
-} as any);
-const SettingsModsRoute = SettingsModsRouteImport.update({
-  id: '/mods',
-  path: '/mods',
-  getParentRoute: () => SettingsRoute,
-} as any);
-const SettingsLinksRoute = SettingsLinksRouteImport.update({
-  id: '/links',
-  path: '/links',
-  getParentRoute: () => SettingsRoute,
-} as any);
-const SettingsLibraryRoute = SettingsLibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
+const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
   getParentRoute: () => SettingsRoute,
 } as any);
 const SettingsGeneralRoute = SettingsGeneralRouteImport.update({
@@ -66,15 +51,30 @@ const SettingsGeneralRoute = SettingsGeneralRouteImport.update({
   path: '/general',
   getParentRoute: () => SettingsRoute,
 } as any);
-const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
-  id: '/appearance',
-  path: '/appearance',
+const SettingsLibraryRoute = SettingsLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => SettingsRoute,
 } as any);
-const InstallsInstallIdRoute = InstallsInstallIdRouteImport.update({
-  id: '/installs_/$installId',
-  path: '/installs/$installId',
-  getParentRoute: () => rootRouteImport,
+const SettingsLinksRoute = SettingsLinksRouteImport.update({
+  id: '/links',
+  path: '/links',
+  getParentRoute: () => SettingsRoute,
+} as any);
+const SettingsModsRoute = SettingsModsRouteImport.update({
+  id: '/mods',
+  path: '/mods',
+  getParentRoute: () => SettingsRoute,
+} as any);
+const SettingsQuestRoute = SettingsQuestRouteImport.update({
+  id: '/quest',
+  path: '/quest',
+  getParentRoute: () => SettingsRoute,
+} as any);
+const SettingsRemoteRoute = SettingsRemoteRouteImport.update({
+  id: '/remote',
+  path: '/remote',
+  getParentRoute: () => SettingsRoute,
 } as any);
 
 export interface FileRoutesByFullPath {
@@ -168,11 +168,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/shared': {
-      id: '/shared';
-      path: '/shared';
-      fullPath: '/shared';
-      preLoaderRoute: typeof SharedRouteImport;
+    '/': {
+      id: '/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof IndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/settings': {
@@ -182,46 +182,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
+    '/shared': {
+      id: '/shared';
+      path: '/shared';
+      fullPath: '/shared';
+      preLoaderRoute: typeof SharedRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/settings/remote': {
-      id: '/settings/remote';
-      path: '/remote';
-      fullPath: '/settings/remote';
-      preLoaderRoute: typeof SettingsRemoteRouteImport;
-      parentRoute: typeof SettingsRoute;
+    '/installs_/$installId': {
+      id: '/installs_/$installId';
+      path: '/installs/$installId';
+      fullPath: '/installs/$installId';
+      preLoaderRoute: typeof InstallsInstallIdRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
-    '/settings/quest': {
-      id: '/settings/quest';
-      path: '/quest';
-      fullPath: '/settings/quest';
-      preLoaderRoute: typeof SettingsQuestRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
-    '/settings/mods': {
-      id: '/settings/mods';
-      path: '/mods';
-      fullPath: '/settings/mods';
-      preLoaderRoute: typeof SettingsModsRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
-    '/settings/links': {
-      id: '/settings/links';
-      path: '/links';
-      fullPath: '/settings/links';
-      preLoaderRoute: typeof SettingsLinksRouteImport;
-      parentRoute: typeof SettingsRoute;
-    };
-    '/settings/library': {
-      id: '/settings/library';
-      path: '/library';
-      fullPath: '/settings/library';
-      preLoaderRoute: typeof SettingsLibraryRouteImport;
+    '/settings/appearance': {
+      id: '/settings/appearance';
+      path: '/appearance';
+      fullPath: '/settings/appearance';
+      preLoaderRoute: typeof SettingsAppearanceRouteImport;
       parentRoute: typeof SettingsRoute;
     };
     '/settings/general': {
@@ -231,19 +210,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsGeneralRouteImport;
       parentRoute: typeof SettingsRoute;
     };
-    '/settings/appearance': {
-      id: '/settings/appearance';
-      path: '/appearance';
-      fullPath: '/settings/appearance';
-      preLoaderRoute: typeof SettingsAppearanceRouteImport;
+    '/settings/library': {
+      id: '/settings/library';
+      path: '/library';
+      fullPath: '/settings/library';
+      preLoaderRoute: typeof SettingsLibraryRouteImport;
       parentRoute: typeof SettingsRoute;
     };
-    '/installs_/$installId': {
-      id: '/installs_/$installId';
-      path: '/installs/$installId';
-      fullPath: '/installs/$installId';
-      preLoaderRoute: typeof InstallsInstallIdRouteImport;
-      parentRoute: typeof rootRouteImport;
+    '/settings/links': {
+      id: '/settings/links';
+      path: '/links';
+      fullPath: '/settings/links';
+      preLoaderRoute: typeof SettingsLinksRouteImport;
+      parentRoute: typeof SettingsRoute;
+    };
+    '/settings/mods': {
+      id: '/settings/mods';
+      path: '/mods';
+      fullPath: '/settings/mods';
+      preLoaderRoute: typeof SettingsModsRouteImport;
+      parentRoute: typeof SettingsRoute;
+    };
+    '/settings/quest': {
+      id: '/settings/quest';
+      path: '/quest';
+      fullPath: '/settings/quest';
+      preLoaderRoute: typeof SettingsQuestRouteImport;
+      parentRoute: typeof SettingsRoute;
+    };
+    '/settings/remote': {
+      id: '/settings/remote';
+      path: '/remote';
+      fullPath: '/settings/remote';
+      preLoaderRoute: typeof SettingsRemoteRouteImport;
+      parentRoute: typeof SettingsRoute;
     };
   }
 }

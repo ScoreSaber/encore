@@ -23,11 +23,13 @@ const native = vi.hoisted(() => {
       send: vi.fn(async (_options: SendOptions) => {}),
       start: vi.fn(async (_options?: StartOptions) => {}),
       isReady: vi.fn(async () => ({ ready: false })),
+      isHeadset: vi.fn(async () => ({ headset: true })),
       getSecretKey: vi.fn(async () => ({ key: 'test-key', backend: 'android_keystore' })),
       chooseFile: vi.fn(async () => ({ status: 'selected', path: '/cache/encore-imports/mod.qmod', fileName: 'mod.qmod' })),
       copyText: vi.fn(async () => {}),
       openLink: vi.fn(async () => ({ status: 'opened' })),
-      setDaemonEnabled: vi.fn(async () => {})
+      setDaemonEnabled: vi.fn(async () => {}),
+      takePendingUrls: vi.fn(async () => ({ urls: [] }))
    };
 });
 
@@ -37,7 +39,10 @@ vi.mock('@capawesome/capacitor-nodejs', () => ({
 
 vi.mock('@capacitor/core', () => ({
    Capacitor: { getPlatform: native.getPlatform },
-   registerPlugin: () => native
+   registerPlugin: () => ({
+      ...native,
+      addListener: vi.fn(async () => ({ remove: async () => {} }))
+   })
 }));
 
 function emit(message: MessageEvent) {

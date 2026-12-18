@@ -1088,5 +1088,14 @@
     "releaseDate": "2026-11-12T14:02:51Z",
     "year": "2026",
     "recommended": false
+  },
+  {
+    "version": "1.47.0",
+    "manifestId": "3468794264916059705",
+    "oculusBinaryId": "28751501067856299",
+    "releaseUrl": "https://steamcommunity.com/games/620980/announcements/detail/701035571277987905",
+    "releaseDate": "2026-12-09T14:06:41Z",
+    "year": "2026",
+    "recommended": false
   }
 ]

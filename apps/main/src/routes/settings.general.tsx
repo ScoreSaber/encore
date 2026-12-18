@@ -9,7 +9,7 @@ import { LanguageRow } from '@/modules/settings/renderer/appearance-section';
 import { SettingsRow, SettingsSection } from '@/modules/settings/renderer/settings-layout';
 import { TelemetrySection } from '@/modules/settings/renderer/telemetry-section';
 import { useSettings } from '@/modules/settings/renderer/use-settings';
-import { runsOnSteamFrame } from '@/modules/targets/contract';
+import { demoTargetId, runsOnSteamFrame } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 import { UpdateVersionRow } from '@/modules/updates/renderer/update-controls';
 
@@ -35,7 +35,7 @@ function GeneralSettings() {
 
          <SettingsSection title={t('general.title')}>
             <LanguageRow disabled={settings.saving} />
-            {settings.snapshot && targets.some((target) => target.kind === 'remote') ? (
+            {settings.snapshot && targets.some((target) => target.id !== demoTargetId && target.kind === 'remote') ? (
                <SettingsRow
                   title={t('combineInstalls.label')}
                   description={t('combineInstalls.description')}
@@ -98,7 +98,7 @@ function GeneralSettings() {
             ) : null}
          </SettingsSection>
 
-         {desktop ? <TelemetrySection disabled={settings.saving} /> : null}
+         <TelemetrySection disabled={settings.saving} />
       </>
    );
 }

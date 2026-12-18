@@ -165,7 +165,8 @@ export const mapSyncPreviewSchema = z.object({
    toFirst: z.number().int().nonnegative(),
    toSecond: z.number().int().nonnegative(),
    problem: z.string().nullable(),
-   runsOn: z.string().nullable()
+   runsOn: z.string().nullable(),
+   profile: z.object({ problem: z.string().nullable() }).optional()
 });
 
 export type MapSyncPreview = z.infer<typeof mapSyncPreviewSchema>;
@@ -173,6 +174,10 @@ export const mapSyncStartResultSchema = z.union([
    z.object({ ok: z.literal(true), value: z.object({ targetId: z.string(), operation: operationSnapshotSchema }) }),
    z.object({ ok: z.literal(false), error: operationErrorSchema })
 ]);
+
+export const mapSyncResultSchema = z.object({
+   profileFailed: z.array(z.string()).default([])
+});
 
 export type MapSyncStarted = Extract<z.infer<typeof mapSyncStartResultSchema>, { ok: true }>['value'];
 

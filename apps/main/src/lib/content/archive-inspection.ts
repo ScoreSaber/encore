@@ -7,6 +7,7 @@ import {
    unsupportedZipEntryKind,
    zipCompressionDeflate,
    zipCompressionStored,
+   type ZipArchive,
    type ZipEntryRecord
 } from '@/lib/archive/zip-read';
 import { resolveContentLimits, type ContentLimits } from '@/lib/content/content-limits';
@@ -29,41 +30,28 @@ type InspectArchiveOptions = {
    limits?: Partial<ContentLimits>;
 };
 
-type InspectArchiveRecordsInput = {
-   archivePath: string;
-   archiveBytes: number;
-   records: readonly ZipEntryRecord[];
-   limits: ContentLimits;
-};
-
 export async function inspectZipArchive(options: InspectArchiveOptions): Promise<Result<ArchiveInspection, ContentProblem>> {
    const limits = resolveContentLimits(options.limits);
-   const archive = await openZipArchive(options.archivePath, { maxEntries: limits.maxEntries });
-   if (Result.isError(archive)) return Result.err<ArchiveInspection, ContentProblem>(archive.error);
+   const archive = await openZipArchive(options.archivePath, limits);
+   if (Result.isError(archive)) return Result.err(archive.error);
 
    try {
-      return inspectArchiveRecords({
-         archivePath: options.archivePath,
-         archiveBytes: archive.value.archiveBytes,
-         records: archive.value.records,
-         limits
-      });
+      return inspectArchiveRecords(archive.value, limits);
    } finally {
       archive.value.close();
    }
 }
 
-function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<ArchiveInspection, ContentProblem> {
-   const { limits } = input;
-
-   if (input.archiveBytes > limits.maxArchiveBytes) {
-      return Result.err<ArchiveInspection, ContentProblem>(
-         createProblem('content.archive.too-large', { path: input.archivePath, detail: `${limits.maxArchiveBytes} bytes` })
-      );
+export function inspectArchiveRecords(
+   { archivePath, archiveBytes, records }: ZipArchive,
+   limits: ContentLimits
+): Result<ArchiveInspection, ContentProblem> {
+   if (archiveBytes > limits.maxArchiveBytes) {
+      return Result.err(createProblem('content.archive.too-large', { path: archivePath, detail: `${limits.maxArchiveBytes} bytes` }));
    }
 
-   if (input.records.length === 0) {
-      return Result.err<ArchiveInspection, ContentProblem>(createProblem('content.archive.empty', { path: input.archivePath }));
+   if (records.length === 0) {
+      return Result.err(createProblem('content.archive.empty', { path: archivePath }));
    }
 
    const entries: InspectedArchiveEntry[] = [];
@@ -71,21 +59,19 @@ function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<Archiv
    let totalBytes = 0;
    let compressedBytes = 0;
 
-   for (const record of input.records) {
+   for (const record of records) {
       const inspected = inspectEntry(record, limits);
-      if (Result.isError(inspected)) return Result.err<ArchiveInspection, ContentProblem>(inspected.error);
+      if (Result.isError(inspected)) return Result.err(inspected.error);
 
       const entry = inspected.value;
       const conflict = claimPath(kinds, entry);
-      if (conflict) return Result.err<ArchiveInspection, ContentProblem>(conflict);
+      if (conflict) return Result.err(conflict);
 
       totalBytes += entry.sizeBytes;
       compressedBytes += entry.compressedBytes;
 
       if (totalBytes > limits.maxTotalBytes) {
-         return Result.err<ArchiveInspection, ContentProblem>(
-            createProblem('content.archive.unpacked-too-large', { path: input.archivePath, detail: `${limits.maxTotalBytes} bytes` })
-         );
+         return Result.err(createProblem('content.archive.unpacked-too-large', { path: archivePath, detail: `${limits.maxTotalBytes} bytes` }));
       }
 
       entries.push(entry);
@@ -93,14 +79,12 @@ function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<Archiv
 
    const ratio = compressedBytes > 0 ? totalBytes / compressedBytes : 0;
    if (compressedBytes >= limits.ratioFloorBytes && ratio > limits.maxCompressionRatio) {
-      return Result.err<ArchiveInspection, ContentProblem>(
-         createProblem('content.archive.ratio-exceeded', { path: input.archivePath, detail: `${Math.round(ratio)}:1` })
-      );
+      return Result.err(createProblem('content.archive.ratio-exceeded', { path: archivePath, detail: `${Math.round(ratio)}:1` }));
    }
 
-   return Result.ok<ArchiveInspection, ContentProblem>({
-      archivePath: input.archivePath,
-      archiveBytes: input.archiveBytes,
+   return Result.ok({
+      archivePath,
+      archiveBytes,
       entries,
       manifest: {
          format: 'zip',
@@ -117,30 +101,30 @@ function inspectArchiveRecords(input: InspectArchiveRecordsInput): Result<Archiv
 
 function inspectEntry(record: ZipEntryRecord, limits: ContentLimits): Result<InspectedArchiveEntry, ContentProblem> {
    const entry = record.name;
-   if (record.encrypted) return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.encrypted', { entry }));
+   if (record.encrypted) return Result.err(createProblem('content.archive.encrypted', { entry }));
 
    const unsupportedKind = unsupportedZipEntryKind(record);
    if (unsupportedKind) {
-      return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.unsupported-entry', { kind: unsupportedKind, entry }));
+      return Result.err(createProblem('content.archive.unsupported-entry', { kind: unsupportedKind, entry }));
    }
 
    const parsed = parseArchiveEntryPath(record.name);
    if (Result.isError(parsed)) {
-      return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.path-rejected', { reason: parsed.error, entry }));
+      return Result.err(createProblem('content.archive.path-rejected', { reason: parsed.error, entry }));
    }
 
    if (parsed.value.path.length > limits.maxPathLength || parsed.value.segments.length > limits.maxPathDepth) {
-      return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.path-too-long', { entry }));
+      return Result.err(createProblem('content.archive.path-too-long', { entry }));
    }
 
    if (record.compressionMethod !== zipCompressionStored && record.compressionMethod !== zipCompressionDeflate) {
-      return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.unsupported-compression', { entry }));
+      return Result.err(createProblem('content.archive.unsupported-compression', { entry }));
    }
 
    const isDirectory = parsed.value.endsWithSeparator || isZipDirectoryMode(record.unixMode);
 
    if (!isDirectory && record.uncompressedBytes > limits.maxEntryBytes) {
-      return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.entry-too-large', { entry }));
+      return Result.err(createProblem('content.archive.entry-too-large', { entry }));
    }
 
    if (
@@ -148,10 +132,10 @@ function inspectEntry(record: ZipEntryRecord, limits: ContentLimits): Result<Ins
       record.compressedBytes >= limits.ratioFloorBytes &&
       record.uncompressedBytes / record.compressedBytes > limits.maxCompressionRatio
    ) {
-      return Result.err<InspectedArchiveEntry, ContentProblem>(createProblem('content.archive.entry-ratio-exceeded', { entry }));
+      return Result.err(createProblem('content.archive.entry-ratio-exceeded', { entry }));
    }
 
-   return Result.ok<InspectedArchiveEntry, ContentProblem>({
+   return Result.ok({
       path: parsed.value.path,
       kind: isDirectory ? 'directory' : 'file',
       sizeBytes: isDirectory ? 0 : record.uncompressedBytes,

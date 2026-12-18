@@ -13,14 +13,11 @@ import { receiverOperations } from '@/modules/receiver/operations';
 import { receiverSupportedProtocolVersions } from '@/modules/receiver/protocol';
 
 export const coreRoutes: Route[] = [
-   receiverRoute(
-      receiverOperations.health,
-      (context): ReceiverResponsePayload<typeof receiverOperations.health.response> => ({
-         supportedProtocolVersions: receiverSupportedProtocolVersions,
-         name: context.name,
-         status: 'ready'
-      })
-   ),
+   receiverRoute(receiverOperations.health, (context): ReceiverResponsePayload<typeof receiverOperations.health.response> => ({
+      supportedProtocolVersions: receiverSupportedProtocolVersions,
+      name: context.name,
+      status: 'ready'
+   })),
    receiverRequestRoute(receiverOperations.pairStart, (_input, context): ReceiverResponsePayload<typeof receiverOperations.pairStart.response> => {
       const session = context.pairing.getSession();
       return {

@@ -1,6 +1,5 @@
-import { createHashHistory } from '@tanstack/history';
 import { QueryClient } from '@tanstack/react-query';
-import { createRouter } from '@tanstack/react-router';
+import { createHashHistory, createRouter } from '@tanstack/react-router';
 import { AlertCircle } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
@@ -22,7 +21,7 @@ function RouteNotFound() {
 
 export function getRouter() {
    const queryClient = createQueryClient();
-   const router = createRouter({
+   return createRouter({
       routeTree,
       history: window.location.protocol === 'file:' ? createHashHistory() : undefined,
       context: { queryClient },
@@ -32,8 +31,6 @@ export function getRouter() {
       defaultErrorComponent: RouteError,
       scrollRestoration: true
    });
-
-   return router;
 }
 
 declare module '@tanstack/react-router' {

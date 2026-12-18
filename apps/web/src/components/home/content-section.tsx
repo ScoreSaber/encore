@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { ArrowDown, ChevronDown, ExternalLink, FolderOpen, Search, Trash2 } from "lucide-react";
 
 import {
@@ -10,10 +12,10 @@ import {
 
 export function ContentSection() {
   return (
-    <section className="bg-[#0b0e14] px-6 py-14 text-white sm:px-10 sm:py-16">
+    <section className="bg-surface-alt px-6 py-14 text-white sm:px-10 sm:py-16">
       <div className="mx-auto grid max-w-[1440px] items-center gap-9 lg:grid-cols-[0.55fr_1.45fr] lg:gap-14">
         <div className="max-w-md">
-          <h2 className="text-3xl font-medium tracking-[-0.045em] text-balance sm:text-4xl">
+          <h2 className="tracking-display text-3xl font-medium text-balance sm:text-4xl">
             Your content library
           </h2>
           <p className="mt-4 text-base leading-7 text-white/52">
@@ -82,7 +84,7 @@ function ContentPreview() {
               <PreviewScrollbar position="quarter" />
             </div>
 
-            <div className="relative min-w-0 overflow-hidden bg-[#07080d]">
+            <div className="relative min-w-0 overflow-hidden bg-black/10">
               <div className="flex min-w-0 flex-col gap-5 p-5 pr-7">
                 <div className="flex min-w-0 items-start gap-4">
                   <SelectedMapCover large />
@@ -153,7 +155,7 @@ function MapSkeletonRow({
 function SelectedMapCover({ large = false }: { large?: boolean }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center border border-white/10 bg-[#59b0f4]/12 font-semibold text-[#8fcdfb] ${
+      className={`bg-accent/12 text-accent-light grid shrink-0 place-items-center border border-white/10 font-semibold ${
         large ? "size-28 rounded-md text-xl" : "size-12 rounded-sm text-xs"
       }`}
     >
@@ -162,7 +164,7 @@ function SelectedMapCover({ large = false }: { large?: boolean }) {
   );
 }
 
-function PreviewIconButton({ children }: { children: React.ReactNode }) {
+function PreviewIconButton({ children }: { children: ReactNode }) {
   return (
     <span className="grid size-8 shrink-0 place-items-center rounded-md border border-white/10 bg-white/[0.025] text-white/45">
       {children}

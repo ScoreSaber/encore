@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Result } from 'better-result';
-import { ArrowDown, ArrowLeftRight, ArrowUp, Search, Upload } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowUp, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { z } from 'zod';
 
@@ -25,7 +25,7 @@ import { MapSearchDialog } from '@/modules/maps/renderer/map-search-dialog';
 import { MapSyncDialog } from '@/modules/maps/renderer/map-sync-dialog';
 import { useMapActions, type MapActions } from '@/modules/maps/renderer/use-map-actions';
 import { SharedFolderNotice, useSharedFolder } from '@/modules/shared-content/renderer/shared-folder-menu';
-import { localTargetId } from '@/modules/targets/contract';
+import { demoTargetId, localTargetId } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
 import { unwrapTarget } from '@/renderer/ipc-result';
 import { queryStatus, type QueryStatus, useSnapshotMutation } from '@/renderer/query/api-query';
@@ -77,7 +77,6 @@ function InstallMapsPanel({
 }) {
    const t = useTranslations('maps');
    const problems = useTranslations('problems.maps');
-   const common = useTranslations('common');
    const shared = useSharedFolder(request, 'maps');
    const local = request.targetId === localTargetId;
    const [folderResult, setFolderResult] = useState<{ mapId: string; status: 'failed' | 'unsupported' } | null>(null);
@@ -85,7 +84,8 @@ function InstallMapsPanel({
    const [syncOpen, setSyncOpen] = useState(false);
    const { targets } = useTargets();
    const canSync =
-      window.encore.runtime === 'desktop' && targets.some((target) => target.id !== request.targetId && target.capabilities.includes('manage-maps'));
+      request.targetId !== demoTargetId &&
+      targets.some((target) => target.id !== demoTargetId && target.id !== request.targetId && target.capabilities.includes('manage-maps'));
    const [query, setQuery] = useState('');
    const [sort, setSort] = useState<MapSort>('date');
    const [sortDirection, setSortDirection] = useState<SortDirection>('descending');
@@ -103,6 +103,8 @@ function InstallMapsPanel({
    );
    const visibleIds = visible.map((map) => map.id);
    const selectedVisible = visibleIds.filter((mapId) => selected.has(mapId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
+   const sortItems = mapSortSchema.options.map((option) => ({ value: option, label: t(`sort.${option}`) }));
    const activeMap = maps.find((map) => map.id === activeMapId) ?? null;
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
 
@@ -133,36 +135,45 @@ function InstallMapsPanel({
          leading={
             maps.length > 1 ? (
                <div className="flex gap-1">
-                  <Select value={sort} onValueChange={(value) => setSort(mapSortSchema.parse(value))}>
+                  <Select
+                     items={sortItems}
+                     value={sort}
+                     onValueChange={(value) => {
+                        if (value !== null) setSort(mapSortSchema.parse(value));
+                     }}
+                  >
                      <SelectTrigger size="compact" className="h-8 min-w-28" aria-label={t('sort.label')}>
                         <SelectValue />
                      </SelectTrigger>
                      <SelectContent>
-                        {mapSortSchema.options.map((option) => (
-                           <SelectItem key={option} value={option}>
-                              {t(`sort.${option}`)}
+                        {sortItems.map((item) => (
+                           <SelectItem key={item.value} value={item.value}>
+                              {item.label}
                            </SelectItem>
                         ))}
                      </SelectContent>
                   </Select>
                   <Tooltip>
-                     <TooltipTrigger asChild>
-                        <Button
-                           type="button"
-                           variant="ghost"
-                           size="icon-sm"
-                           aria-label={t(`sort.${sortDirection}`)}
-                           onClick={() => setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'))}
-                        >
-                           {sortDirection === 'ascending' ? <ArrowUp /> : <ArrowDown />}
-                        </Button>
-                     </TooltipTrigger>
+                     <TooltipTrigger
+                        render={
+                           <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t(`sort.${sortDirection}`)}
+                              onClick={() => setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'))}
+                           >
+                              {sortDirection === 'ascending' ? <ArrowUp /> : <ArrowDown />}
+                           </Button>
+                        }
+                     />
                      <TooltipContent>{t(`sort.${sortDirection}`)}</TooltipContent>
                   </Tooltip>
                </div>
             ) : null
          }
-         menu={local ? { label: common('import'), icon: <Upload />, disabled: busy, onSelect: () => void actions.importMaps() } : null}
+         onImport={local ? actions.importMaps : null}
+         importDisabled={busy}
          action={
             <div className="flex items-center gap-2">
                {canSync ? (
@@ -214,7 +225,8 @@ function InstallMapsPanel({
                   <div className="bg-muted/20 text-muted-foreground sticky top-0 z-10 flex min-h-10 items-center gap-2 border-b px-3 py-2 text-xs backdrop-blur">
                      <Checkbox
                         aria-label={t('selectAll')}
-                        checked={selectionState(selectedVisible, visible.length)}
+                        checked={allSelectedState === true}
+                        indeterminate={allSelectedState === 'indeterminate'}
                         onCheckedChange={() => selection.toggleAll(visibleIds)}
                      />
                      <span>{t('selectCount', { count: visible.length })}</span>

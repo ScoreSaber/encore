@@ -99,7 +99,7 @@ describe('quest mod service', () => {
       expect(removed.status).toBe('completed');
       expect(harness.remote.files.has(`${questEarlyModsDir}/libsong.so`)).toBe(false);
       expect(harness.remote.files.has(`${questLateModsDir}/libcore.so`)).toBe(false);
-      expect(harness.remote.files.has(questPackagePath('song-mod'))).toBe(false);
+      expect(harness.remote.files.has(`${questPackagesDir}/1.40.0/song-mod_v1.2.0/mod.json`)).toBe(false);
       expect(harness.remote.files.has(coverPath)).toBe(false);
       expect(JSON.parse(harness.remote.files.get(questRecordsPath)?.toString() ?? '?')).toEqual([]);
    });
@@ -166,7 +166,7 @@ describe('quest mod service', () => {
 
       const { push, movePath } = harness.remote.client;
       harness.remote.client.push = async (serial, localPath, remotePath) =>
-         localPath.endsWith('push-libsecond.so')
+         remotePath.endsWith('/libsecond.so')
             ? Result.err({ code: 'android.adb.failed', message: 'connection lost' })
             : push(serial, localPath, remotePath);
       expect((await importVersion('2.0.0')).status).toBe('failed');

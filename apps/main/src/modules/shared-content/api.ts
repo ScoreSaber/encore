@@ -20,6 +20,17 @@ import {
 
 const install = z.object({ installId: z.string().min(1) });
 const path = z.object({ path: z.string().trim().min(1) });
+const folderAction = install.extend({
+   folderId: sharedFolderIdSchema,
+   action: sharedContentActionSchema,
+   contents: sharedContentsModeSchema.optional()
+});
+const connectAction = install.extend({
+   action: sharedConnectActionSchema,
+   rootPath: z.string().trim().min(1).optional(),
+   contents: sharedContentsModeSchema.optional(),
+   includeRisky: z.boolean().optional()
+});
 
 export const sharedContentApi = defineDomainApi(
    'shared-content',
@@ -29,40 +40,22 @@ export const sharedContentApi = defineDomainApi(
       getOverview: targetProcedure({ capability: 'share-content', output: sharedContentOverviewSchema }),
       preview: targetProcedure({
          capability: 'share-content',
-         input: install.extend({
-            folderId: sharedFolderIdSchema,
-            action: sharedContentActionSchema,
-            contents: sharedContentsModeSchema.optional()
-         }),
+         input: folderAction,
          output: sharedContentPreviewSchema
       }),
       start: targetProcedure({
          capability: 'share-content',
-         input: install.extend({
-            folderId: sharedFolderIdSchema,
-            action: sharedContentActionSchema,
-            contents: sharedContentsModeSchema.optional()
-         }),
+         input: folderAction,
          output: operationResultSchema
       }),
       previewConnect: targetProcedure({
          capability: 'share-content',
-         input: install.extend({
-            action: sharedConnectActionSchema,
-            rootPath: z.string().trim().min(1).optional(),
-            contents: sharedContentsModeSchema.optional(),
-            includeRisky: z.boolean().optional()
-         }),
+         input: connectAction,
          output: sharedConnectPreviewSchema
       }),
       startConnect: targetProcedure({
          capability: 'share-content',
-         input: install.extend({
-            action: sharedConnectActionSchema,
-            rootPath: z.string().trim().min(1).optional(),
-            contents: sharedContentsModeSchema.optional(),
-            includeRisky: z.boolean().optional()
-         }),
+         input: connectAction,
          output: operationResultSchema
       }),
       addCustomFolder: targetProcedure({

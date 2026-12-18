@@ -1,61 +1,69 @@
 import { Result } from 'better-result';
+import semver from 'semver';
 import { z } from 'zod';
 
-import { openZipArchive, zipCompressionDeflate, zipCompressionStored, type ZipArchive, type ZipEntryRecord } from '@/lib/archive/zip-read';
+import { openZipArchive } from '@/lib/archive/zip-read';
+import { inspectArchiveRecords } from '@/lib/content/archive-inspection';
+import { resolveContentLimits } from '@/lib/content/content-limits';
 import { createProblem, type Problem } from '@/lib/errors';
+import { modContentLimits } from '@/modules/mods/main/mod-install';
 import { beatSaberPackageId } from '@/modules/quest/contract';
+import { questEarlyModsDir, questLateModsDir, questLibsDir } from '@/modules/quest/main/quest-paths';
 
-import { createWriteStream } from 'node:fs';
+import { posix } from 'node:path';
 import { text } from 'node:stream/consumers';
-import { pipeline } from 'node:stream/promises';
 
-const qmodManifestName = 'mod.json';
 const maxManifestBytes = 1024 * 1024;
-const maxQmodEntries = 2_000;
 
-const qmodManifestSchema = z.object({
-   id: z
-      .string()
-      .min(1)
-      .max(120)
-      .regex(/^[\w.-]+$/),
-   name: z.string().min(1),
-   version: z.string().min(1),
-   author: z.string().default(''),
-   description: z.string().default(''),
-   packageId: z.string().default(beatSaberPackageId),
-   packageVersion: z.string().nullish(),
-   modloader: z.string().default('QuestLoader'),
-   coverImage: z.string().nullish(),
-   isLibrary: z.boolean().default(false),
-   modFiles: z.array(z.string()).default([]),
-   lateModFiles: z.array(z.string()).default([]),
-   libraryFiles: z.array(z.string()).default([]),
-   fileCopies: z.array(z.object({ name: z.string(), destination: z.string() })).default([]),
-   copyExtensions: z.array(z.object({ extension: z.string(), destination: z.string() })).default([]),
-   dependencies: z
-      .array(
-         z.object({
-            id: z
-               .string()
-               .min(1)
-               .max(120)
-               .regex(/^[\w.-]+$/),
-            version: z.string().default('*'),
-            required: z.boolean().default(true),
-            downloadIfMissing: z.string().nullish()
-         })
-      )
-      .default([])
-});
+const qmodId = z
+   .string()
+   .min(1)
+   .max(120)
+   .regex(/^[\w.-]+$/);
+
+const qmodManifestSchema = z
+   .object({
+      id: qmodId,
+      name: z.string().min(1),
+      version: z.string().min(1),
+      author: z.string().default(''),
+      description: z.string().default(''),
+      packageId: z.string().default(beatSaberPackageId),
+      packageVersion: z.string().nullish(),
+      modloader: z.string().default('QuestLoader'),
+      coverImage: z.string().nullish(),
+      isLibrary: z.boolean().default(false),
+      modFiles: z.array(z.string()).default([]),
+      lateModFiles: z.array(z.string()).default([]),
+      libraryFiles: z.array(z.string()).default([]),
+      fileCopies: z.array(z.object({ name: z.string(), destination: z.string() })).default([]),
+      copyExtensions: z.array(z.object({ extension: z.string(), destination: z.string() })).default([]),
+      dependencies: z
+         .array(
+            z.object({
+               id: qmodId,
+               version: z.string().default('*'),
+               required: z.boolean().default(true),
+               downloadIfMissing: z.string().nullish()
+            })
+         )
+         .default([])
+   })
+   .transform(({ modFiles, lateModFiles, libraryFiles, fileCopies, ...manifest }) => {
+      const into = (directory: string, names: string[]) => names.map((name) => ({ name, path: `${directory}/${posix.basename(name)}` }));
+      return {
+         ...manifest,
+         requiredDependencies: manifest.dependencies.filter((dependency) => dependency.required).map((dependency) => dependency.id),
+         targets: [
+            ...into(questEarlyModsDir, modFiles),
+            ...into(questLateModsDir, lateModFiles),
+            ...into(questLibsDir, libraryFiles),
+            ...fileCopies.map(({ name, destination }) => ({ name, path: destination }))
+         ]
+      };
+   });
 
 export type QmodManifest = z.infer<typeof qmodManifestSchema>;
-
-export type OpenedQmod = {
-   manifest: QmodManifest;
-   extract: (entryName: string, targetPath: string) => Promise<Result<void, Problem>>;
-   close: () => void;
-};
 
 export function parseQmodManifest(raw: string): Result<QmodManifest, Problem> {
    return Result.try({
@@ -68,82 +76,34 @@ export function parseQmodManifest(raw: string): Result<QmodManifest, Problem> {
    );
 }
 
-export async function openQmod(archivePath: string): Promise<Result<OpenedQmod, Problem>> {
-   const archive = await openZipArchive(archivePath, { maxEntries: maxQmodEntries });
+export async function inspectQmod(archivePath: string) {
+   const limits = resolveContentLimits(modContentLimits);
+   const archive = await openZipArchive(archivePath, limits);
    if (Result.isError(archive)) return Result.err(createProblem('quest.qmod.unreadable', { detail: archive.error.message }));
 
    const zip = archive.value;
-   if (
-      zip.records.some((record) => record.uncompressedBytes > 128 * 1024 * 1024) ||
-      zip.records.reduce((total, record) => total + record.uncompressedBytes, 0) > 256 * 1024 * 1024
-   ) {
-      zip.close();
-      return Result.err(createProblem('quest.qmod.too-large'));
-   }
+   return Result.gen(async function* () {
+      const inspection = yield* inspectArchiveRecords(zip, limits);
+      const files = new Map(inspection.entries.filter((entry) => entry.kind === 'file').map((entry) => [entry.path, entry.record]));
+      const record = files.get('mod.json');
+      if (!record || record.uncompressedBytes > maxManifestBytes) return Result.err(createProblem('quest.qmod.missing-manifest'));
 
-   const findRecord = (entryName: string) =>
-      zip.records.find(
-         (record) =>
-            record.name === entryName &&
-            !record.encrypted &&
-            (record.compressionMethod === zipCompressionStored || record.compressionMethod === zipCompressionDeflate)
+      const stream = yield* Result.await(zip.openEntryStream(record));
+      const raw = yield* Result.await(
+         Result.tryPromise({
+            try: () => text(stream),
+            catch: (cause) => createProblem('quest.qmod.manifest-unreadable', { cause })
+         })
       );
+      const manifest = yield* parseQmodManifest(raw);
+      const missing = manifest.targets.find(({ name }) => !files.has(name));
+      if (missing) return Result.err(createProblem('quest.qmod.missing-file', { detail: missing.name }));
 
-   const manifestRecord = findRecord(qmodManifestName);
-   if (!manifestRecord || manifestRecord.uncompressedBytes > maxManifestBytes) {
-      zip.close();
-      return Result.err(createProblem('quest.qmod.missing-manifest'));
-   }
-
-   const raw = await readRecordText(zip.openEntryStream, manifestRecord);
-   if (Result.isError(raw)) {
-      zip.close();
-      return Result.err(raw.error);
-   }
-
-   const manifest = parseQmodManifest(raw.value);
-   if (Result.isError(manifest)) {
-      zip.close();
-      return Result.err(manifest.error);
-   }
-   const referencedFiles = [
-      ...manifest.value.modFiles,
-      ...manifest.value.lateModFiles,
-      ...manifest.value.libraryFiles,
-      ...manifest.value.fileCopies.map((copy) => copy.name)
-   ];
-   const missing = referencedFiles.find((name) => !findRecord(name));
-   if (missing) {
-      zip.close();
-      return Result.err(createProblem('quest.qmod.missing-file', { detail: missing }));
-   }
-
-   async function extract(entryName: string, targetPath: string): Promise<Result<void, Problem>> {
-      const record = findRecord(entryName);
-      if (!record) return Result.err(createProblem('quest.qmod.missing-file', { detail: entryName }));
-
-      const stream = await zip.openEntryStream(record);
-      if (Result.isError(stream)) return Result.err(createProblem('quest.qmod.entry-unreadable', { entry: entryName, detail: stream.error.message }));
-
-      return Result.tryPromise({
-         try: () => pipeline(stream.value, createWriteStream(targetPath)),
-         catch: (cause) => createProblem('quest.qmod.entry-unreadable', { entry: entryName, cause })
-      });
-   }
-
-   return Result.ok({
-      manifest: manifest.value,
-      extract,
-      close: () => zip.close()
-   });
+      return Result.ok({ manifest, inspection });
+   }).finally(zip.close);
 }
 
-async function readRecordText(openEntryStream: ZipArchive['openEntryStream'], record: ZipEntryRecord): Promise<Result<string, Problem>> {
-   const stream = await openEntryStream(record);
-   if (Result.isError(stream)) return Result.err(createProblem('quest.qmod.manifest-unreadable', { detail: stream.error.message }));
-
-   return Result.tryPromise({
-      try: () => text(stream.value),
-      catch: (cause) => createProblem('quest.qmod.manifest-unreadable', { cause })
-   });
+export function dependencySatisfied(version: string, range: string) {
+   const parsed = semver.valid(version) ?? semver.coerce(version);
+   return parsed !== null && semver.satisfies(parsed, range, { includePrerelease: true });
 }

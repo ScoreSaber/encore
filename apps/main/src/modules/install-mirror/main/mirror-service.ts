@@ -1,8 +1,10 @@
 import { Result } from 'better-result';
+import { z } from 'zod';
 
 import { openZipArchive, type ZipArchive } from '@/lib/archive/zip-read';
 import { abortableSleep } from '@/lib/async';
 import { causeCode, createProblem, type Problem } from '@/lib/errors';
+import { writeFileAtomic } from '@/lib/filesystem/atomic-write';
 import { deletePathWithProgress } from '@/lib/filesystem/operations';
 import { isPathInside, isSamePath, pathExists, removeQuietly } from '@/lib/filesystem/path';
 import { bytesProgress } from '@/lib/progress';
@@ -17,6 +19,7 @@ import {
    type MirrorManifestPage,
    type MirrorManifestRequest,
    type MirrorPreview,
+   type MirrorProfileWrite,
    type MirrorRequest,
    type MirrorSection,
    type MirrorStartRequest
@@ -27,6 +30,8 @@ import type { InstallDetail } from '@/modules/installs/contract';
 import type { InstallRegistry } from '@/modules/installs/main/install-registry';
 import type { OperationId } from '@/modules/operations/contract';
 import type { OperationRegistry } from '@/modules/operations/main/operation-registry';
+import { profileFileSchema, type ProfileFile } from '@/modules/profile/contract';
+import { mergeProfile } from '@/modules/profile/main/profile-merge';
 import type { SettingsStore } from '@/modules/settings/main/settings-store';
 import { defaultSharedContentRootPath } from '@/modules/shared-content/main/shared-paths';
 import { beatSaberSteamAppId, type SteamClientState } from '@/modules/stores/main/steam-client';
@@ -35,7 +40,7 @@ import type { TargetRegistry } from '@/modules/targets/main/target-registry';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { lstat, mkdir, readdir, readlink, realpath, rename, rm, rmdir, stat, symlink, unlink, utimes } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, readlink, realpath, rename, rm, rmdir, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
@@ -43,6 +48,7 @@ const parallelDownloads = 6;
 const rateWindowMs = 5_000;
 const stagingPrefix = '.encore-staging-';
 const backupPrefix = '.encore-backup-';
+const baselineSchema = z.array(z.object({ path: z.string(), size: z.number(), mtimeMs: z.number() }));
 
 export type MirrorRemote = {
    name: (targetId: TargetId) => string;
@@ -50,9 +56,10 @@ export type MirrorRemote = {
    manifest: (targetId: TargetId, request: MirrorManifestRequest) => Promise<Result<MirrorManifestPage, Problem>>;
    readFile: (targetId: TargetId, request: MirrorFileRequest, destinationPath: string, signal: AbortSignal) => Promise<boolean>;
    readBatch: (targetId: TargetId, request: MirrorBatchRequest, destinationPath: string, signal: AbortSignal) => Promise<boolean>;
+   writeProfile: (targetId: TargetId, request: MirrorProfileWrite, sourcePath: string, sizeBytes: number) => Promise<boolean>;
 };
 
-export function mirrorRemoteFrom(registry: Pick<TargetRegistry, 'callTarget' | 'downloadTarget' | 'listTargets'>): MirrorRemote {
+export function mirrorRemoteFrom(registry: Pick<TargetRegistry, 'callTarget' | 'downloadTarget' | 'listTargets' | 'uploadTarget'>): MirrorRemote {
    return {
       name: (targetId) => registry.listTargets().find((target) => target.id === targetId)?.name ?? targetId,
       detail: async (targetId, installId) => {
@@ -67,7 +74,9 @@ export function mirrorRemoteFrom(registry: Pick<TargetRegistry, 'callTarget' | '
       readFile: async (targetId, request, destinationPath, signal) =>
          (await registry.downloadTarget(installMirrorApi, 'readFile', targetId, request, destinationPath, signal)).status === 'ok',
       readBatch: async (targetId, request, destinationPath, signal) =>
-         (await registry.downloadTarget(installMirrorApi, 'readBatch', targetId, request, destinationPath, signal)).status === 'ok'
+         (await registry.downloadTarget(installMirrorApi, 'readBatch', targetId, request, destinationPath, signal)).status === 'ok',
+      writeProfile: async (targetId, request, path, sizeBytes) =>
+         (await registry.uploadTarget(installMirrorApi, 'writeProfile', targetId, request, { path, sizeBytes })).status === 'ok'
    };
 }
 
@@ -75,13 +84,17 @@ type Plan = {
    installId: string;
    section: MirrorSection;
    root: string;
+   baseline: string;
    staging: string;
    backup: string;
+   known: MirrorEntry[];
+   profile: { name: ProfileFile; entry: MirrorEntry }[];
    download: MirrorEntry[];
    extras: string[];
    strayLinks: string[];
 };
-type LocalTree = { files: Map<string, { size: number; mtimeMs: number }>; links: Set<string> };
+type FileStamp = { size: number; mtimeMs: number };
+type LocalTree = { files: Map<string, FileStamp>; links: Set<string> };
 type Undo = () => Promise<void>;
 
 export function createMirrorService(options: {
@@ -92,9 +105,11 @@ export function createMirrorService(options: {
    platform: NodeJS.Platform;
    appDataPath: string;
    stagingRoot: string;
+   baselineRoot: string;
    readSteam: () => Promise<SteamClientState>;
    openSteamLink: (link: string) => Promise<boolean>;
    ensureProton: () => Promise<boolean>;
+   isGameRunning?: () => Promise<boolean>;
 }) {
    const { remote } = options;
    let running = false;
@@ -149,16 +164,29 @@ export function createMirrorService(options: {
          if (kept.some((path) => pathsOverlap(removed, path))) return Result.err(createProblem('mirror.overlap', { path: install.path }));
       }
 
+      const resync = installs.every((install) => install.resync);
+      const hasBaseline =
+         resync &&
+         (
+            await Promise.all(
+               installs.map(async (install) => {
+                  const real = await canonicalPath(install.destinationPath);
+                  return (await readBaseline(baselineFile(request.sourceTargetId, real))) !== null;
+               })
+            )
+         ).every(Boolean);
+
       const planned = {
          installs,
          sharedRoot,
          appDataPath: options.appDataPath,
+         hasBaseline,
          removals: removals.map((install) => ({ installId: install.id, name: install.name, path: install.path, store: install.source === 'store' }))
       };
       const targets = { kept, removals: await Promise.all(removals.map((install) => canonicalPath(install.path))) };
       return Result.ok({
          sourceDevice: remote.name(request.sourceTargetId),
-         resync: installs.every((install) => install.resync),
+         resync,
          ...planned,
          planKey: createHash('sha256').update(JSON.stringify({ planned, targets })).digest('hex')
       });
@@ -190,6 +218,7 @@ export function createMirrorService(options: {
 
    async function run(operationId: OperationId, request: MirrorRequest, plan: MirrorPreview, signal: AbortSignal) {
       const runId = randomUUID().slice(0, 8);
+      const keepChanges = plan.resync && !request.replaceChanges;
       const plans: Plan[] = [];
       const placements: { destinationPath: string; links: MirrorLink[] }[] = [];
       const fail = async (problem: Problem) => {
@@ -205,6 +234,7 @@ export function createMirrorService(options: {
             install.sourceInstallId,
             { kind: 'install' },
             install.destinationPath,
+            keepChanges,
             runId,
             plans.length,
             signal
@@ -224,14 +254,32 @@ export function createMirrorService(options: {
       for (const [sharedPath, { installId, link }] of shared) {
          if (signal.aborted) return clearStaging(plans);
          const section: MirrorSection = { kind: 'link', path: link.path };
-         const linked = await planSection(request, installId, section, fromMirrorPath(plan.sharedRoot, sharedPath), runId, plans.length, signal);
+         const linked = await planSection(
+            request,
+            installId,
+            section,
+            fromMirrorPath(plan.sharedRoot, sharedPath),
+            keepChanges,
+            runId,
+            plans.length,
+            signal
+         );
          if (Result.isError(linked)) return signal.aborted ? clearStaging(plans) : fail(linked.error);
          plans.push(linked.value.plan);
       }
       const first = plan.installs[0];
       if (!first) return fail(createProblem('mirror.source-unavailable'));
       if (signal.aborted) return clearStaging(plans);
-      const appData = await planSection(request, first.sourceInstallId, { kind: 'appdata' }, plan.appDataPath, runId, plans.length, signal);
+      const appData = await planSection(
+         request,
+         first.sourceInstallId,
+         { kind: 'appdata' },
+         plan.appDataPath,
+         keepChanges,
+         runId,
+         plans.length,
+         signal
+      );
       if (Result.isError(appData)) return signal.aborted ? clearStaging(plans) : fail(appData.error);
       if (appData.value.sourceFiles > 0) plans.push(appData.value.plan);
       const roots = await Promise.all(plans.map((section) => canonicalPath(section.root)));
@@ -263,27 +311,35 @@ export function createMirrorService(options: {
 
       options.operations.update(operationId, { cancelable: false, progress: { phase: 'linking', current: 0, unit: 'steps' } });
       const undo: Undo[] = [];
-      const committed = await Result.tryPromise({
-         try: () => commit(plans, placements, plan.sharedRoot, undo),
-         catch: (cause) => createProblem('mirror.link-failed', { path: plan.sharedRoot, cause })
-      });
-      const outcome = Result.isOk(committed) ? committed.value : Result.err<void, Problem>(committed.error);
-      if (Result.isError(outcome)) {
+      const rollbackAndFail = async (problem: Problem) => {
          let restored = true;
          for (const step of undo.toReversed()) if (Result.isError(await Result.tryPromise(step))) restored = false;
          if (restored) await clearBackups(plans);
-         return fail(restored ? outcome.error : createProblem('mirror.restore-incomplete', { path: first.destinationPath }));
-      }
+         return fail(restored ? problem : createProblem('mirror.restore-incomplete', { path: first.destinationPath }));
+      };
+
+      const outcome = Result.flatten(
+         await Result.tryPromise({
+            try: () => commit(plans, placements, plan.sharedRoot, undo),
+            catch: (cause) => createProblem('mirror.link-failed', { path: plan.sharedRoot, cause })
+         })
+      );
+      if (Result.isError(outcome)) return rollbackAndFail(outcome.error);
       await clearStaging(plans);
 
       const registered = await registerMirrors(request, plan);
-      if (Result.isError(registered)) {
-         let restored = true;
-         for (const step of undo.toReversed()) if (Result.isError(await Result.tryPromise(step))) restored = false;
-         if (restored) await clearBackups(plans);
-         return fail(restored ? registered.error : createProblem('mirror.restore-incomplete', { path: first.destinationPath }));
-      }
+      if (Result.isError(registered)) return rollbackAndFail(registered.error);
       await clearBackups(plans);
+      for (const section of plans) {
+         if (Result.isError(await writeFileAtomic(section.baseline, JSON.stringify(section.known)))) await rm(section.baseline, { force: true });
+      }
+
+      const appDataPlan = plans.find((section) => section.section.kind === 'appdata');
+      let profileProblem: string | null = null;
+      if (appDataPlan) {
+         const merged = await syncProfile(request, appDataPlan, keepChanges, signal);
+         if (Result.isError(merged)) profileProblem = merged.error.message;
+      }
       options.operations.update(operationId, { progress: { phase: 'removing', current: 0, total: plan.removals.length, unit: 'items' } });
 
       for (const [index, removal] of plan.removals.entries()) {
@@ -302,7 +358,12 @@ export function createMirrorService(options: {
          }
       }
 
-      options.operations.complete(operationId, { installIds: registered.value, bytes: done, protonRequested: await options.ensureProton() });
+      options.operations.complete(operationId, {
+         installIds: registered.value,
+         bytes: done,
+         protonRequested: await options.ensureProton(),
+         profileProblem
+      });
    }
 
    async function planSection(
@@ -310,6 +371,7 @@ export function createMirrorService(options: {
       installId: string,
       section: MirrorSection,
       root: string,
+      keepChanges: boolean,
       runId: string,
       index: number,
       signal: AbortSignal
@@ -319,24 +381,48 @@ export function createMirrorService(options: {
 
       const local = await readLocalTree(root);
       if (Result.isError(local)) return Result.err<{ plan: Plan; links: MirrorLink[]; sourceFiles: number }, Problem>(local.error);
-      const linkPaths = new Set(remote.value.links.map((link) => link.path));
-      const entries = remote.value.entries.filter((entry) => entry.path.split('/').every((name) => Buffer.byteLength(name) <= 255));
-      const wanted = new Set(entries.map((entry) => entry.path));
-      const download = entries.filter((entry) => {
-         const existing = local.value.files.get(entry.path);
-         return !existing || existing.size !== entry.size || Math.trunc(existing.mtimeMs) !== Math.trunc(entry.mtimeMs);
-      });
-      const extras = [...local.value.files.keys()].filter((path) => !wanted.has(path) && !underAny(path, linkPaths));
-      const strayLinks = [...local.value.links].filter((path) => !linkPaths.has(path));
       const real = await canonicalPath(root);
+      const baselinePath = baselineFile(request.sourceTargetId, real);
+      const baseline = keepChanges && local.value.files.size > 0 ? await readBaseline(baselinePath) : null;
+      const untouched = (path: string) => {
+         const [was, now] = [baseline?.get(path), local.value.files.get(path)];
+         return Boolean(was && now && sameStamp(was, now));
+      };
+
+      const entries = remote.value.entries.filter((entry) => entry.path.split('/').every((name) => Buffer.byteLength(name) <= 255));
+      const profile: { name: ProfileFile; entry: MirrorEntry }[] = [];
+      const known: MirrorEntry[] = [];
+      for (const entry of entries) {
+         const parsed = section.kind === 'appdata' ? profileFileSchema.safeParse(entry.path) : null;
+         if (parsed?.success) profile.push({ name: parsed.data, entry });
+         else known.push(entry);
+      }
+
+      const linkPaths = new Set(remote.value.links.map((link) => link.path));
+      const wanted = new Set(entries.map((entry) => entry.path));
+      const download = known.filter((entry) => {
+         const existing = local.value.files.get(entry.path);
+         if (existing && sameStamp(existing, entry)) return false;
+         if (!baseline) return true;
+         return baseline.has(entry.path) ? untouched(entry.path) : !existing;
+      });
+      const extras = [...local.value.files.keys()].filter((path) => {
+         if (wanted.has(path) || underAny(path, linkPaths)) return false;
+         if (section.kind === 'appdata' && profileFileSchema.safeParse(path).success) return false;
+         return baseline ? untouched(path) : !keepChanges;
+      });
+      const strayLinks = [...local.value.links].filter((path) => !linkPaths.has(path));
 
       return Result.ok<{ plan: Plan; links: MirrorLink[]; sourceFiles: number }, Problem>({
          plan: {
             installId,
             section,
             root,
+            baseline: baselinePath,
             staging: join(real, `${stagingPrefix}${process.pid}-${runId}-${index}`),
             backup: join(real, `${backupPrefix}${process.pid}-${runId}-${index}`),
+            known,
+            profile,
             download,
             extras,
             strayLinks
@@ -344,6 +430,75 @@ export function createMirrorService(options: {
          links: remote.value.links,
          sourceFiles: remote.value.entries.length
       });
+   }
+
+   async function syncProfile(request: MirrorRequest, section: Plan, useAncestor: boolean, signal: AbortSignal): Promise<Result<void, Problem>> {
+      if (section.profile.length > 0 && (await options.isGameRunning?.())) {
+         return Result.err(createProblem('profile.game-running'));
+      }
+      for (const { name, entry } of section.profile) {
+         const localPath = fromMirrorPath(section.root, name);
+         const ancestorPath = baselineFile(request.sourceTargetId, `profile\0${name}`);
+         const staged = join(section.staging, name);
+         const synced = await Result.tryPromise({
+            try: async () => {
+               const current = (await Result.tryPromise(() => stat(localPath))).unwrapOr(null);
+               if (current && sameStamp(current, entry)) return Result.ok<void, Problem>(undefined);
+
+               await mkdir(section.staging, { recursive: true });
+               const downloaded = await remote.readFile(
+                  request.sourceTargetId,
+                  { installId: section.installId, section: section.section, path: name },
+                  staged,
+                  signal
+               );
+               if (!downloaded) return Result.err<void, Problem>(createProblem('mirror.download-failed', { path: name }));
+
+               const remoteText = await readFile(staged, 'utf8');
+               if (!current) {
+                  await place(staged, localPath, entry.mtimeMs);
+                  await writeFileAtomic(ancestorPath, remoteText);
+                  return Result.ok<void, Problem>(undefined);
+               }
+
+               const localText = await readFile(localPath, 'utf8');
+               const ancestorText = useAncestor ? (await Result.tryPromise(() => readFile(ancestorPath, 'utf8'))).unwrapOr(null) : null;
+               const merged = mergeProfile(name, { ancestor: ancestorText, base: remoteText, incoming: localText });
+               if (!merged) {
+                  if (localText === ancestorText) {
+                     await place(staged, localPath, entry.mtimeMs);
+                     await writeFileAtomic(ancestorPath, remoteText);
+                  }
+                  return Result.ok<void, Problem>(undefined);
+               }
+               if (merged.matchesBase) {
+                  await place(staged, localPath, entry.mtimeMs);
+                  await writeFileAtomic(ancestorPath, remoteText);
+                  return Result.ok<void, Problem>(undefined);
+               }
+
+               const mtimeMs = Date.now();
+               await writeFile(staged, merged.text);
+               const pushed = await remote.writeProfile(
+                  request.sourceTargetId,
+                  { name, expected: { size: entry.size, mtimeMs: entry.mtimeMs }, mtimeMs },
+                  staged,
+                  Buffer.byteLength(merged.text)
+               );
+               await place(staged, localPath, mtimeMs);
+               if (pushed) await writeFileAtomic(ancestorPath, merged.text);
+               return Result.ok<void, Problem>(undefined);
+            },
+            catch: (cause) => createProblem('profile.write-failed', { path: name, cause })
+         }).then(Result.flatten);
+         await rm(section.staging, { recursive: true, force: true });
+         if (Result.isError(synced)) return synced;
+      }
+      return Result.ok(undefined);
+   }
+
+   function baselineFile(targetId: string, key: string) {
+      return join(options.baselineRoot, `${createHash('sha256').update(`${targetId}\0${key}`).digest('hex').slice(0, 32)}.json`);
    }
 
    async function fetchManifest(
@@ -383,14 +538,15 @@ export function createMirrorService(options: {
                if (next > counted) onBytes(next - counted);
                counted = Math.max(counted, next);
             };
-            const attempt = await Result.tryPromise({
-               try: () =>
-                  current.length === 1 && current[0]
-                     ? fetchFile(request, plan, current[0], signal, grown)
-                     : fetchBatch(request, plan, current, signal, grown),
-               catch: () => createProblem('mirror.download-failed', { path: current[0]?.path ?? '' })
-            });
-            const fetched = Result.isOk(attempt) ? attempt.value : Result.err<void, Problem>(attempt.error);
+            const fetched = Result.flatten(
+               await Result.tryPromise({
+                  try: () =>
+                     current.length === 1 && current[0]
+                        ? fetchFile(request, plan, current[0], signal, grown)
+                        : fetchBatch(request, plan, current, signal, grown),
+                  catch: () => createProblem('mirror.download-failed', { path: current[0]?.path ?? '' })
+               })
+            );
             if (Result.isError(fetched)) {
                if (!signal.aborted) problem ??= fetched.error;
                return;
@@ -560,7 +716,7 @@ async function commit(
          const path = fromMirrorPath(placement.destinationPath, link.path);
          const target = fromMirrorPath(sharedRoot, link.sharedPath);
          await mkdir(target, { recursive: true });
-         const existing = await lstat(path).catch(() => null);
+         const existing = (await Result.tryPromise(() => lstat(path))).unwrapOr(null);
          if (existing?.isSymbolicLink()) {
             const previous = await readlink(path);
             await unlink(path);
@@ -576,10 +732,26 @@ async function commit(
    return Result.ok(undefined);
 }
 
+async function readBaseline(path: string) {
+   const text = await Result.tryPromise(() => readFile(path, 'utf8'));
+   const entries = Result.isOk(text) ? Result.try(() => baselineSchema.parse(JSON.parse(text.value))) : null;
+   return entries && Result.isOk(entries) ? new Map(entries.value.map((entry) => [entry.path, entry])) : null;
+}
+
+function sameStamp(first: FileStamp, second: FileStamp) {
+   return first.size === second.size && Math.trunc(first.mtimeMs) === Math.trunc(second.mtimeMs);
+}
+
+async function place(from: string, to: string, mtimeMs: number) {
+   await mkdir(dirname(to), { recursive: true });
+   await rename(from, to);
+   await utimes(to, new Date(), new Date(mtimeMs));
+}
+
 async function displace(section: Plan, relative: string, undo: Undo[]) {
    const path = fromMirrorPath(section.root, relative);
    const aside = fromMirrorPath(join(section.backup, String(undo.length)), relative);
-   const exists = await lstat(path).catch(() => null);
+   const exists = (await Result.tryPromise(() => lstat(path))).unwrapOr(null);
    if (!exists) return;
    await mkdir(dirname(aside), { recursive: true });
    await rename(path, aside);
@@ -714,7 +886,7 @@ function underAny(path: string, roots: Set<string>) {
 }
 
 async function readLocalTree(root: string): Promise<Result<LocalTree, Problem>> {
-   const files = new Map<string, { size: number; mtimeMs: number }>();
+   const files = new Map<string, FileStamp>();
    const links = new Set<string>();
    let unreadable: string | null = null;
 

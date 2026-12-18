@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
-import { Check, ChevronDown, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy, Smartphone } from "lucide-react";
 import { z } from "zod";
 
 const ASSET_SUFFIXES = {
@@ -11,16 +9,13 @@ const ASSET_SUFFIXES = {
   "Apple silicon": ["-macos-arm64.dmg"],
   "Intel Mac": ["-macos-x64.dmg"],
   "Steam Frame": ["-steam-frame.flatpak", "-linux-arm64.AppImage"],
+  Android: ["-android.apk"],
   Quest: ["-quest.apk"],
 };
 
 type Platform = keyof typeof ASSET_SUFFIXES;
 
 declare global {
-  interface ImportMetaEnv {
-    readonly VITE_ENCORE_RELEASE_URL?: string;
-  }
-
   interface Navigator {
     userAgentData?: {
       getHighEntropyValues(hints: ["architecture"]): Promise<{ architecture?: string }>;
@@ -36,9 +31,7 @@ type Release = z.infer<typeof releaseSchema>;
 type ReleaseAsset = Release["assets"][number];
 
 const RELEASES_URL = "https://github.com/ScoreSaber/encore/releases";
-const RELEASE_API_URL =
-  import.meta.env.VITE_ENCORE_RELEASE_URL ??
-  "https://api.github.com/repos/ScoreSaber/encore/releases/latest";
+const RELEASE_API_URL = "https://api.github.com/repos/ScoreSaber/encore/releases/latest";
 const RELEASE_CACHE_KEY = "encore-latest-release";
 const SCRIPT_COMMAND = {
   label: "Copy install command",
@@ -54,7 +47,12 @@ async function detectPlatforms(): Promise<Platform[]> {
 
   if (userAgent.includes("oculusbrowser") || userAgent.includes("quest")) return ["Quest"];
   if (userAgent.includes("win")) return ["Windows"];
-  if (userAgent.includes("android")) return ["Linux"];
+  if (userAgent.includes("android")) return ["Android"];
+  if (
+    /iphone|ipad|ipod/.test(userAgent) ||
+    (userAgent.includes("macintosh") && navigator.maxTouchPoints > 1)
+  )
+    return [];
 
   const hints = await navigator.userAgentData
     ?.getHighEntropyValues(["architecture"])
@@ -82,11 +80,6 @@ function webglRenderer() {
 let detectedPlatformsPromise: Promise<Platform[]> | null = null;
 let latestReleasePromise: Promise<Release> | null = null;
 
-function getDetectedPlatforms() {
-  detectedPlatformsPromise ??= detectPlatforms();
-  return detectedPlatformsPromise;
-}
-
 function getLatestRelease() {
   latestReleasePromise ??= fetchLatestRelease().catch((error) => {
     latestReleasePromise = null;
@@ -95,7 +88,7 @@ function getLatestRelease() {
   return latestReleasePromise;
 }
 
-async function fetchLatestRelease(): Promise<Release> {
+async function fetchLatestRelease() {
   const cached = sessionStorage.getItem(RELEASE_CACHE_KEY);
   if (cached) {
     try {
@@ -121,10 +114,11 @@ function pickAsset(assets: ReleaseAsset[], platform: Platform) {
     const asset = assets.find(({ name }) => name.endsWith(suffix));
     if (asset) return asset.browser_download_url;
   }
-  return RELEASES_URL;
+  return platform === "Android" ? null : RELEASES_URL;
 }
 
 function PlatformIcon({ platform }: { platform: Platform }) {
+  if (platform === "Android") return <Smartphone className="size-4" aria-hidden />;
   if (platform === "Steam Frame" || platform === "Quest") {
     return (
       <svg className="size-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -157,8 +151,8 @@ function PlatformIcon({ platform }: { platform: Platform }) {
 }
 
 const BUTTON_STYLE =
-  "border [border-color:color-mix(in_srgb,var(--accent)_72%,white)] font-semibold text-[#06101a] no-underline [background:color-mix(in_srgb,var(--accent)_84%,white_16%)]";
-const BUTTON_CLASS_NAME = `inline-flex min-h-8 items-center justify-center gap-2.25 rounded-[calc(var(--spacing)*1.75)] px-3.25 ${BUTTON_STYLE}`;
+  "border border-white/15 bg-primary font-semibold text-primary-foreground no-underline";
+const BUTTON_CLASS_NAME = `inline-flex min-h-8 items-center justify-center gap-2.25 rounded-button px-3.25 ${BUTTON_STYLE}`;
 
 function InstallCommandButton({ platform, href }: { platform: Platform; href: string }) {
   const [open, setOpen] = useState(false);
@@ -189,7 +183,7 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
   return (
     <div ref={root} className="relative inline-flex" data-install-command>
       <a
-        className={`inline-flex min-h-8 items-center gap-2.25 rounded-l-[calc(var(--spacing)*1.75)] pr-2.75 pl-3.25 ${BUTTON_STYLE}`}
+        className={`rounded-l-button inline-flex min-h-8 items-center gap-2.25 pr-2.75 pl-3.25 ${BUTTON_STYLE}`}
         href={href}
       >
         <PlatformIcon platform={platform} />
@@ -197,7 +191,7 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
       </a>
       <button
         type="button"
-        className={`-ml-px inline-flex min-h-8 cursor-pointer items-center rounded-r-[calc(var(--spacing)*1.75)] px-1.75 ${BUTTON_STYLE}`}
+        className={`rounded-r-button -ml-px inline-flex min-h-8 cursor-pointer items-center px-1.75 ${BUTTON_STYLE}`}
         aria-label="More install options"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -205,12 +199,12 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
         <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-50 mt-1.5 w-max rounded-[calc(var(--spacing)*2.25)] border border-white/12 bg-[#0b0d13]/95 p-1 text-left shadow-[0_12px_32px_rgb(0_0_0/45%)] backdrop-blur-md">
+        <div className="rounded-menu bg-surface-alt/95 shadow-float absolute top-full right-0 z-50 mt-1.5 w-max border border-white/12 p-1 text-left backdrop-blur-md">
           {commands.map(({ label, command }) => (
             <button
               key={command}
               type="button"
-              className="flex w-full cursor-pointer flex-col gap-1 rounded-[calc(var(--spacing)*1.5)] px-2.5 py-2 text-left text-white transition-colors hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none"
+              className="rounded-menu-item flex w-full cursor-pointer flex-col gap-1 px-2.5 py-2 text-left text-white transition-colors hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none"
               onClick={() =>
                 void navigator.clipboard.writeText(command).then(() => {
                   setCopied(command);
@@ -221,7 +215,7 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
                 })
               }
             >
-              <span className="inline-flex items-center gap-2 text-[0.8rem] font-semibold">
+              <span className="text-ui inline-flex items-center gap-2 font-semibold">
                 {copied === command ? (
                   <Check className="size-3.5" />
                 ) : (
@@ -229,9 +223,7 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
                 )}
                 {copied === command ? "Copied" : label}
               </span>
-              <code className="font-mono text-[0.7rem] whitespace-nowrap text-white/45">
-                {command}
-              </code>
+              <code className="font-mono text-xs whitespace-nowrap text-white/45">{command}</code>
             </button>
           ))}
         </div>
@@ -240,64 +232,52 @@ function InstallCommandButton({ platform, href }: { platform: Platform; href: st
   );
 }
 
-type DownloadState =
-  | { status: "loading" }
-  | { status: "ready"; platforms: Platform[]; assets: ReleaseAsset[] };
-
 export function DownloadButton() {
-  const [state, setState] = useState<DownloadState>({ status: "loading" });
+  const [downloads, setDownloads] = useState<{ platform: Platform; href: string }[]>();
 
   useEffect(() => {
     let active = true;
-    let latestPlatforms: Platform[] | null = null;
-    let latestAssets: ReleaseAsset[] | null = null;
+    detectedPlatformsPromise ??= detectPlatforms();
 
-    const sync = () => {
-      if (!active || !latestPlatforms || !latestAssets) return;
-      setState({ status: "ready", platforms: latestPlatforms, assets: latestAssets });
-    };
-
-    void getDetectedPlatforms().then((platforms) => {
-      latestPlatforms = platforms;
-      sync();
+    void Promise.all([
+      detectedPlatformsPromise,
+      getLatestRelease().then(
+        (release) => release.assets,
+        () => [],
+      ),
+    ]).then(([platforms, assets]) => {
+      if (!active) return;
+      setDownloads(
+        platforms.flatMap((platform) => {
+          const href = pickAsset(assets, platform);
+          return href ? [{ platform, href }] : [];
+        }),
+      );
     });
-    getLatestRelease()
-      .then((release) => {
-        latestAssets = release.assets;
-        sync();
-      })
-      .catch(() => {
-        latestAssets = [];
-        sync();
-      });
 
     return () => {
       active = false;
     };
   }, []);
 
-  if (state.status === "loading") {
+  if (!downloads?.length) {
     return (
       <a className={BUTTON_CLASS_NAME} href={RELEASES_URL}>
-        Download
+        {downloads ? "View releases" : "Download"}
       </a>
     );
   }
 
   return (
     <div className="flex flex-wrap justify-center gap-2.5">
-      {state.platforms.map((platform) =>
-        platform === "Windows" || platform === "Quest" ? (
-          <a key={platform} className={BUTTON_CLASS_NAME} href={pickAsset(state.assets, platform)}>
+      {downloads.map(({ platform, href }) =>
+        platform === "Windows" || platform === "Quest" || platform === "Android" ? (
+          <a key={platform} className={BUTTON_CLASS_NAME} href={href}>
             <PlatformIcon platform={platform} />
             Download for {platform}
           </a>
         ) : (
-          <InstallCommandButton
-            key={platform}
-            platform={platform}
-            href={pickAsset(state.assets, platform)}
-          />
+          <InstallCommandButton key={platform} platform={platform} href={href} />
         ),
       )}
     </div>

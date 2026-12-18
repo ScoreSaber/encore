@@ -32,16 +32,20 @@ export function ExternalFiles({
       <Collapsible open={open} onOpenChange={onOpenChange}>
          <SectionHeader>
             <span className="-ml-1 size-5 shrink-0" />
-            <CollapsibleTrigger asChild>
-               <button
-                  type="button"
-                  disabled={!canCollapse}
-                  className="group flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left whitespace-nowrap"
-                  aria-label={t(open ? 'groups.collapse' : 'groups.expand', { name: t('external.category') })}
-               >
-                  <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
+            <CollapsibleTrigger
+               disabled={!canCollapse}
+               render={
+                  <button
+                     type="button"
+                     className="group flex min-w-0 flex-1 items-center overflow-hidden text-left whitespace-nowrap"
+                     aria-label={t(open ? 'groups.collapse' : 'groups.expand', { name: t('external.category') })}
+                  />
+               }
+            >
+               <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-90" />
                   <span className="truncate font-medium">{t('external.category')}</span>
-               </button>
+               </span>
             </CollapsibleTrigger>
          </SectionHeader>
 
@@ -103,7 +107,7 @@ export function ModGroupSection({
       <Collapsible
          open={open}
          onOpenChange={onOpenChange}
-         className={cn('transition-opacity', dragging && 'opacity-50')}
+         dimmed={dragging}
          onDragOver={(event) => {
             if (canReorder) event.preventDefault();
          }}
@@ -138,16 +142,20 @@ export function ModGroupSection({
                <GripVertical className="size-3.5" />
             </button>
 
-            <CollapsibleTrigger asChild>
-               <button
-                  type="button"
-                  disabled={!canCollapse}
-                  className="group flex min-w-0 flex-1 items-center gap-2 text-left"
-                  aria-label={t(open ? 'groups.collapse' : 'groups.expand', { name: group.label })}
-               >
-                  <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
+            <CollapsibleTrigger
+               disabled={!canCollapse}
+               render={
+                  <button
+                     type="button"
+                     className="group flex min-w-0 flex-1 items-center text-left"
+                     aria-label={t(open ? 'groups.collapse' : 'groups.expand', { name: group.label })}
+                  />
+               }
+            >
+               <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-90" />
                   <span className="text-foreground min-w-0 truncate font-medium">{group.label}</span>
-               </button>
+               </span>
             </CollapsibleTrigger>
          </SectionHeader>
 
@@ -197,7 +205,7 @@ function ModRow({
    return (
       <MasterDetailRow id={mod.modId} aria-selected={active} onClick={onSelect}>
          <Checkbox
-            className={cn(active && !checked && 'border-accent-foreground/40')}
+            variant={active ? 'accent' : 'default'}
             checked={checked}
             disabled={disabled}
             aria-label={mod.name}

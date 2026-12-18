@@ -3,7 +3,7 @@ import { useTranslations } from 'use-intl';
 
 import { WarningLine } from '@/components/state/state-panel';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
 
 import { PreviewRow } from '@/modules/operations/renderer/operation-progress';
@@ -27,7 +27,7 @@ export function CreateShortcutSubmenu({ shortcuts }: { shortcuts: InstallShortcu
             {shortcutKinds
                .filter((kind) => support.kinds.includes(kind))
                .map((kind) => (
-                  <DropdownMenuItem key={kind} onSelect={() => void shortcuts.start(kind)}>
+                  <DropdownMenuItem key={kind} onClick={() => void shortcuts.start(kind)}>
                      {kind === 'steam' ? <Gamepad2 /> : <MonitorDown />}
                      {t(`kinds.${kind}.action`)}
                   </DropdownMenuItem>
@@ -115,9 +115,7 @@ export function ShortcutDialog({ shortcuts }: { shortcuts: InstallShortcuts }) {
                ) : null}
 
                {state.status === 'unavailable' || state.status === 'failed' || state.status === 'created' ? (
-                  <Button type="button" size="sm" onClick={shortcuts.dismiss}>
-                     {common('close')}
-                  </Button>
+                  <DialogCloseButton onClick={shortcuts.dismiss} />
                ) : null}
             </DialogFooter>
          </DialogContent>

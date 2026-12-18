@@ -67,7 +67,7 @@ type TelemetryServiceOptions = {
    appVersion: string;
    operatingSystem: string;
    settings: Pick<SettingsStore, 'getSnapshot' | 'subscribe'>;
-   installs: Pick<InstallRegistry, 'list' | 'subscribe'>;
+   installs: Pick<InstallRegistry, 'list' | 'subscribe'> | null;
    client: TelemetryClient;
    platform: NodeJS.Platform;
 };
@@ -87,7 +87,7 @@ export function createTelemetryService(options: TelemetryServiceOptions) {
       if (!snapshot.app.telemetryEnabled) return;
       scheduleReport();
    });
-   const unsubscribeInstalls = options.installs.subscribe(scheduleReport);
+   const unsubscribeInstalls = options.installs?.subscribe(scheduleReport);
 
    function scheduleReport() {
       if (isDisposed()) return;
@@ -107,7 +107,7 @@ export function createTelemetryService(options: TelemetryServiceOptions) {
       if (isDisposed()) return;
 
       const gathered = await Result.tryPromise({
-         try: () => Promise.all([options.settings.getSnapshot(), options.installs.list()]),
+         try: () => Promise.all([options.settings.getSnapshot(), options.installs?.list()]),
          catch: () => undefined
       });
       if (Result.isError(gathered) || isDisposed()) return;
@@ -241,7 +241,7 @@ export function createTelemetryService(options: TelemetryServiceOptions) {
       lifecycle = 'disposed';
 
       unsubscribeSettings();
-      unsubscribeInstalls();
+      unsubscribeInstalls?.();
       if (changeTimer) clearTimeout(changeTimer);
       if (pollTimer) clearInterval(pollTimer);
       changeTimer = null;
@@ -259,7 +259,7 @@ function createTelemetrySnapshot(input: {
    linuxDistribution: string | null;
    protonVersion: string | null;
    settings: Awaited<ReturnType<SettingsStore['getSnapshot']>>;
-   installs: Awaited<ReturnType<InstallRegistry['list']>>;
+   installs: Awaited<ReturnType<InstallRegistry['list']>> | undefined;
 }) {
    const repositories = input.settings.app.modRepositories
       .flatMap((repository) => {
@@ -273,9 +273,9 @@ function createTelemetrySnapshot(input: {
       operatingSystem: input.operatingSystem,
       linuxDistribution: input.linuxDistribution,
       protonVersion: input.protonVersion,
-      beatSaberInstallCount: input.installs.installs.length,
+      beatSaberInstallCount: input.installs?.installs.length ?? 0,
       activeBeatSaberVersion:
-         input.installs.installs.find((install) => install.id === input.settings.app.selection.installIds[localTargetId])?.version ?? null,
+         input.installs?.installs.find((install) => install.id === input.settings.app.selection.installIds[localTargetId])?.version ?? null,
       repositories
    };
 }

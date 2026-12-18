@@ -44,17 +44,17 @@ async function readSize(targetPath: string): Promise<Result<DirectorySize, Files
       try: () => lstat(targetPath),
       catch: (cause) => createProblem('filesystem.size.failed', { path: targetPath, cause })
    });
-   if (Result.isError(stats)) return Result.err<DirectorySize, FilesystemProblem>(stats.error);
+   if (Result.isError(stats)) return Result.err(stats.error);
 
-   if (stats.value.isFile()) return Result.ok<DirectorySize, FilesystemProblem>({ bytes: stats.value.size, files: 1 });
-   if (!stats.value.isDirectory()) return Result.ok<DirectorySize, FilesystemProblem>({ bytes: 0, files: 1 });
+   if (stats.value.isFile()) return Result.ok({ bytes: stats.value.size, files: 1 });
+   if (!stats.value.isDirectory()) return Result.ok({ bytes: 0, files: 1 });
 
    const size: DirectorySize = { bytes: 0, files: 0 };
    const entries = await Result.tryPromise({
       try: () => readdir(targetPath, { withFileTypes: true }),
       catch: (cause) => createProblem('filesystem.size.failed', { path: targetPath, cause })
    });
-   if (Result.isError(entries)) return Result.err<DirectorySize, FilesystemProblem>(entries.error);
+   if (Result.isError(entries)) return Result.err(entries.error);
 
    const leaves = entries.value.filter((entry) => !entry.isDirectory());
    const leafSizes = await scanInBatches(leaves, {}, (entry) => readSize(join(targetPath, entry.name)));
@@ -72,5 +72,5 @@ async function readSize(targetPath: string): Promise<Result<DirectorySize, Files
       size.files += entrySize.value.files;
    }
 
-   return Result.ok<DirectorySize, FilesystemProblem>(size);
+   return Result.ok(size);
 }

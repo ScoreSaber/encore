@@ -6,7 +6,7 @@ import { showSaveDialog } from '@/ipc/dialogs';
 import { defineIpcHandlers } from '@/ipc/host';
 import { causeMessage } from '@/lib/errors';
 import { translate } from '@/lib/messages';
-import { supportLinkUrls, type SupportExportResult, type SupportLinkResult, type SupportLogOpenResult } from '@/modules/support/contract';
+import { supportLinkUrls, type SupportExportResult, type SupportLogOpenResult } from '@/modules/support/contract';
 import { supportIpc } from '@/modules/support/ipc';
 import { textLogFileName } from '@/modules/support/main/support-logs';
 import type { SupportService } from '@/modules/support/main/support-service';
@@ -18,7 +18,7 @@ import { dirname, join, posix } from 'node:path';
 
 export function createSupportIpcModule(support: SupportService) {
    return defineIpcHandlers<typeof supportIpc, IpcMainInvokeEvent>(supportIpc, {
-      openLink: async (request): Promise<SupportLinkResult> => {
+      openLink: async (request) => {
          const decision = await openExternalUrl(supportLinkUrls[request.id], (url) => shell.openExternal(url));
 
          return decision.allowed ? { id: request.id, status: 'opened' } : { id: request.id, status: 'blocked', reason: decision.reason };
@@ -49,14 +49,13 @@ export function createSupportIpcModule(support: SupportService) {
 
          return openPath(written.value);
       },
-      copyLog: async (request): Promise<SupportExportResult> => {
+      copyLog: async (request) => {
          const excerpt = await support.readLog(request);
          if (excerpt.status !== 'ready') return { status: 'failed', detail: excerpt.issue };
 
-         clipboard.writeText(excerpt.text);
-         return { status: 'copied' };
+         return copyText(excerpt.text);
       },
-      saveLog: async (request, event): Promise<SupportExportResult> => {
+      saveLog: async (request, event) => {
          const excerpt = await support.readLog(request);
          if (excerpt.status !== 'ready') return { status: 'failed', detail: excerpt.issue };
 
@@ -65,10 +64,9 @@ export function createSupportIpcModule(support: SupportService) {
          ]);
       },
       previewDiagnostics: (request) => support.buildDiagnostics(request),
-      exportDiagnostics: async (request, event): Promise<SupportExportResult> => {
+      exportDiagnostics: async (request, event) => {
          if (request.destination === 'clipboard') {
-            clipboard.writeText(request.text);
-            return { status: 'copied' };
+            return copyText(request.text);
          }
 
          return saveTextFile(event, posix.basename(request.fileName), request.text, [
@@ -76,6 +74,11 @@ export function createSupportIpcModule(support: SupportService) {
          ]);
       }
    });
+}
+
+async function copyText(text: string): Promise<SupportExportResult> {
+   const copied = await Result.tryPromise({ try: () => clipboard.writeText(text), catch: causeMessage });
+   return Result.isError(copied) ? { status: 'failed', detail: copied.error } : { status: 'copied' };
 }
 
 async function openPath(path: string): Promise<SupportLogOpenResult> {

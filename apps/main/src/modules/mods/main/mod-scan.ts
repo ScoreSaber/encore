@@ -133,13 +133,9 @@ async function scanBsipa(installPath: string, index: ModIndex, lookupHash: ModCa
 
    const file: ScannedFile = { absolutePath: injectorPath, relativePath: bsipaInjectorPath, sizeBytes: stats.value.size, holdsUserMods: true };
 
-   return { present: true, installed: await matchModFile(file, index, lookupHash) };
-}
-
-async function matchModFile(file: ScannedFile, index: ModIndex, lookupHash: ModCatalogService['lookupHash']): Promise<InstalledMod | null> {
    const local = await matchLocally(file, index);
 
-   return 'lookup' in local ? lookupMatch(local.lookup, index, lookupHash) : local.match;
+   return { present: true, installed: 'lookup' in local ? await lookupMatch(local.lookup, index, lookupHash) : local.match };
 }
 
 async function matchLocally(file: ScannedFile, index: ModIndex): Promise<{ match: InstalledMod | null } | { lookup: string }> {

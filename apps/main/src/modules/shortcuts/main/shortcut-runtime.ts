@@ -3,8 +3,10 @@ import { app, shell } from 'electron';
 
 import { causeMessage } from '@/lib/errors';
 import { encoreProtocol, type ShortcutProtocolState } from '@/modules/shortcuts/contract';
-import { canUnregisterProtocol, isProtocolRegistered, setProtocolRegistered } from '@/modules/shortcuts/main/deep-link';
+import { readProtocolLinkState, setProtocolRegistered } from '@/modules/shortcuts/main/deep-link';
 import { getSteamClientRoots } from '@/modules/stores/main/steam-client';
+
+import { join } from 'node:path';
 
 type WindowsShortcutLink = {
    target: string;
@@ -17,6 +19,7 @@ export type ShortcutRuntime = {
    platform: NodeJS.Platform;
    executablePath: string;
    desktopPath: string;
+   desktopIconPath: string;
    getSteamRoots: () => Promise<readonly string[]>;
    writeWindowsShortcut: (shortcutPath: string, link: WindowsShortcutLink) => Result<void, string>;
    getProtocolState: () => ShortcutProtocolState;
@@ -28,6 +31,7 @@ export function createShortcutRuntime(): ShortcutRuntime {
       platform: process.platform,
       executablePath: process.env.APPIMAGE ?? app.getPath('exe'),
       desktopPath: app.getPath('desktop'),
+      desktopIconPath: join(app.getPath('userData'), 'shortcut-icon.png'),
       getSteamRoots: getSteamClientRoots,
       writeWindowsShortcut: (shortcutPath, link) =>
          Result.try({
@@ -40,14 +44,10 @@ export function createShortcutRuntime(): ShortcutRuntime {
                }),
             catch: causeMessage
          }).andThen((written) => (written ? Result.ok() : Result.err('Windows refused to write the shortcut file'))),
-      getProtocolState: protocolState,
+      getProtocolState: () => readProtocolLinkState(encoreProtocol),
       setProtocolRegistered: (registered) => {
          setProtocolRegistered(encoreProtocol, registered);
-         return protocolState();
+         return readProtocolLinkState(encoreProtocol);
       }
    };
-}
-
-function protocolState(): ShortcutProtocolState {
-   return { scheme: encoreProtocol, registered: isProtocolRegistered(encoreProtocol), canUnregister: canUnregisterProtocol() };
 }

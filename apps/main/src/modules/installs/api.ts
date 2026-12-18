@@ -1,6 +1,7 @@
 import { defineDomainApi, targetProcedure } from '@/lib/api';
 import {
    installActionRequestSchema,
+   installClonePreviewSchema,
    installDeletePreviewSchema,
    installDetailSchema,
    installDetailResultSchema,
@@ -63,6 +64,16 @@ export const installsApi = defineDomainApi(
          output: installDeletePreviewSchema
       }),
       delete: targetProcedure({
+         capability: 'manage-installs',
+         input: installActionRequestSchema,
+         output: operationResultSchema
+      }),
+      previewClone: targetProcedure({
+         capability: 'manage-installs',
+         input: installActionRequestSchema,
+         output: installClonePreviewSchema
+      }),
+      clone: targetProcedure({
          capability: 'manage-installs',
          input: installActionRequestSchema,
          output: operationResultSchema

@@ -1,5 +1,6 @@
 import { Result } from 'better-result';
 
+import { replaceControlCharacters } from '@/lib/control-characters';
 import { createProblem, type Problem } from '@/lib/errors';
 import type { ProblemCode } from '@/lib/messages';
 
@@ -139,9 +140,8 @@ export async function createUniquePath(desiredPath: string, extension = '') {
 }
 
 export function toSafeFileName(name: string, fallback: string, maxLength = 120) {
-   const cleaned = name
-      .normalize('NFC')
-      .replaceAll(/[\p{Cc}<>:"/\\|?*]/gu, ' ')
+   const cleaned = replaceControlCharacters(name.normalize('NFC'), ' ')
+      .replaceAll(/[<>:"/\\|?*]/g, ' ')
       .replaceAll(/\s+/g, ' ')
       .trim()
       .replaceAll(/\.+$/g, '')

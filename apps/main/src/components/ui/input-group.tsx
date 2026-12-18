@@ -15,7 +15,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
          role="group"
          className={cn(
             'group/input-group border-input dark:bg-input/30 relative flex w-full items-center rounded-md border shadow-xs transition-[color,box-shadow] outline-none',
-            'h-9 min-w-0 has-[>textarea]:h-auto',
+            'h-11 min-w-0 has-[>textarea]:h-auto sm:h-9',
 
             'has-[>[data-align=inline-start]]:[&>input]:pl-2',
             'has-[>[data-align=inline-end]]:[&>input]:pr-2',
@@ -40,8 +40,15 @@ const inputGroupAddonVariants = cva(
             'inline-end': 'order-last pr-3 has-[>button]:mr-[-0.45rem] has-[>kbd]:mr-[-0.35rem]',
             'block-start': 'order-first w-full justify-start px-3 pt-3 [.border-b]:pb-3 group-has-[>input]/input-group:pt-2.5',
             'block-end': 'order-last w-full justify-start px-3 pb-3 [.border-t]:pt-3 group-has-[>input]/input-group:pb-2.5'
+         },
+         compact: {
+            true: 'gap-0'
          }
       },
+      compoundVariants: [
+         { align: 'inline-start', compact: true, className: 'pl-1' },
+         { align: 'inline-end', compact: true, className: 'pr-1' }
+      ],
       defaultVariants: {
          align: 'inline-start'
       }
@@ -51,6 +58,7 @@ const inputGroupAddonVariants = cva(
 function InputGroupAddon({
    className,
    align = 'inline-start',
+   compact,
    ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof inputGroupAddonVariants>) {
    return (
@@ -58,7 +66,7 @@ function InputGroupAddon({
          role="group"
          data-slot="input-group-addon"
          data-align={align}
-         className={cn(inputGroupAddonVariants({ align }), className)}
+         className={cn(inputGroupAddonVariants({ align, compact }), className)}
          onClick={(e) => {
             if (e.target instanceof Element && e.target.closest('button')) {
                return;
@@ -73,10 +81,10 @@ function InputGroupAddon({
 const inputGroupButtonVariants = cva('text-sm shadow-none flex gap-2 items-center', {
    variants: {
       size: {
-         xs: "h-6 gap-1 px-2 rounded-[calc(var(--radius)-5px)] [&>svg:not([class*='size-'])]:size-3.5 has-[>svg]:px-2",
-         sm: 'h-8 px-2.5 gap-1.5 rounded-md has-[>svg]:px-2.5',
-         'icon-xs': 'size-6 rounded-[calc(var(--radius)-5px)] p-0 has-[>svg]:p-0',
-         'icon-sm': 'size-8 p-0 has-[>svg]:p-0'
+         xs: "h-8 gap-1 px-2.5 rounded-[calc(var(--radius)-5px)] sm:h-6 sm:px-2 [&>svg:not([class*='size-'])]:size-3.5 has-[>svg]:px-2",
+         sm: 'h-9 px-3 gap-1.5 rounded-md has-[>svg]:px-2.5 sm:h-8 sm:px-2.5',
+         'icon-xs': 'size-8 rounded-[calc(var(--radius)-5px)] p-0 has-[>svg]:p-0 sm:size-6',
+         'icon-sm': 'size-9 p-0 has-[>svg]:p-0 sm:size-8'
       }
    },
    defaultVariants: {

@@ -58,7 +58,7 @@ export function createRemoteEvents() {
          return;
       }
 
-      if (!snapshots.get(event.namespace)?.safeParse(event.value).success) return;
+      if (!snapshots.get(event.namespace)?.validate(event.value)) return;
       const targetId = event.targetId === undefined ? session.record.id : relayedTargetId(session.record.id, event.targetId);
       for (const listener of snapshotListeners.get(event.namespace) ?? []) {
          listener({ targetId, snapshot: event.value });

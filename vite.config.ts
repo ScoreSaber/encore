@@ -9,7 +9,6 @@ export default {
    publicDir: mainConfig.publicDir,
    envPrefix: mainConfig.envPrefix,
    plugins: mainConfig.plugins,
-   server: mainConfig.server,
    build: mainConfig.build,
    resolve: {
       alias: {
@@ -133,7 +132,7 @@ export default {
          },
          build: {
             command: 'pnpm --filter encore build',
-            env: ['VITE_POSTHOG_HOST', 'VITE_POSTHOG_PROJECT_TOKEN']
+            cache: { env: ['VITE_POSTHOG_HOST', 'VITE_POSTHOG_PROJECT_TOKEN'] }
          },
          'build:web': 'pnpm --filter @encore/web build',
          'build:daemon': { command: 'vp -C apps/daemon run build', cache: false },

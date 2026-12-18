@@ -45,13 +45,10 @@ export async function openUrl(decision: ExternalNavigationDecision, open: (url: 
 }
 
 export function isTrustedRendererNavigation(input: string, trustedRendererUrl: string) {
-   const parsed = Result.try({
-      try: () => ({ input: new URL(input), trusted: new URL(trustedRendererUrl) }),
-      catch: () => 'invalid-url'
-   });
-   if (Result.isError(parsed)) return false;
+   if (!URL.canParse(input) || !URL.canParse(trustedRendererUrl)) return false;
 
-   const { input: candidate, trusted } = parsed.value;
+   const candidate = new URL(input);
+   const trusted = new URL(trustedRendererUrl);
    if (trusted.protocol === 'file:') {
       return candidate.protocol === 'file:' && candidate.host === trusted.host && candidate.pathname === trusted.pathname;
    }

@@ -26,7 +26,15 @@ import { createProblem } from '@/lib/errors';
 import type { QuestHeadsets } from '@/modules/quest/main/quest-headsets';
 import type { QuestTarget } from '@/modules/quest/main/quest-target';
 import type { RemoteReceiverClient } from '@/modules/receiver/main/remote-receiver-client';
-import { isQuestTargetId, localTargetId, type Target, type TargetCapability, type TargetEvent, type TargetId } from '@/modules/targets/contract';
+import {
+   demoTargetId,
+   isQuestTargetId,
+   localTargetId,
+   type Target,
+   type TargetCapability,
+   type TargetEvent,
+   type TargetId
+} from '@/modules/targets/contract';
 import { getLocalTarget } from '@/modules/targets/main/local-target';
 
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -38,19 +46,23 @@ export type TargetRegistry = ReturnType<typeof createTargetRegistry>;
 
 export function createTargetRegistry(options: {
    local?: readonly ApiImplementation[];
+   demo?: { target: Target; implementations: ApiImplementation[]; reset: () => void };
    quest?: QuestTarget;
    headsets?: QuestHeadsets;
    remote: RemoteReceiverClient;
 }) {
    const local = new Map((options.local ?? []).map((implementation) => [implementation.api.namespace, implementation]));
    const quest = new Map((options.quest?.implementations ?? []).map((implementation) => [implementation.api.namespace, implementation]));
+   const demo = new Map((options.demo?.implementations ?? []).map((implementation) => [implementation.api.namespace, implementation]));
+   let demoEnabled = false;
    const headsets = options.headsets;
 
    function listTargets(): Target[] {
       return [
          ...(options.local ? [getLocalTarget()] : []),
          ...(headsets?.listTargets() ?? options.quest?.listTargets() ?? []),
-         ...options.remote.listTargets().filter((target) => !headsets || target.kind !== 'quest')
+         ...options.remote.listTargets().filter((target) => !headsets || target.kind !== 'quest'),
+         ...(demoEnabled && options.demo ? [options.demo.target] : [])
       ];
    }
 
@@ -60,7 +72,7 @@ export function createTargetRegistry(options: {
    }
 
    function hostOf(targetId: TargetId) {
-      if (targetId === localTargetId) return null;
+      if (targetId === localTargetId || targetId === demoTargetId) return null;
       const route = routeFor(targetId);
       return route && !route.local ? options.remote.hostOf(route.targetId) : null;
    }
@@ -82,6 +94,7 @@ export function createTargetRegistry(options: {
 
    function implementations(targetId: TargetId) {
       if (targetId === localTargetId) return local;
+      if (targetId === demoTargetId) return demo;
       const route = routeFor(targetId);
       if (route?.local) return quest;
 
@@ -95,7 +108,8 @@ export function createTargetRegistry(options: {
       input: ApiInput
    ): Promise<{ remote: boolean; result: TargetCallResult<IpcTransportValue> }> {
       const procedure = getProcedure(api, method);
-      if (!supports(targetId, procedure.capability))
+      const servedByHost = targetId === localTargetId && !options.local && local.has(api.namespace);
+      if (!servedByHost && !supports(targetId, procedure.capability))
          return { remote: false, result: { status: 'unsupported', targetId, capability: procedure.capability } };
 
       const inProcess = implementations(targetId);
@@ -114,7 +128,7 @@ export function createTargetRegistry(options: {
 
    async function dispatch(api: DomainApi, method: string, targetId: TargetId, input: ApiInput): Promise<TargetCallResult<IpcTransportValue>> {
       const { remote, result } = await forward(api, method, targetId, input);
-      if (!remote || result.status !== 'ok' || getProcedure(api, method).output.safeParse(result.value).success) return result;
+      if (!remote || result.status !== 'ok' || getProcedure(api, method).output.validate(result.value)) return result;
 
       return { status: 'unavailable', targetId, error: createProblem('targets.response.invalid', { cause: `${api.namespace}.${method}` }) };
    }
@@ -214,6 +228,7 @@ export function createTargetRegistry(options: {
       };
       const unsubscribers = [
          local.get(namespace)?.subscribe?.(listener),
+         demo.get(namespace)?.subscribe?.(listener),
          quest.get(namespace)?.subscribe?.(fromHeadset),
          options.remote.subscribeSnapshots(namespace, fromHeadset)
       ];
@@ -225,6 +240,13 @@ export function createTargetRegistry(options: {
 
    return {
       listTargets,
+      setDemo(enabled: boolean) {
+         if (options.demo && demoEnabled !== enabled) {
+            if (!enabled) options.demo.reset();
+            demoEnabled = enabled;
+         }
+         return listTargets();
+      },
       dispatch,
       callTarget,
       uploadTarget,

@@ -11,7 +11,6 @@ import type { InstallRegistry } from '@/modules/installs/main/install-registry';
 import type { OperationRegistry } from '@/modules/operations/main/operation-registry';
 import type { SettingsStore } from '@/modules/settings/main/settings-store';
 import {
-   createEmptySharedContentOverview,
    createEmptySharedContentSnapshot,
    defaultConnectContents,
    defaultContentsMode,
@@ -82,7 +81,6 @@ export function createSharedContentService(options: SharedContentServiceOptions)
    const scanGenerations = new Map<InstallId, number>();
    const activeInstalls = new Set<InstallId>();
    let disposed = false;
-   const isDisposed = () => disposed;
    const maxCachedSnapshots = 12;
    const events = createContentEvents<SharedContentSnapshot>();
    const transfers = createSharedContentTransfers(options.operations);
@@ -104,7 +102,7 @@ export function createSharedContentService(options: SharedContentServiceOptions)
       const install = await options.registry.get(installId);
       if (!install) {
          const missing = createEmptySharedContentSnapshot({ installId }, 'missing');
-         if (isDisposed() || scanGenerations.get(installId) !== generation) return missing;
+         if (disposed || scanGenerations.get(installId) !== generation) return missing;
          return publish(missing);
       }
 
@@ -132,7 +130,7 @@ export function createSharedContentService(options: SharedContentServiceOptions)
          problems,
          scannedAt: new Date().toISOString()
       };
-      if (isDisposed() || scanGenerations.get(installId) !== generation) return snapshot;
+      if (disposed || scanGenerations.get(installId) !== generation) return snapshot;
       return publish(snapshot);
    }
 
@@ -199,13 +197,14 @@ export function createSharedContentService(options: SharedContentServiceOptions)
       });
 
       return {
-         ...createEmptySharedContentOverview('ready'),
+         status: 'ready',
          installRoot: library.installRoot,
          sharedRootPath,
          linkSupport: support,
          folders,
          roots,
          installs,
+         problems: [],
          scannedAt: new Date().toISOString()
       };
    }
@@ -564,7 +563,7 @@ export function createSharedContentService(options: SharedContentServiceOptions)
       }
    }
 
-   async function resolveFolder(request: SharedFolderRequest & { action?: SharedContentAction }, rootPath?: string): Promise<ResolvedFolder> {
+   async function resolveFolder(request: SharedContentActionRequest, rootPath?: string): Promise<ResolvedFolder> {
       const install = await options.registry.get(request.installId);
       if (!install) return { status: 'invalid', issue: 'install-not-found' };
 

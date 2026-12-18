@@ -6,10 +6,10 @@ import { PreviewButton, PreviewScrollbar } from "@/components/home/preview-ui";
 
 export function SharedContentSection() {
   return (
-    <section className="overflow-hidden bg-[#05070e] px-6 py-14 sm:px-10 sm:py-16">
+    <section className="bg-surface overflow-hidden px-6 py-14 sm:px-10 sm:py-16">
       <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-[1.3fr_0.7fr] lg:gap-16">
         <div className="max-w-lg lg:order-2 lg:justify-self-end">
-          <h2 className="text-3xl font-medium tracking-[-0.045em] text-balance sm:text-4xl">
+          <h2 className="tracking-display text-3xl font-medium text-balance sm:text-4xl">
             Libraries across your installs
           </h2>
           <p className="mt-4 text-base leading-7 text-white/52">
@@ -144,9 +144,9 @@ function StatusBadge({
 }) {
   return (
     <span
-      className={`rounded-full border px-1.5 py-0 text-[10px] leading-4 font-medium ${
+      className={`text-2xs rounded-full border px-1.5 py-0 leading-4 font-medium ${
         variant === "default"
-          ? "border-transparent bg-[#59b0f4] text-[#1c1917]"
+          ? "bg-accent text-primary-foreground border-transparent"
           : variant === "secondary"
             ? "border-transparent bg-white/[0.08] text-white/80"
             : "border-white/20 bg-transparent text-white/80"

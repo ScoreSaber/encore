@@ -117,14 +117,9 @@ export function ensureProtonCompatData(compatDataPath: string) {
 }
 
 export async function readLinuxLaunchHost(): Promise<LinuxLaunchHost> {
-   const [steamClientPath, nixOs, flatpak, steamFrame] = await Promise.all([
-      findSteamClientRoot(),
-      isNixOs(),
-      isFlatpak(),
-      Promise.resolve(isSteamFrame())
-   ]);
+   const [steamClientPath, nixOs, flatpak] = await Promise.all([findSteamClientRoot(), isNixOs(), isFlatpak()]);
    const reaperPath = steamClientPath ? await findSteamReaper(steamClientPath, process.arch) : null;
-   return { steamClientPath, nixOs, flatpak, steamFrame, reaperPath };
+   return { steamClientPath, nixOs, flatpak, steamFrame: isSteamFrame(), reaperPath };
 }
 
 async function isNixOs() {

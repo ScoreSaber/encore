@@ -26,7 +26,7 @@ const faq = [
 
 export function HomeSections() {
   return (
-    <div className="relative isolate bg-[var(--background)]">
+    <div className="bg-background relative isolate">
       <div className="h-px bg-white/15" aria-hidden="true" />
 
       <div id="features" className="hidden scroll-mt-14 min-[877px]:block">
@@ -44,13 +44,13 @@ function Faq() {
   return (
     <section
       id="faq"
-      className="scroll-mt-14 bg-[#0b0e14] px-6 py-14 text-white sm:px-10 sm:py-16"
+      className="bg-surface-alt scroll-mt-14 px-6 py-14 text-white sm:px-10 sm:py-16"
       aria-labelledby="faq-heading"
     >
       <div className="mx-auto max-w-3xl">
         <h2
           id="faq-heading"
-          className="text-center text-4xl font-medium tracking-[-0.045em] sm:text-5xl"
+          className="tracking-display text-center text-4xl font-medium sm:text-5xl"
         >
           FAQ
         </h2>
@@ -88,7 +88,7 @@ function Faq() {
 
 export function HomeFooter() {
   return (
-    <footer className="border-y border-white/10 bg-[#03040a]">
+    <footer className="bg-background border-y border-white/10">
       <div className="mx-auto flex min-h-20 max-w-[1440px] flex-col justify-center gap-4 px-6 py-4 sm:flex-row sm:items-center sm:px-10">
         <div className="flex items-center gap-3 text-sm leading-6 text-white/38">
           <a

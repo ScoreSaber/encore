@@ -1,5 +1,5 @@
 import { Result } from 'better-result';
-import { shell, type IpcMainInvokeEvent } from 'electron';
+import { shell } from 'electron';
 
 import { defineIpcHandlers, type IpcBroadcast } from '@/ipc/host';
 import type { SecretStore } from '@/lib/security/secret-store';
@@ -15,7 +15,7 @@ export function createQuestIpcModule(devices: QuestDeviceService, headsets: Ques
    const owner = createQuestOwnerAuth(secrets);
    const chooser = createQuestBluetoothChooser((found) => broadcast(questIpc.onBluetoothDevices, found));
 
-   return defineIpcHandlers<typeof questIpc, IpcMainInvokeEvent>(questIpc, {
+   return defineIpcHandlers(questIpc, {
       getConnectionStatus: () => {
          devices.start();
          if (!devices.listTargets().some((target) => target.status === 'ready')) void devices.refresh();
@@ -56,6 +56,6 @@ export function createQuestIpcModule(devices: QuestDeviceService, headsets: Ques
          await headsets.retry();
          await devices.refresh();
       },
-      forgetHeadset: async ({ targetId }) => (await headsets.forget(targetId)).map(() => null)
+      forgetHeadset: async ({ targetId }) => Result.map(await headsets.forget(targetId), () => null)
    });
 }

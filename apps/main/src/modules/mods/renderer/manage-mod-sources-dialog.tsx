@@ -1,7 +1,6 @@
 import { useTranslations } from 'use-intl';
 
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { ModRepositoriesFields } from '@/modules/settings/renderer/mod-repositories-section';
 
@@ -15,7 +14,6 @@ export function ManageModSourcesDialog({
    onChanged: () => void;
 }) {
    const t = useTranslations('mods.sources.manage');
-   const common = useTranslations('common');
 
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -32,9 +30,7 @@ export function ManageModSourcesDialog({
             ) : null}
 
             <DialogFooter>
-               <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-                  {common('close')}
-               </Button>
+               <DialogCloseButton onClick={() => onOpenChange(false)} />
             </DialogFooter>
          </DialogContent>
       </Dialog>

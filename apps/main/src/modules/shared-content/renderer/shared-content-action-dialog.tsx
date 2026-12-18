@@ -59,7 +59,7 @@ function ActionPreview({ preview }: { preview: ReadySharedContentPreview }) {
       preview.conflictCount > 0 ? t('conflictsValue', { count: preview.conflictCount }) : null,
       preview.warnings.includes('move-blocked') ? warnings('move-blocked') : null,
       preview.warnings.includes('risky-folder') ? warnings('risky-folder') : null
-   ].filter((notice): notice is string => notice !== null);
+   ].filter((notice) => notice !== null);
 
    return (
       <div className="flex flex-col gap-3">
@@ -109,10 +109,10 @@ function ContentsChoice({ preview, onChange }: { preview: ReadySharedContentPrev
          <div className="font-medium">{t(`contentsChoice.${preview.action === 'unlink' ? 'unlink' : 'link'}`)}</div>
          <ToggleGroup
             className="w-full"
-            type="single"
             variant="outline"
-            value={preview.contents}
-            onValueChange={(next) => {
+            value={[preview.contents]}
+            onValueChange={(values) => {
+               const next = values[0];
                if (next) onChange(sharedContentsModeSchema.parse(next));
             }}
          >

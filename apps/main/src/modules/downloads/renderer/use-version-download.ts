@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Result } from 'better-result';
+import { useQuery } from '@tanstack/react-query';
 
 import { createProblem } from '@/lib/errors';
 import type { ReadyDownloadPreview, UnavailableDownloadPreview } from '@/modules/downloads/contract';
@@ -24,16 +23,15 @@ export type VersionDownloader = ReturnType<typeof useVersionDownload>;
 
 export function useVersionDownload() {
    const downloads = window.encore.downloads;
-   const queryClient = useQueryClient();
    const [step, setStep] = useState<DownloadStep>({ status: 'closed' });
    const [targetId, setTargetId] = useState<TargetId>(localTargetId);
    const [askedWhere, setAskedWhere] = useState(false);
    const flow = useOperationFlow<DownloadReady, UnavailableDownloadPreview>(targetId);
-   const queryKey = targetKey('downloads', targetId, 'getCatalog');
    const catalogQuery = useQuery({
-      queryKey,
-      queryFn: async () => unwrapTarget(await downloads.getCatalog({ targetId })),
+      queryKey: targetKey('downloads', targetId, 'refreshCatalog'),
+      queryFn: async () => unwrapTarget(await downloads.refreshCatalog({ targetId })),
       enabled: step.status === 'stores' || step.status === 'versions',
+      networkMode: 'always',
       staleTime: 0
    });
    const catalog = catalogQuery.data ?? null;
@@ -63,12 +61,6 @@ export function useVersionDownload() {
       },
       [dismissFlow]
    );
-
-   const refresh = useCallback(async () => {
-      await Result.tryPromise(() =>
-         queryClient.fetchQuery({ queryKey, queryFn: async () => unwrapTarget(await downloads.refreshCatalog({ targetId })) })
-      );
-   }, [downloads, queryClient, queryKey, targetId]);
 
    const check = useCallback(
       (store: StoreKind, version: string) => {
@@ -128,13 +120,16 @@ export function useVersionDownload() {
       flow,
       step,
       catalog,
+      catalogError: catalogQuery.error?.message ?? catalog?.problem?.message,
       catalogStatus: catalogQuery.isPending ? 'loading' : catalog?.status === 'ready' ? 'ready' : 'unavailable',
       targetId,
       askedWhere,
       open,
       openWhere,
       chooseTarget,
-      refresh,
+      refresh: async () => {
+         await catalogQuery.refetch({ cancelRefetch: false });
+      },
       chooseStore,
       select,
       recheck,

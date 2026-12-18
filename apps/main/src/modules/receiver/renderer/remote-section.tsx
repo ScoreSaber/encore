@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { AlertTriangle, Cable, CircleArrowUp, Monitor, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import semver from 'semver';
 import { useTranslations } from 'use-intl';
@@ -16,14 +17,17 @@ import { cn } from '@/components/utils';
 
 import { appInfoQueryOptions } from '@/modules/app/renderer/app-queries';
 import { PreviewRow } from '@/modules/operations/renderer/operation-progress';
+import { onPhone } from '@/modules/quest/renderer/quest-headset-status';
 import { RemoteSetupDialog } from '@/modules/receiver/renderer/remote-setup-dialog';
 import { ThisComputerSection } from '@/modules/receiver/renderer/this-computer-section';
 import { useReceiver } from '@/modules/receiver/renderer/use-receiver';
 import type { ReceiverSettings } from '@/modules/settings/contract';
-import { SettingsSection } from '@/modules/settings/renderer/settings-layout';
-import type { Target, TargetId } from '@/modules/targets/contract';
+import { FoldedSettingsSection, SettingsRow, SettingsSection } from '@/modules/settings/renderer/settings-layout';
+import { demoTargetId, type Target, type TargetId } from '@/modules/targets/contract';
+import { targetListQueryOptions } from '@/modules/targets/renderer/target-queries';
 import type { TargetsLoadStatus } from '@/modules/targets/renderer/use-targets';
 import { useUpdate } from '@/modules/updates/renderer/use-update';
+import { useSnapshotMutation } from '@/renderer/query/api-query';
 
 export function RemoteSection({
    receiverSettings,
@@ -47,6 +51,15 @@ export function RemoteSection({
    const t = useTranslations('settings.remote');
    const receiver = useReceiver();
    const [addOpen, setAddOpen] = useState(startAdding);
+   const navigate = useNavigate();
+   const queryClient = useQueryClient();
+   const [advanced, setAdvanced] = useState(false);
+   const demo = useSnapshotMutation(targetListQueryOptions.queryKey, async (enabled: boolean) => {
+      const targets = await window.encore.targets.setDemo({ enabled });
+      if (!enabled) queryClient.removeQueries({ predicate: (query) => query.queryKey[1] === demoTargetId });
+      return targets;
+   });
+   const active = remoteTargets.some((target) => target.id === demoTargetId);
    const controlsDisabled = disabled || receiver.busy;
 
    return (
@@ -83,11 +96,57 @@ export function RemoteSection({
                   </EmptyHeader>
                </Empty>
             ) : null}
-            {remoteTargets.map((target) => (
-               <RemoteTargetRow key={target.id} target={target} disabled={controlsDisabled} onForget={() => receiver.forgetRemote(target.id)} />
-            ))}
+            {remoteTargets.map((target) =>
+               target.id === demoTargetId ? (
+                  <SettingsRow
+                     key={target.id}
+                     layout="inline"
+                     title={
+                        <>
+                           <Monitor className="size-4" />
+                           {target.name}
+                        </>
+                     }
+                     description={t('demo.reset')}
+                     control={
+                        <Button variant="outline" size="sm" disabled={demo.isPending} onClick={() => demo.mutate(false)}>
+                           {t('demo.end')}
+                        </Button>
+                     }
+                  />
+               ) : (
+                  <RemoteTargetRow key={target.id} target={target} disabled={controlsDisabled} onForget={() => receiver.forgetRemote(target.id)} />
+               )
+            )}
          </SettingsSection>
 
+         {onPhone && !active ? (
+            <FoldedSettingsSection title={t('demo.advanced')} open={advanced} onOpenChange={setAdvanced}>
+               <SettingsRow
+                  title={t('demo.title')}
+                  description={t('demo.description')}
+                  control={
+                     <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={demo.isPending || targetsStatus !== 'ready'}
+                        onClick={() =>
+                           demo.mutate(true, {
+                              onSuccess: () => void navigate({ to: '/' })
+                           })
+                        }
+                     >
+                        {t('demo.start')}
+                     </Button>
+                  }
+               />
+            </FoldedSettingsSection>
+         ) : null}
+         {demo.error ? (
+            <Alert variant="destructive">
+               <AlertDescription>{demo.error.message}</AlertDescription>
+            </Alert>
+         ) : null}
          <RemoteSetupDialog open={addOpen} receiver={receiver} onOpenChange={setAddOpen} onRemotePaired={onRemotePaired} />
       </>
    );
@@ -179,29 +238,29 @@ function RemoteTargetRow({ target, disabled, onForget }: { target: Target; disab
          <div className="flex shrink-0 items-center gap-1">
             {offerUpdate && remote?.selfUpdates ? (
                <Tooltip>
-                  <TooltipTrigger asChild>
-                     <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={t('update.action', { version: remote.availableVersion ?? localVersion ?? '' })}
-                        disabled={disabled}
-                        onClick={() => setUpdateOpen(true)}
-                     >
-                        <CircleArrowUp />
-                     </Button>
+                  <TooltipTrigger
+                     render={
+                        <Button
+                           type="button"
+                           variant="ghost"
+                           size="icon-xs"
+                           aria-label={t('update.action', { version: remote.availableVersion ?? localVersion ?? '' })}
+                           disabled={disabled}
+                           onClick={() => setUpdateOpen(true)}
+                        />
+                     }
+                  >
+                     <CircleArrowUp />
                   </TooltipTrigger>
                   <TooltipContent>{t('update.action', { version: remote.availableVersion ?? localVersion ?? '' })}</TooltipContent>
                </Tooltip>
             ) : null}
             <DropdownMenu>
-               <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={disabled}>
-                     <MoreHorizontal />
-                  </Button>
+               <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={common('more')} disabled={disabled} />}>
+                  <MoreHorizontal />
                </DropdownMenuTrigger>
                <DropdownMenuContent align="end">
-                  <DropdownMenuItem variant="destructive" onSelect={() => setForgetOpen(true)}>
+                  <DropdownMenuItem variant="destructive" onClick={() => setForgetOpen(true)}>
                      <Trash2 />
                      {t('forgetAction')}
                   </DropdownMenuItem>

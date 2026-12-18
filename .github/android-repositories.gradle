@@ -1,0 +1,6 @@
+allprojects {
+    [buildscript.repositories, repositories].each { repos ->
+        repos.google()
+        repos.maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+    }
+}

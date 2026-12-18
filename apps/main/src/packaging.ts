@@ -2,9 +2,6 @@ import type { AppPackaging, PackageFormat } from '@/modules/app/contract';
 import { playlistFileExtension } from '@/modules/playlists/contract';
 import { encoreProtocol } from '@/modules/shortcuts/contract';
 
-const packagedProtocolSchemes = [encoreProtocol];
-const packagedFileAssociations = [playlistFileExtension];
-
 type PackageEnvironment = {
    packaged: boolean;
    platform: NodeJS.Platform;
@@ -28,7 +25,7 @@ export function createAppPackaging(environment: PackageEnvironment): AppPackagin
       packaged: environment.packaged,
       format,
       selfUpdates: format === 'appimage' || format === 'nsis' || format === 'macos',
-      protocols: packagedProtocolSchemes,
-      fileAssociations: packagedFileAssociations
+      protocols: [encoreProtocol],
+      fileAssociations: [playlistFileExtension]
    };
 }

@@ -23,12 +23,13 @@ export async function readFolderStatus(
 ): Promise<SharedFolderStatus> {
    const expectedFolderPath = installFolderPath(installPath, definition);
    const expectedSharedPath = sharedFolderPath(rootPath, definition);
-   const [managedFolder, managedShared] = await Promise.all([
+   const paths = await Promise.all([
       resolveManagedPath({ root: installPath, path: expectedFolderPath }),
       resolveManagedPath({ root: rootPath, path: expectedSharedPath })
    ]);
+   const managed = Result.all(paths);
 
-   if (Result.isError(managedFolder) || Result.isError(managedShared)) {
+   if (Result.isError(managed)) {
       return {
          id: definition.id,
          kind: definition.kind,
@@ -42,8 +43,7 @@ export async function readFolderStatus(
       };
    }
 
-   const folderPath = managedFolder.value.path;
-   const sharedPath = managedShared.value.path;
+   const [{ path: folderPath }, { path: sharedPath }] = managed.value;
    const link = await readFolderLink(folderPath, sharedPath);
    let state = link.state;
    let linkedRoot = state === 'linked' ? rootPath : null;

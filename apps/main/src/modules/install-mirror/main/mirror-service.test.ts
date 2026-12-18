@@ -7,13 +7,15 @@ import { createInstallTestbed, writeInstallFolder } from '@/modules/installs/mai
 import { waitForOperation } from '@/modules/operations/main/operation-waiting.fixture';
 import type { SteamClientState } from '@/modules/stores/main/steam-client';
 
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import { chmod, lstat, mkdir, readdir, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 test('mirrors an install with its shared maps and appdata over this device, then syncs only what changed', async () => {
-   const { pcInstall, pcShared, frameShared, frameAppData, oldInstall, destination, frame, mirror, run } = await createHarness();
+   const { pcInstall, pcShared, pcAppData, frameShared, frameAppData, oldInstall, destination, frame, mirror, run } = await createHarness();
+   await writeFile(join(pcInstall, 'Plugins', 'Camera2.dll'), 'camera2');
+   await writeFile(join(pcAppData, 'settings.cfg'), 'pc graphics');
 
    expect(Result.isError(await mirror.start({ ...request, planKey: 'unseen' }))).toBe(true);
    expect(await readdir(frame.installRoot)).toEqual(expect.arrayContaining(['Beat Saber 1.37.0']));
@@ -30,13 +32,78 @@ test('mirrors an install with its shared maps and appdata over this device, then
    expect((await frame.settingsStore.getSnapshot()).library.mirrors).toMatchObject([{ targetId: 'remote_zhu', path: destination }]);
 
    await writeFile(join(pcInstall, 'Plugins', 'SongCore.dll'), 'songcore v2');
+   await writeFile(join(pcInstall, 'Plugins', 'Camera2.dll'), 'camera2 v2');
    await rm(join(pcShared, 'SharedMaps', 'CustomLevels', 'Map One'), { recursive: true });
+   await rm(join(destination, 'Plugins', 'Camera2.dll'));
    await writeFile(join(destination, 'Plugins', 'Leftover.dll'), 'only on the frame');
+   await writeFile(join(frameAppData, 'settings.cfg'), 'frame graphics');
 
    expect(await run()).toMatchObject({ status: 'completed' });
    expect(await readFile(join(destination, 'Plugins', 'SongCore.dll'), 'utf8')).toBe('songcore v2');
-   expect(await readdir(join(destination, 'Plugins'))).toEqual(['SongCore.dll']);
+   expect((await readdir(join(destination, 'Plugins'))).sort()).toEqual(['Leftover.dll', 'SongCore.dll']);
+   expect(await readFile(join(frameAppData, 'settings.cfg'), 'utf8')).toBe('frame graphics');
    expect(await readdir(join(frameShared, 'SharedMaps', 'CustomLevels'))).toEqual([]);
+
+   expect(await run({ replaceChanges: true })).toMatchObject({ status: 'completed' });
+   expect((await readdir(join(destination, 'Plugins'))).sort()).toEqual(['Camera2.dll', 'SongCore.dll']);
+   expect(await readFile(join(frameAppData, 'settings.cfg'), 'utf8')).toBe('pc graphics');
+
+   await rm(join(frame.dataPath, 'baselines'), { recursive: true, force: true });
+   await writeFile(join(destination, 'Plugins', 'FrameOnly.dll'), 'keep me');
+   const withoutBaseline = await mirror.preview(request);
+   expect(Result.isOk(withoutBaseline) && withoutBaseline.value).toMatchObject({ resync: true, hasBaseline: false });
+   expect(await run()).toMatchObject({ status: 'completed' });
+   expect((await readdir(join(destination, 'Plugins'))).sort()).toEqual(['Camera2.dll', 'FrameOnly.dll', 'SongCore.dll']);
+});
+
+test('scores and leaderboards merge both ways, and a running game warns without failing the mirror', async () => {
+   let running = false;
+   const { pcAppData, frameAppData, run } = await createHarness({ isGameRunning: () => Promise.resolve(running) });
+   steam = { status: 'ready', executablePath: '/bin/true', depotPath: '/nonexistent' };
+   const level = (levelId: string, highScore: number) => ({ levelId, difficulty: 3, beatmapCharacteristicName: 'Standard', highScore });
+   const profile = (levels: ReturnType<typeof level>[], noteJump: number, favorites: string[]) =>
+      JSON.stringify({
+         localPlayers: [
+            {
+               playerId: 'player',
+               playerSpecificSettings: { noteJumpStartBeatOffset: noteJump },
+               levelsStatsData: levels,
+               favoritesLevelIds: favorites
+            }
+         ]
+      });
+   const board = (scores: number[]) =>
+      JSON.stringify({ _leaderboardsData: [{ _leaderboardId: 's', _scores: scores.map((_score) => ({ _score })) }] });
+
+   await writeFile(join(pcAppData, 'PlayerData.dat'), profile([level('a', 100)], 0, ['keep', 'drop']));
+   await writeFile(join(pcAppData, 'LocalLeaderboards.dat'), board([100, 200, 300, 400, 500, 600]));
+   expect(await run()).toMatchObject({ status: 'completed' });
+
+   await writeFile(join(pcAppData, 'PlayerData.dat'), profile([level('a', 300)], 0, ['keep']));
+   await writeFile(join(frameAppData, 'PlayerData.dat'), profile([level('a', 200), level('b', 50)], 1, ['keep', 'drop', 'frame']));
+   await writeFile(join(frameAppData, 'LocalLeaderboards.dat'), board([600, 700, 800, 900, 1000, 1100]));
+   expect(await run()).toMatchObject({ status: 'completed' });
+
+   const pc = await readFile(join(pcAppData, 'PlayerData.dat'), 'utf8');
+   expect(await readFile(join(frameAppData, 'PlayerData.dat'), 'utf8')).toBe(pc);
+   expect(JSON.parse(pc)).toMatchObject({
+      localPlayers: [
+         {
+            playerSpecificSettings: { noteJumpStartBeatOffset: 1 },
+            favoritesLevelIds: ['keep', 'frame'],
+            levelsStatsData: [
+               { levelId: 'a', highScore: 300 },
+               { levelId: 'b', highScore: 50 }
+            ]
+         }
+      ]
+   });
+   expect(JSON.parse(await readFile(join(pcAppData, 'LocalLeaderboards.dat'), 'utf8'))).toEqual(
+      JSON.parse(board([1100, 1000, 900, 800, 700, 600, 500, 400, 300, 200]))
+   );
+
+   running = true;
+   expect(await run()).toMatchObject({ status: 'completed', result: { profileProblem: 'Close Beat Saber to merge scores' } });
 });
 
 test('copies several versions at once with the maps they share copied a single time', async () => {
@@ -195,7 +262,7 @@ test('copying one version keeps the other installs and never reuses a folder alr
 let steam: SteamClientState = { status: 'missing' };
 const request = { sourceTargetId: 'remote_zhu', sourceInstallIds: [''], replaceOthers: true };
 
-async function createHarness() {
+async function createHarness(overrides?: { isGameRunning?: () => Promise<boolean> }) {
    steam = { status: 'missing' };
    const pc = await createInstallTestbed();
    const frame = await createInstallTestbed();
@@ -229,7 +296,9 @@ async function createHarness() {
       detail: (_targetId, installId) => pc.registry.get(installId),
       manifest: (_targetId, manifestRequest) => source.manifest(manifestRequest),
       readFile: async (_targetId, fileRequest, destinationPath) => save(await source.readFile(fileRequest), destinationPath),
-      readBatch: async (_targetId, batchRequest, destinationPath) => save(await source.readBatch(batchRequest), destinationPath)
+      readBatch: async (_targetId, batchRequest, destinationPath) => save(await source.readBatch(batchRequest), destinationPath),
+      writeProfile: async (_targetId, profileRequest, sourcePath) =>
+         Result.isOk(await source.writeProfile(profileRequest, createReadStream(sourcePath)))
    };
    const frameAppData = join(frame.dataPath, 'appdata');
    const mirror = createMirrorService({
@@ -240,14 +309,16 @@ async function createHarness() {
       platform: 'linux',
       appDataPath: frameAppData,
       stagingRoot: join(frame.dataPath, 'staging'),
+      baselineRoot: join(frame.dataPath, 'baselines'),
       readSteam: () => Promise.resolve(steam),
       openSteamLink: () => Promise.resolve(true),
-      ensureProton: () => Promise.resolve(false)
+      ensureProton: () => Promise.resolve(false),
+      isGameRunning: overrides?.isGameRunning
    });
-   const run = async () => {
+   const run = async (options?: { replaceChanges: boolean }) => {
       const previewed = await mirror.preview(request);
       if (Result.isError(previewed)) throw new Error(previewed.error.message);
-      const started = await mirror.start({ ...request, planKey: previewed.value.planKey });
+      const started = await mirror.start({ ...request, ...options, planKey: previewed.value.planKey });
       if (Result.isError(started)) throw new Error(started.error.message);
       return waitForOperation(frame.operations, started.value.id);
    };

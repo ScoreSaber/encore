@@ -51,7 +51,7 @@ export function RemoteSetupDialog({
    const { targets } = useTargets();
    const thisDeviceName =
       targets.find((target) => target.kind === (window.encore.runtime === 'mobile' ? 'quest' : 'local'))?.name ??
-      t('remote.setup.connect.defaultDeviceName');
+      t(window.encore.runtime === 'mobile' ? 'remote.setup.connect.defaultMobileDeviceName' : 'remote.setup.connect.defaultDeviceName');
    const [draft, setDraft] = useState(emptyDraft);
    const connect = { ...draft, deviceName: draft.deviceName ?? thisDeviceName };
    const pairing = state.status === 'pairing' || receiver.busy;

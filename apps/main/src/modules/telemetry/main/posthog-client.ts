@@ -26,27 +26,20 @@ export function createPostHogTelemetryClient(config: { apiKey: string; host: str
          message: 'failed to configure PostHog telemetry',
          detail: causeMessage(cause)
       })
-   }).map(
-      (posthog): TelemetryClient => ({
-         capture: (event) => {
-            posthog.capture({ ...event, disableGeoip: true });
-         },
-         getRefreshGeneration: async (distinctId) => {
-            const evaluated = await Result.tryPromise({
-               try: () => posthog.evaluateFlags(distinctId, { flagKeys: [refreshFlagKey], disableGeoip: true }),
-               catch: () => undefined
-            });
-            if (Result.isError(evaluated)) return null;
+   }).map((posthog): TelemetryClient => ({
+      capture: (event) => {
+         posthog.capture({ ...event, disableGeoip: true });
+      },
+      getRefreshGeneration: async (distinctId) => {
+         const evaluated = await Result.tryPromise({
+            try: () => posthog.evaluateFlags(distinctId, { flagKeys: [refreshFlagKey], disableGeoip: true }),
+            catch: () => undefined
+         });
+         if (Result.isError(evaluated)) return null;
 
-            const parsed = refreshPayloadSchema.safeParse(evaluated.value.getFlagPayload(refreshFlagKey));
-            return parsed.success ? String(parsed.data.generation) : null;
-         },
-         shutdown: async () => {
-            await Result.tryPromise({
-               try: () => posthog.shutdown(1_500),
-               catch: () => undefined
-            });
-         }
-      })
-   );
+         const parsed = refreshPayloadSchema.safeParse(evaluated.value.getFlagPayload(refreshFlagKey));
+         return parsed.success ? String(parsed.data.generation) : null;
+      },
+      shutdown: () => posthog.shutdown(1_500)
+   }));
 }

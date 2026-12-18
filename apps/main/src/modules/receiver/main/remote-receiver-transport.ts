@@ -131,14 +131,9 @@ export async function requestReceiverJson<Schema extends z.ZodType>(input: {
    token?: string | null;
    targetId?: string;
 }): Promise<Result<z.output<Schema>, ReceiverTransportFailure>> {
-   const options = pinnedRequestOptions(
-      input.endpoint,
-      input.path,
-      input.method ?? 'GET',
-      input.token,
-      Boolean(input.body),
-      input.targetId ? { targetId: input.targetId } : undefined
-   );
+   const options = pinnedRequestOptions(input.endpoint, input.path, input.method ?? 'GET', input.token, Boolean(input.body), {
+      targetId: input.targetId
+   });
    const response = await sendRequest({ options, body: input.body ? JSON.stringify(input.body) : undefined });
    if (Result.isError(response)) return Result.err(response.error);
 
@@ -490,7 +485,7 @@ type RawResponse = {
    body: string;
 };
 
-async function sendRequest(input: { options: RequestOptions; body?: string | Readable; timeoutMs?: number }) {
+function sendRequest(input: { options: RequestOptions; body?: string | Readable; timeoutMs?: number }) {
    return Result.tryPromise({
       try: () =>
          new Promise<RawResponse>((resolve, reject) => {

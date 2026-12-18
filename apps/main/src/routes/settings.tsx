@@ -1,14 +1,16 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from '@tanstack/react-router';
+import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { AlertTriangle, Check } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { RefreshButton } from '@/components/refresh-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/components/utils';
 
 import { SettingsLoading } from '@/modules/settings/renderer/settings-layout';
 import { settingsPages } from '@/modules/settings/renderer/settings-nav';
 import { useSettings } from '@/modules/settings/renderer/use-settings';
+import { useTargets } from '@/modules/targets/renderer/use-targets';
 import { PageBody } from '@/renderer/shell/page-body';
 
 export const Route = createFileRoute('/settings')({
@@ -22,13 +24,37 @@ function SettingsLayout() {
    const t = useTranslations('settings');
    const common = useTranslations('common');
    const settings = useSettings();
+   const { targets } = useTargets();
    const pathname = useRouterState({ select: (state) => state.location.pathname });
-   const page = settingsPages.find((candidate) => candidate.to === pathname)?.page;
+   const visiblePages = settingsPages.filter((candidate) => candidate.visible?.(targets) ?? true);
+   const page = visiblePages.find((candidate) => candidate.to === pathname)?.page;
    const snapshot = settings.snapshot;
 
    return (
-      <PageBody className="max-w-4xl gap-8">
-         <h1 className="text-2xl font-semibold">{page ? t(`pages.${page}`) : t('pageTitle')}</h1>
+      <PageBody className="max-w-4xl gap-5 sm:gap-8">
+         <h1 className="hidden text-2xl font-semibold sm:block">{page ? t(`pages.${page}`) : t('pageTitle')}</h1>
+
+         <nav aria-label={t('pageTitle')} className="grid w-full grid-cols-2 gap-2 sm:hidden">
+            {visiblePages.map(({ to, page: itemPage, icon: Icon }) => {
+               const active = pathname === to;
+               return (
+                  <Link
+                     key={itemPage}
+                     to={to}
+                     aria-current={active ? 'page' : undefined}
+                     className={cn(
+                        'inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors last:odd:col-span-2',
+                        active
+                           ? 'bg-primary text-primary-foreground border-transparent'
+                           : 'bg-card/60 text-muted-foreground border-border/70 hover:text-foreground'
+                     )}
+                  >
+                     <Icon className="size-4 shrink-0" />
+                     <span className="truncate">{t(`pages.${itemPage}`)}</span>
+                  </Link>
+               );
+            })}
+         </nav>
 
          {settings.loadStatus === 'error' ? (
             <Alert variant="destructive">

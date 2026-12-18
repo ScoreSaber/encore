@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { z } from 'zod';
 
 import { createEncoreApi } from '@/ipc/api';
@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld(
          const handler = (_event: Electron.IpcRendererEvent, payload: IpcTransportValue) => listener(ipcTransportValueSchema.parse(payload));
          ipcRenderer.on(channel, handler);
          return () => ipcRenderer.removeListener(channel, handler);
-      }
+      },
+      'desktop',
+      (file) => webUtils.getPathForFile(file)
    )
 );

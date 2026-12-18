@@ -1,18 +1,14 @@
-import { z } from 'zod';
-
 import { defineDomainApi, targetProcedure } from '@/lib/api';
 import {
    launchOptionsRequestSchema,
    launchOptionsResultSchema,
    launchOptionsSchema,
+   launchPreviewSchema,
    launchRequestBodySchema,
    launchResultSchema,
-   launchStateSchema,
-   readyLaunchPreviewSchema,
-   unavailableLaunchPreviewSchema
+   launchStateSchema
 } from '@/modules/launch/contract';
 
-const launchPreviewValueSchema = z.discriminatedUnion('status', [unavailableLaunchPreviewSchema, readyLaunchPreviewSchema]);
 export const launchApi = defineDomainApi(
    'launch',
    {
@@ -33,7 +29,7 @@ export const launchApi = defineDomainApi(
       preview: targetProcedure({
          capability: 'launch-install',
          input: launchRequestBodySchema,
-         output: launchPreviewValueSchema
+         output: launchPreviewSchema
       }),
       start: targetProcedure({
          capability: 'launch-install',

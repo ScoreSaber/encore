@@ -42,10 +42,10 @@ export function FoldedSettingsSection({
    children: React.ReactNode;
 }) {
    return (
-      <Collapsible open={open} onOpenChange={onOpenChange} asChild>
-         <section className="bg-card/40 border-border/60 min-w-0 rounded-xl border shadow-xs">
+      <section className="bg-card/40 border-border/60 min-w-0 rounded-xl border shadow-xs">
+         <Collapsible open={open} onOpenChange={onOpenChange}>
             <div className="flex items-center gap-4 px-3 sm:px-4">
-               <CollapsibleTrigger className="focus-visible:ring-ring flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md py-2 text-left outline-none focus-visible:ring-2">
+               <CollapsibleTrigger variant="section" className="min-h-11 min-w-0 flex-1">
                   <ChevronRight
                      aria-hidden="true"
                      className={cn(
@@ -58,9 +58,9 @@ export function FoldedSettingsSection({
                </CollapsibleTrigger>
                {control ? <div className="flex shrink-0 items-center gap-2">{control}</div> : null}
             </div>
-            <CollapsibleContent className="border-border/50 [&>*+*]:border-border/50 border-t [&>*+*]:border-t">{children}</CollapsibleContent>
-         </section>
-      </Collapsible>
+            <CollapsibleContent variant="divided">{children}</CollapsibleContent>
+         </Collapsible>
+      </section>
    );
 }
 
@@ -78,6 +78,7 @@ export function SettingsRow({
    status,
    control,
    htmlFor,
+   layout = 'auto',
    className,
    children
 }: {
@@ -86,12 +87,19 @@ export function SettingsRow({
    status?: React.ReactNode;
    control?: React.ReactNode;
    htmlFor?: string;
+   layout?: 'auto' | 'inline';
    className?: string;
    children?: React.ReactNode;
 }) {
    return (
-      <div data-slot="settings-row" className={cn('@container/settings-row px-3 py-3 sm:px-4', className)}>
-         <div className="flex flex-col gap-3 @lg/settings-row:grid @lg/settings-row:grid-cols-[minmax(0,1fr)_auto] @lg/settings-row:items-center @lg/settings-row:gap-8">
+      <div data-slot="settings-row" className={cn('@container/settings-row px-3.5 py-3.5 sm:px-4 sm:py-3', className)}>
+         <div
+            className={cn(
+               layout === 'inline'
+                  ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 @lg/settings-row:gap-8'
+                  : 'flex flex-col gap-3 has-[[data-slot=settings-row-control]_[data-color-picker]]:grid has-[[data-slot=settings-row-control]_[data-color-picker]]:grid-cols-[minmax(0,1fr)_auto] has-[[data-slot=settings-row-control]_[data-color-picker]]:items-center has-[[data-slot=settings-row-control]_[data-color-picker]]:gap-4 has-[[data-slot=settings-row-control]_[data-slot=switch]]:grid has-[[data-slot=settings-row-control]_[data-slot=switch]]:grid-cols-[minmax(0,1fr)_auto] has-[[data-slot=settings-row-control]_[data-slot=switch]]:items-center has-[[data-slot=settings-row-control]_[data-slot=switch]]:gap-4 @lg/settings-row:grid @lg/settings-row:grid-cols-[minmax(0,1fr)_auto] @lg/settings-row:items-center @lg/settings-row:gap-8'
+            )}
+         >
             <div className="min-w-0 space-y-1">
                {htmlFor ? (
                   <label htmlFor={htmlFor} className="flex min-h-5 items-center text-sm font-medium">
@@ -104,7 +112,17 @@ export function SettingsRow({
                {status ? <div className="text-muted-foreground pt-0.5 text-xs">{status}</div> : null}
             </div>
             {control ? (
-               <div className="flex w-full min-w-0 shrink-0 items-center gap-2 @lg/settings-row:w-auto @lg/settings-row:justify-end">{control}</div>
+               <div
+                  data-slot="settings-row-control"
+                  className={cn(
+                     'flex min-w-0 shrink-0 items-center gap-2 @lg/settings-row:w-auto @lg/settings-row:justify-end',
+                     layout === 'inline'
+                        ? 'w-auto justify-end'
+                        : 'w-full has-[[data-color-picker]]:w-auto has-[[data-color-picker]]:justify-end has-[[data-slot=switch]]:w-auto has-[[data-slot=switch]]:justify-end'
+                  )}
+               >
+                  {control}
+               </div>
             ) : null}
          </div>
          {children}

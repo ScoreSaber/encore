@@ -34,7 +34,7 @@ type ReceiverServerOptions = {
    implementations: readonly ApiImplementation[];
    getSecretStoreAvailability: () => SecretStoreAvailability;
    getTarget?: () => Target;
-   attached?: ReceiverAttachedTargets;
+   attached: ReceiverAttachedTargets;
    name?: string;
    port?: number;
    listAddresses?: () => LanAddress[];
@@ -74,7 +74,7 @@ function createReceiverRouteContext(
    };
    const getAttachedTargets = () =>
       listAttached().flatMap((target) =>
-         target.kind === 'quest' && receiverAttachedTargetIdSchema.safeParse(target.id).success
+         target.kind === 'quest' && receiverAttachedTargetIdSchema.validate(target.id)
             ? [{ ...target, kind: target.kind, capabilities: servedCapabilities(target) }]
             : []
       );
@@ -96,10 +96,10 @@ function createReceiverRouteContext(
 
 export function createReceiverServer(options: ReceiverServerOptions) {
    const getTarget = options.getTarget ?? getLocalTarget;
-   const attached = options.attached;
+   const { attached } = options;
    const handleReceiverRequest = createReceiverRequestHandler([
       ...coreRoutes,
-      ...defineReceiverApiRoutes({ host: options.implementations, attached: attached?.implementations ?? [] })
+      ...defineReceiverApiRoutes({ host: options.implementations, attached: attached.implementations })
    ]);
    const listAddresses = options.listAddresses ?? listLanAddresses;
    const events = createReceiverEventHub((connectedDevices) => setState({ connectedDevices }));
@@ -123,37 +123,33 @@ export function createReceiverServer(options: ReceiverServerOptions) {
       connectedDevices: []
    };
 
-   const routeContext = createReceiverRouteContext(pairing, events, getTarget, () => attached?.listTargets() ?? [], options.name ?? hostname());
+   const routeContext = createReceiverRouteContext(pairing, events, getTarget, () => attached.listTargets(), options.name ?? hostname());
 
    for (const { api, subscribe } of options.implementations) {
       subscribe?.((event) => {
          if (event.targetId === getTarget().id) events.broadcast({ type: 'snapshot', namespace: api.namespace, value: event.snapshot });
       });
    }
-   for (const { api, subscribe } of attached?.implementations ?? []) {
+   for (const { api, subscribe } of attached.implementations) {
       subscribe?.((event) => {
          if (routeContext.resolveTarget(event.targetId)?.attached) {
             events.broadcast({ type: 'snapshot', namespace: api.namespace, targetId: event.targetId, value: event.snapshot });
          }
       });
    }
-   attached?.subscribe(() => events.broadcast({ type: 'target', ...routeContext.getTargets() }));
+   attached.subscribe(() => events.broadcast({ type: 'target', ...routeContext.getTargets() }));
    const lifecycle = createSerialQueue();
 
-   function schedule(action: () => Promise<ReceiverActionResult>) {
-      return lifecycle.run(action);
+   function start() {
+      return lifecycle.run(() => startServer());
    }
 
-   function start(snapshot?: SettingsSnapshot) {
-      return schedule(() => startServer(snapshot));
-   }
-
-   function stop(status: ReceiverState['status'] = 'stopped') {
-      return schedule(() => stopServer(status));
+   function stop() {
+      return lifecycle.run(() => stopServer('stopped'));
    }
 
    async function reconcile(snapshot?: SettingsSnapshot) {
-      await schedule(async () => {
+      await lifecycle.run(async () => {
          const settings = snapshot ?? (await options.settingsStore.getSnapshot());
          return settings.app.receiver.enabled ? startServer(settings) : stopServer('disabled');
       });
@@ -186,7 +182,7 @@ export function createReceiverServer(options: ReceiverServerOptions) {
             interfaces,
             message: undefined
          });
-         return okState();
+         return Result.ok(state);
       }
 
       if (activeServer) await closeActiveServer();
@@ -291,7 +287,7 @@ export function createReceiverServer(options: ReceiverServerOptions) {
          message: undefined
       });
 
-      return okState();
+      return Result.ok(state);
    }
 
    async function stopServer(status: ReceiverState['status']): Promise<ReceiverActionResult> {
@@ -304,7 +300,7 @@ export function createReceiverServer(options: ReceiverServerOptions) {
          pairing: null,
          message: undefined
       });
-      return okState();
+      return Result.ok(state);
    }
 
    function startPairing(): Result<ReceiverPairingSession, Problem> {
@@ -330,7 +326,7 @@ export function createReceiverServer(options: ReceiverServerOptions) {
    }
 
    function selectInterfaceName(interfaceName: string | null): Promise<ReceiverActionResult> {
-      return schedule(async () => {
+      return lifecycle.run(async () => {
          const interfaces = listAddresses();
          if (interfaceName !== null && !interfaces.some((candidate) => candidate.interfaceName === interfaceName)) {
             return Result.err(createProblem('receiver.interface.not-found'));
@@ -346,7 +342,7 @@ export function createReceiverServer(options: ReceiverServerOptions) {
          }
 
          setState({ interfaces });
-         return okState();
+         return Result.ok(state);
       });
    }
 
@@ -356,7 +352,7 @@ export function createReceiverServer(options: ReceiverServerOptions) {
       }));
 
       if (!written.ok) return Result.err(written.error);
-      return okState();
+      return Result.ok(state);
    }
 
    function subscribe(listener: (state: ReceiverState) => void) {
@@ -378,10 +374,6 @@ export function createReceiverServer(options: ReceiverServerOptions) {
       for (const listener of listeners) {
          listener(state);
       }
-   }
-
-   function okState(): ReceiverActionResult {
-      return Result.ok(state);
    }
 
    return {

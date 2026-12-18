@@ -3,6 +3,7 @@ import { Result } from 'better-result';
 import type { TargetUploadFailure } from '@/lib/api';
 import { zipFiles } from '@/lib/archive/zip-write';
 import { causeCode, createProblem, type Problem } from '@/lib/errors';
+import { writeFileAtomic } from '@/lib/filesystem/atomic-write';
 import { isPathInside, isSamePath } from '@/lib/filesystem/path';
 import {
    mirrorPageSize,
@@ -12,13 +13,15 @@ import {
    type MirrorLink,
    type MirrorManifestPage,
    type MirrorManifestRequest,
+   type MirrorProfileWrite,
    type MirrorSection
 } from '@/modules/install-mirror/contract';
 import type { InstallRegistry } from '@/modules/installs/main/install-registry';
+import { receiveProfile } from '@/modules/profile/main/profile-merge';
 
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { lstat, readdir, realpath, stat } from 'node:fs/promises';
+import { lstat, readdir, realpath, stat, utimes } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 
 const walkCacheMs = 10 * 60_000;
@@ -43,26 +46,13 @@ export function fromMirrorPath(root: string, path: string) {
    return join(root, ...path.split('/'));
 }
 
-export function createMirrorSource(options: { installs: Pick<InstallRegistry, 'get'>; sharedRoots: () => Promise<string[]>; appDataPath: string }) {
+export function createMirrorSource(options: {
+   installs: Pick<InstallRegistry, 'get'>;
+   sharedRoots: () => Promise<string[]>;
+   appDataPath: string;
+   isGameRunning?: () => Promise<boolean>;
+}) {
    const walks = new Map<string, { at: number; scope: string; walk: Promise<Result<Walk, Problem>> }>();
-
-   async function sectionRoot(installId: string, section: MirrorSection): Promise<Result<string, Problem>> {
-      if (section.kind === 'appdata') return Result.ok(options.appDataPath);
-
-      const install = await options.installs.get(installId);
-      if (!install) return Result.err(createProblem('mirror.install-missing'));
-      if (section.kind === 'install') return Result.ok(install.path);
-
-      const linkPath = fromMirrorPath(install.path, section.path);
-      const [target, roots] = await Promise.all([
-         Result.tryPromise(async () => ((await lstat(linkPath)).isSymbolicLink() ? realpath(linkPath) : null)),
-         options.sharedRoots()
-      ]);
-      const shared = Result.isOk(target) && target.value && isPathInside(install.path, linkPath) ? target.value : null;
-      return shared && roots.some((root) => isPathInside(root, shared))
-         ? Result.ok(shared)
-         : Result.err(createProblem('mirror.link-missing', { path: section.path }));
-   }
 
    async function manifest(request: MirrorManifestRequest): Promise<Result<MirrorManifestPage, Problem>> {
       for (const [id, cached] of walks) if (Date.now() - cached.at > walkCacheMs) walks.delete(id);
@@ -123,7 +113,51 @@ export function createMirrorSource(options: { installs: Pick<InstallRegistry, 'g
       return Result.ok(zipFiles(files, { compression: 'store' }));
    }
 
-   return { manifest, readFile, readBatch };
+   async function writeProfile(request: MirrorProfileWrite, source: AsyncIterable<Uint8Array>): Promise<Result<void, TargetUploadFailure>> {
+      if (await options.isGameRunning?.()) {
+         return Result.err({ kind: 'unavailable', ...createProblem('profile.game-running') });
+      }
+
+      const path = join(options.appDataPath, request.name);
+      const current = await Result.tryPromise(() => stat(path));
+      if (
+         Result.isError(current) ||
+         current.value.size !== request.expected.size ||
+         Math.trunc(current.value.mtimeMs) !== Math.trunc(request.expected.mtimeMs)
+      ) {
+         return Result.err({ kind: 'invalid', ...createProblem('profile.changed', { path: request.name }) });
+      }
+
+      const contents = await receiveProfile(request.name, source);
+      if (Result.isError(contents)) return Result.err({ kind: 'invalid', ...contents.error });
+
+      const written = await writeFileAtomic(path, contents.value);
+      if (Result.isError(written)) return Result.err({ kind: 'unavailable', ...createProblem('profile.write-failed', { path: request.name }) });
+
+      const stamped = await Result.tryPromise(() => utimes(path, new Date(), new Date(request.mtimeMs)));
+      if (Result.isError(stamped)) return Result.err({ kind: 'unavailable', ...createProblem('profile.write-failed', { path: request.name }) });
+      return Result.ok(undefined);
+   }
+
+   async function sectionRoot(installId: string, section: MirrorSection): Promise<Result<string, Problem>> {
+      if (section.kind === 'appdata') return Result.ok(options.appDataPath);
+
+      const install = await options.installs.get(installId);
+      if (!install) return Result.err(createProblem('mirror.install-missing'));
+      if (section.kind === 'install') return Result.ok(install.path);
+
+      const linkPath = fromMirrorPath(install.path, section.path);
+      const [target, roots] = await Promise.all([
+         Result.tryPromise(async () => ((await lstat(linkPath)).isSymbolicLink() ? realpath(linkPath) : null)),
+         options.sharedRoots()
+      ]);
+      const shared = Result.isOk(target) && target.value && isPathInside(install.path, linkPath) ? target.value : null;
+      return shared && roots.some((root) => isPathInside(root, shared))
+         ? Result.ok(shared)
+         : Result.err(createProblem('mirror.link-missing', { path: section.path }));
+   }
+
+   return { manifest, readFile, readBatch, writeProfile };
 }
 
 async function physicalPath(root: string, path: string) {
@@ -146,12 +180,6 @@ async function walkTree(root: string, sharedRoots: string[], mayBeMissing: boole
          : Result.err(createProblem('mirror.source-unreadable', { path: root }));
    }
    const realRoot = resolved.value;
-
-   const file = async (path: string, name: string) => {
-      const info = await Result.tryPromise(() => stat(path));
-      if (Result.isError(info)) unreadable ??= path;
-      else entries.push({ path: name, size: info.value.size, mtimeMs: info.value.mtimeMs });
-   };
 
    async function visit(directory: string, prefix: string, ancestors: Set<string>, followed: boolean) {
       const listed = await Result.tryPromise(() => readdir(directory, { withFileTypes: true }));
@@ -189,8 +217,13 @@ async function walkTree(root: string, sharedRoots: string[], mayBeMissing: boole
             continue;
          }
 
-         if (dirent.isDirectory()) await visit(path, name, new Set([...ancestors, path]), followed);
-         else if (dirent.isFile()) await file(path, name);
+         if (dirent.isDirectory()) {
+            await visit(path, name, new Set([...ancestors, path]), followed);
+         } else if (dirent.isFile()) {
+            const info = await Result.tryPromise(() => stat(path));
+            if (Result.isError(info)) unreadable ??= path;
+            else entries.push({ path: name, size: info.value.size, mtimeMs: info.value.mtimeMs });
+         }
       }
    }
 

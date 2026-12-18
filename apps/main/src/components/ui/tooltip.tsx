@@ -1,122 +1,45 @@
 'use client';
 
-import * as React from 'react';
+import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 
-import { Tooltip as TooltipPrimitive } from 'radix-ui';
+import { cn, type ClassNameProps } from '@/components/utils';
 
-import { cn } from '@/components/utils';
-
-function TooltipProvider({ delayDuration = 300, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />;
+function TooltipProvider({ delay = 300, ...props }: TooltipPrimitive.Provider.Props) {
+   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />;
 }
 
-type TooltipState = {
-   isPointerOver: React.RefObject<boolean>;
-};
+function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+}
 
-const TooltipContext = React.createContext<TooltipState | null>(null);
-TooltipContext.displayName = 'TooltipContext';
+function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
+   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+}
 
-function Tooltip({
-   open: controlledOpen,
-   onOpenChange: controlledOnOpenChange,
-   suppressFocusOpen = false,
+function TooltipContent({
+   className,
+   align = 'center',
+   alignOffset = 0,
+   side = 'top',
+   sideOffset = 5,
    children,
    ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root> & {
-   suppressFocusOpen?: boolean;
-}) {
-   const isControlled = controlledOpen !== undefined;
-   const isPointerOver = React.useRef(false);
-
-   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
-
-   const tooltipState = React.useMemo<TooltipState>(() => ({ isPointerOver }), []);
-
-   const open = isControlled ? controlledOpen : uncontrolledOpen;
-   const onOpenChange = React.useCallback(
-      (nextOpen: boolean) => {
-         if (suppressFocusOpen && nextOpen && !isPointerOver.current) {
-            return;
-         }
-         if (isControlled) {
-            controlledOnOpenChange?.(nextOpen);
-            return;
-         }
-         setUncontrolledOpen(nextOpen);
-      },
-      [isControlled, controlledOnOpenChange, suppressFocusOpen]
-   );
-
-   return (
-      <TooltipContext.Provider value={tooltipState}>
-         <TooltipPrimitive.Root data-slot="tooltip" open={open} onOpenChange={onOpenChange} {...props}>
-            {children}
-         </TooltipPrimitive.Root>
-      </TooltipContext.Provider>
-   );
-}
-
-function TooltipTrigger({ onPointerEnter, onPointerLeave, children, asChild, ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-   const tooltip = React.useContext(TooltipContext);
-
-   const handlePointerEnter = React.useCallback(
-      (e: React.PointerEvent<HTMLButtonElement>) => {
-         if (tooltip && e.pointerType !== 'touch') {
-            tooltip.isPointerOver.current = true;
-         }
-         onPointerEnter?.(e);
-      },
-      [tooltip, onPointerEnter]
-   );
-
-   const handlePointerLeave = React.useCallback(
-      (e: React.PointerEvent<HTMLButtonElement>) => {
-         if (tooltip) tooltip.isPointerOver.current = false;
-         onPointerLeave?.(e);
-      },
-      [tooltip, onPointerLeave]
-   );
-
-   return (
-      <TooltipPrimitive.Trigger
-         data-slot="tooltip-trigger"
-         asChild={asChild}
-         onPointerEnter={handlePointerEnter}
-         onPointerLeave={handlePointerLeave}
-         {...props}
-      >
-         {children}
-      </TooltipPrimitive.Trigger>
-   );
-}
-
-function TooltipContent({ className, sideOffset = 0, children, style, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+}: ClassNameProps<TooltipPrimitive.Popup.Props> & Pick<TooltipPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'>) {
    return (
       <TooltipPrimitive.Portal>
-         <TooltipPrimitive.Content
-            data-slot="tooltip-content"
-            sideOffset={sideOffset}
-            className={cn(
-               'bg-primary text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 pointer-events-none z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md px-3 py-1.5 text-xs text-balance',
-               className
-            )}
-            style={{
-               backgroundColor: 'var(--profile-accent, var(--primary))',
-               color: 'var(--profile-accent-foreground, var(--primary-foreground))',
-               ...style
-            }}
-            {...props}
-         >
-            {children}
-            <TooltipPrimitive.Arrow
-               className="bg-primary fill-primary z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-xs"
-               style={{
-                  backgroundColor: 'var(--profile-accent, var(--primary))',
-                  fill: 'var(--profile-accent, var(--primary))'
-               }}
-            />
-         </TooltipPrimitive.Content>
+         <TooltipPrimitive.Positioner className="z-50" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset}>
+            <TooltipPrimitive.Popup
+               data-slot="tooltip-content"
+               className={cn(
+                  'bg-primary text-primary-foreground animate-in fade-in-0 zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 pointer-events-none z-50 w-fit origin-(--transform-origin) rounded-md px-3 py-1.5 text-xs text-balance',
+                  className
+               )}
+               {...props}
+            >
+               {children}
+               <TooltipPrimitive.Arrow className="bg-primary z-50 size-2.5 rotate-45 rounded-xs data-[side=bottom]:-top-2.5 data-[side=bottom]:translate-y-[calc(50%_+_2px)] data-[side=left]:-right-2.5 data-[side=left]:-translate-x-[calc(50%_+_2px)] data-[side=right]:-left-2.5 data-[side=right]:translate-x-[calc(50%_+_2px)] data-[side=top]:-bottom-2.5 data-[side=top]:-translate-y-[calc(50%_+_2px)]" />
+            </TooltipPrimitive.Popup>
+         </TooltipPrimitive.Positioner>
       </TooltipPrimitive.Portal>
    );
 }

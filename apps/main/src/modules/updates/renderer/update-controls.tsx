@@ -28,28 +28,30 @@ export function SidebarUpdateButton() {
    return (
       <>
          <Tooltip>
-            <TooltipTrigger asChild>
-               <button
-                  type="button"
-                  aria-label={describe(state)}
-                  aria-disabled={disabled || undefined}
-                  className={cn(
-                     'window-no-drag focus-visible:ring-ring inline-flex size-6 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2',
-                     action === 'install' || action === 'download' || action === 'open-release' || state?.status === 'downloading'
-                        ? 'bg-secondary text-foreground hover:bg-accent'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                     disabled && 'hover:text-muted-foreground cursor-not-allowed hover:bg-transparent',
-                     state?.status === 'disabled' && 'opacity-60'
-                  )}
-                  onClick={() => {
-                     if (disabled) return;
-                     if (action === 'install') setConfirmOpen(true);
-                     else if (action === 'open-release') update.openRelease(state?.availableVersion ?? null);
-                     else update.run(action);
-                  }}
-               >
-                  <UpdateStatusIcon state={state} checking={checking} />
-               </button>
+            <TooltipTrigger
+               render={
+                  <button
+                     type="button"
+                     aria-label={describe(state)}
+                     aria-disabled={disabled || undefined}
+                     className={cn(
+                        'window-no-drag focus-visible:ring-ring inline-flex size-6 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2',
+                        action === 'install' || action === 'download' || action === 'open-release' || state?.status === 'downloading'
+                           ? 'bg-secondary text-foreground hover:bg-accent'
+                           : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        disabled && 'hover:text-muted-foreground cursor-not-allowed hover:bg-transparent',
+                        state?.status === 'disabled' && 'opacity-60'
+                     )}
+                     onClick={() => {
+                        if (disabled) return;
+                        if (action === 'install') setConfirmOpen(true);
+                        else if (action === 'open-release') update.openRelease(state?.availableVersion ?? null);
+                        else update.run(action);
+                     }}
+                  />
+               }
+            >
+               <UpdateStatusIcon state={state} checking={checking} />
             </TooltipTrigger>
             <TooltipContent side="right">{describe(state)}</TooltipContent>
          </Tooltip>
@@ -204,7 +206,7 @@ function UpdateStatusIcon({ state, checking }: { state: UpdateState | null; chec
                   strokeDashoffset={offset}
                   strokeLinecap="round"
                   strokeWidth="1.5"
-                  className="transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none"
+                  className="transition-stroke-dashoffset duration-300 ease-out motion-reduce:transition-none"
                />
             </svg>
             <Download className="size-3" />

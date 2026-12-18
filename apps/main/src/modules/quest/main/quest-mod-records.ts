@@ -2,23 +2,16 @@ import { Result } from 'better-result';
 import { z } from 'zod';
 
 import { createProblem } from '@/lib/errors';
-import { removeQuietly } from '@/lib/filesystem/path';
 import { questModSourceId, questModSourceName, type ExternalMod, type ModSummary } from '@/modules/mods/contract';
 import { modIndexKey, type ModIndex } from '@/modules/mods/main/mod-index';
+import { modContentLimits } from '@/modules/mods/main/mod-install';
 import type { InstalledMod, ModScan } from '@/modules/mods/main/mod-scan';
 import { beatSaberPackageId } from '@/modules/quest/contract';
-import { openQmod, parseQmodManifest, type QmodManifest } from '@/modules/quest/main/qmod';
+import { dependencySatisfied, inspectQmod, parseQmodManifest, type QmodManifest } from '@/modules/quest/main/qmod';
 import type { QuestConnection } from '@/modules/quest/main/quest-device-service';
-import {
-   questEarlyModsDir,
-   questLateModsDir,
-   questLibsDir,
-   questPackagesDir,
-   questPackagePath,
-   questRecordsPath,
-   sanitizeQuestFileName
-} from '@/modules/quest/main/quest-paths';
+import { isQuestPackagePath, questPackagesDir, questPackagePath, questRecordsPath } from '@/modules/quest/main/quest-paths';
 
+import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
@@ -38,65 +31,91 @@ export type QuestRecord = z.infer<typeof questRecordSchema>;
 
 export type QuestScan = ModScan & { records: QuestRecord[]; missing: Set<string>; libraries: ModSummary[] };
 
-export function qmodFileTargets(manifest: QmodManifest) {
-   const into = (directory: string, names: string[]) =>
-      names.map((name) => ({ name, path: `${directory}/${sanitizeQuestFileName(basename(name))}` }));
-
-   return [
-      ...into(questEarlyModsDir, manifest.modFiles),
-      ...into(questLateModsDir, manifest.lateModFiles),
-      ...into(questLibsDir, manifest.libraryFiles),
-      ...manifest.fileCopies.map((copy) => ({ name: copy.name, path: copy.destination }))
-   ];
-}
-
 export function installedRecords(scan: QuestScan) {
    return scan.records.filter((record) => !scan.missing.has(record.id));
 }
 
-export function requiredQuestDependencies(manifest: QmodManifest) {
-   return manifest.dependencies.filter((dependency) => dependency.required).map((dependency) => dependency.id);
+export function questRecord(manifest: QmodManifest, packagePath: string, modId: string | null): QuestRecord {
+   return {
+      id: manifest.id,
+      name: manifest.name,
+      version: manifest.version,
+      modId,
+      requiredDependencies: manifest.requiredDependencies,
+      files: manifest.targets.map((target) => target.path),
+      packagePath
+   };
 }
 
-export async function readLegacyQuestDependencies({ client, serial }: QuestConnection, record: QuestRecord, staging: string, maxBytes: number) {
+export async function inspectLegacyQuestPackage({ client, serial }: QuestConnection, record: QuestRecord, staging: string) {
    if (record.packagePath !== questPackagePath(record.id)) return undefined;
    const stats = await client.directoryStats(serial, record.packagePath);
-   if (Result.isError(stats) || stats.value.files !== 1 || stats.value.bytes > maxBytes) return undefined;
+   if (Result.isError(stats) || stats.value.files !== 1 || stats.value.bytes > modContentLimits.maxArchiveBytes) return undefined;
 
-   const path = join(staging, 'installed.qmod');
+   const path = join(staging, randomUUID());
    const pulled = await client.pull(serial, record.packagePath, path);
    if (Result.isError(pulled)) return undefined;
 
-   const opened = await openQmod(path);
-   if (Result.isOk(opened)) opened.value.close();
-   await removeQuietly(path);
-   if (Result.isError(opened)) return undefined;
-   const { manifest } = opened.value;
+   const inspected = await inspectQmod(path);
+   if (Result.isError(inspected)) return undefined;
+   const { manifest } = inspected.value;
    if (manifest.id !== record.id || manifest.version !== record.version) return undefined;
-   return requiredQuestDependencies(manifest);
+   return inspected.value;
 }
 
 export function readQuestMods(connection: QuestConnection, gameVersion: string) {
    return Result.gen(async function* () {
-      const records = yield* Result.await(readRecords(connection));
-      for (const record of await readMbfRecords(connection, gameVersion)) {
-         if (!records.some((existing) => existing.id === record.id)) records.push(record);
+      const { client, serial } = connection;
+      const saved = yield* Result.await(readRecords(connection));
+      const legacy = saved.filter((record) => record.packagePath === questPackagePath(record.id));
+      const packages = new Map(legacy.map((record) => [record.id, record]));
+      const manifests = new Map<string, QmodManifest>();
+      const versionRoot = `${questPackagesDir}/${gameVersion}`;
+      const listing = yield* Result.await(client.listFiles(serial, versionRoot));
+      for (const name of listing.slice(0, maxMbfPackages)) {
+         const packagePath = `${versionRoot}/${name}`;
+         if (!isQuestPackagePath(packagePath)) continue;
+         const raw = await client.readTextFile(serial, `${packagePath}/mod.json`);
+         if (Result.isError(raw)) continue;
+         const parsed = parseQmodManifest(raw.value);
+         if (Result.isError(parsed)) continue;
+         const manifest = parsed.value;
+         if (manifest.packageId !== beatSaberPackageId || manifest.modloader.toLowerCase() !== 'scotland2' || manifests.has(manifest.id)) continue;
+         const previous = saved.find(
+            (record) => record.id === manifest.id && record.packagePath === packagePath && record.version === manifest.version
+         );
+         packages.set(manifest.id, questRecord(manifest, packagePath, previous?.modId ?? null));
+         manifests.set(manifest.id, manifest);
       }
 
+      const records = [...packages.values()];
       const missing = new Set<string>();
       for (const record of records) {
-         const exists = await Promise.all([record.packagePath, ...record.files].map((path) => connection.client.fileExists(connection.serial, path)));
-         if (!exists.every((result) => Result.isOk(result) && result.value)) missing.add(record.id);
+         const paths = manifests.has(record.id) ? record.files : [record.packagePath, ...record.files];
+         const exists = yield* Result.all(await Promise.all(paths.map((path) => client.fileExists(serial, path))));
+         if (exists.includes(false)) missing.add(record.id);
       }
+
+      let previousSize;
+      do {
+         previousSize = missing.size;
+         for (const manifest of manifests.values()) {
+            for (const dependency of manifest.dependencies) {
+               const installed = missing.has(dependency.id) ? undefined : manifests.get(dependency.id);
+               if (installed ? !dependencySatisfied(installed.version, dependency.version) : dependency.required) {
+                  missing.add(manifest.id);
+                  break;
+               }
+            }
+         }
+      } while (previousSize !== missing.size);
 
       const external: ExternalMod[] = [];
       const knownPackages = new Set(records.map((record) => basename(record.packagePath)));
-      const listed = await connection.client.listFiles(connection.serial, questPackagesDir);
-      if (Result.isOk(listed)) {
-         for (const name of listed.value) {
-            if (!name.toLowerCase().endsWith('.qmod') || knownPackages.has(name)) continue;
-            external.push({ id: `qmod:${name}`, name, path: `${questPackagesDir}/${name}`, sizeBytes: 0, details: null });
-         }
+      const listed = yield* Result.await(client.listFiles(serial, questPackagesDir));
+      for (const name of listed) {
+         if (!name.toLowerCase().endsWith('.qmod') || knownPackages.has(name)) continue;
+         external.push({ id: `qmod:${name}`, name, path: `${questPackagesDir}/${name}`, sizeBytes: 0, details: null });
       }
 
       return Result.ok({ records, missing, external });
@@ -195,36 +214,4 @@ function readRecords({ client, serial }: QuestConnection) {
       yield* Result.await(client.movePath(serial, questRecordsPath, `${questRecordsPath}.corrupt-${Date.now()}`));
       return Result.ok<QuestRecord[]>([]);
    });
-}
-
-async function readMbfRecords({ client, serial }: QuestConnection, gameVersion: string) {
-   if (!/^\d[\w.-]*$/.test(gameVersion)) return [];
-   const versionRoot = `${questPackagesDir}/${gameVersion}`;
-   const listing = await client.listFiles(serial, versionRoot);
-   if (Result.isError(listing)) return [];
-
-   const records: QuestRecord[] = [];
-   for (const name of listing.value.slice(0, maxMbfPackages)) {
-      if (!/^[\w.-]+$/.test(name) || name === '.' || name === '..') continue;
-      const packagePath = `${versionRoot}/${name}`;
-      const raw = await client.readTextFile(serial, `${packagePath}/mod.json`);
-      if (Result.isError(raw)) continue;
-      const parsed = parseQmodManifest(raw.value);
-      if (Result.isError(parsed)) continue;
-      const manifest = parsed.value;
-      if (manifest.packageId !== beatSaberPackageId || manifest.modloader.toLowerCase() !== 'scotland2') continue;
-      const files = qmodFileTargets(manifest).map((target) => target.path);
-      const exists = await Promise.all(files.map((file) => client.fileExists(serial, file)));
-      if (exists.some((result) => Result.isError(result) || !result.value)) continue;
-      records.push({
-         id: manifest.id,
-         name: manifest.name,
-         version: manifest.version,
-         modId: null,
-         requiredDependencies: requiredQuestDependencies(manifest),
-         files,
-         packagePath
-      });
-   }
-   return records;
 }

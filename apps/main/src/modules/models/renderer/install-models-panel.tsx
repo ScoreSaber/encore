@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
 import { Result } from 'better-result';
-import { FolderOpen, Search, Upload } from 'lucide-react';
+import { FolderOpen, Search } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { CollectionPanel } from '@/components/collection/collection-panel';
@@ -13,7 +12,7 @@ import { CopyPathContextMenu } from '@/components/copy-path-context-menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { RemoteImage } from '@/components/ui/remote-image';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -106,6 +105,7 @@ function InstallModelsPanel({
    const visibleIds = visible.map((model) => model.id);
    const searchable = isCatalogModelType(type);
    const selectedVisible = visibleIds.filter((modelId) => selected.has(modelId)).length;
+   const allSelectedState = selectionState(selectedVisible, visible.length);
    const scanning = snapshot.status === 'scanning' ? snapshot.progress : null;
    const activeFolderResult = folderResult?.type === type ? folderResult.status : null;
 
@@ -116,7 +116,7 @@ function InstallModelsPanel({
       );
    };
 
-   const columns: ColumnDef<LocalModelSummary>[] = [
+   const columns: DataTableColumn<LocalModelSummary>[] = [
       {
          id: 'select',
          size: 40,
@@ -126,7 +126,8 @@ function InstallModelsPanel({
             <Checkbox
                aria-label={t('selectAll')}
                disabled={busy}
-               checked={selectionState(selectedVisible, visible.length)}
+               checked={allSelectedState === true}
+               indeterminate={allSelectedState === 'indeterminate'}
                onCheckedChange={() => selection.toggleAll(visibleIds)}
             />
          ),
@@ -147,7 +148,9 @@ function InstallModelsPanel({
          cell: ({ row }) => (
             <div className="flex items-center gap-2">
                {row.original.thumbnailUrl ? (
-                  <RemoteImage src={row.original.thumbnailUrl} alt="" className="size-8 shrink-0 rounded-sm object-cover" />
+                  <div className="shrink-0 overflow-hidden rounded-sm has-[img[hidden]]:hidden">
+                     <RemoteImage src={row.original.thumbnailUrl} alt="" className="size-8 object-cover" />
+                  </div>
                ) : null}
                <span className="truncate font-medium">{row.original.name}</span>
                {row.original.source === 'local' ? null : <span className="text-muted-foreground text-xs">{t(`sources.${row.original.source}`)}</span>}
@@ -247,7 +250,8 @@ function InstallModelsPanel({
                </TabsList>
             </Tabs>
          }
-         menu={local ? { label: common('import'), icon: <Upload />, disabled: busy, onSelect: () => void actions.importModels() } : null}
+         onImport={local ? actions.importModels : null}
+         importDisabled={busy}
          action={
             <Button
                type="button"

@@ -34,7 +34,8 @@ import {
    type MapMetadataResult,
    type MapOperationResult,
    type MapSearchRequest,
-   type MapSelectionRequest
+   type MapSelectionRequest,
+   type ReadyMapDeletePreview
 } from '@/modules/maps/contract';
 import {
    beatSaverDownloadHosts,
@@ -88,8 +89,6 @@ type SharedMapScan = {
 };
 
 export type MapService = ReturnType<typeof createMapService>;
-
-type ReadyDeletePreview = Extract<MapDeletePreview, { status: 'ok' }>;
 
 type ResolvedSelection = { status: 'invalid'; issue: MapActionIssue } | { status: 'ok'; mapsPath: string; maps: LocalMapSummary[] };
 
@@ -178,10 +177,7 @@ export function createMapService(options: MapServiceOptions) {
       const mimeType = coverFileName ? coverMimeType(coverFileName) : null;
       if (!coverFileName || !mimeType) return null;
 
-      const bytes = await Result.tryPromise({
-         try: () => readFile(join(map.path, coverFileName)),
-         catch: (cause) => cause
-      });
+      const bytes = await Result.tryPromise(() => readFile(join(map.path, coverFileName)));
       return Result.isOk(bytes) ? coverDataUrl(mimeType, bytes.value) : null;
    }
 
@@ -253,7 +249,7 @@ export function createMapService(options: MapServiceOptions) {
       return { ok: true, value: operation };
    }
 
-   async function runDelete(operationId: string, request: MapSelectionRequest, previewed: ReadyDeletePreview, signal: AbortSignal) {
+   async function runDelete(operationId: string, request: MapSelectionRequest, previewed: ReadyMapDeletePreview, signal: AbortSignal) {
       const deleted = await deleteSelection({
          request,
          signal,

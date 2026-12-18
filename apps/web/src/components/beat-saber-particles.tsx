@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
 const COLOR = "#fff";
@@ -141,11 +139,8 @@ export function BeatSaberParticles() {
     const measure = () => {
       width = wrapper.clientWidth;
       height = wrapper.clientHeight;
-
-      const ratio = 1;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      canvas.width = width;
+      canvas.height = height;
       particles = createParticles(width, height, animated);
       drawParticles(context, particles, width, height);
     };
@@ -170,7 +165,7 @@ export function BeatSaberParticles() {
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(readyFrame);
-      if (timer !== undefined) clearTimeout(timer);
+      clearTimeout(timer);
       observer.disconnect();
     };
   }, []);

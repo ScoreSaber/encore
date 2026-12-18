@@ -44,13 +44,6 @@ function loadMapCover(request: TargetMapCollectionRequest, mapId: MapId, signal:
    if (signal.aborted) return Promise.resolve<string | null>(null);
 
    return new Promise<string | null>((resolve, reject) => {
-      const entry: PendingCover = {
-         mapId,
-         signal,
-         retries: 0,
-         resolve,
-         reject: () => reject(new Error('map cover request failed'))
-      };
       const onAbort = () => {
          const key = `${request.targetId}\0${request.installId}`;
          const batch = pendingCovers.get(key);
@@ -61,17 +54,20 @@ function loadMapCover(request: TargetMapCollectionRequest, mapId: MapId, signal:
          }
          resolve(null);
       };
+      const entry: PendingCover = {
+         mapId,
+         signal,
+         retries: 0,
+         resolve: (cover) => {
+            signal.removeEventListener('abort', onAbort);
+            resolve(cover);
+         },
+         reject: () => {
+            signal.removeEventListener('abort', onAbort);
+            reject(new Error('map cover request failed'));
+         }
+      };
       signal.addEventListener('abort', onAbort, { once: true });
-      const originalResolve = entry.resolve;
-      const originalReject = entry.reject;
-      entry.resolve = (cover) => {
-         signal.removeEventListener('abort', onAbort);
-         originalResolve(cover);
-      };
-      entry.reject = () => {
-         signal.removeEventListener('abort', onAbort);
-         originalReject();
-      };
       queueMapCover(request, entry);
    });
 }

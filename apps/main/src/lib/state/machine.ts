@@ -1,7 +1,7 @@
 export function createSerialQueue() {
    let tail: Promise<void> = Promise.resolve();
 
-   function run<Value>(task: () => Promise<Value> | Value): Promise<Value> {
+   function run<Value>(task: () => Promise<Value> | Value) {
       const next = tail.then(task, task);
       tail = next.then(
          () => undefined,
@@ -10,7 +10,7 @@ export function createSerialQueue() {
       return next;
    }
 
-   function idle(): Promise<void> {
+   function idle() {
       return tail;
    }
 
