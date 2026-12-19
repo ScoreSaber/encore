@@ -249,7 +249,7 @@ export function createModRepositoryService(options: ModRepositoryServiceOptions)
       });
    }
 
-   async function listEntries(request: { gameVersion: string; platform: ModPlatform }) {
+   async function listEntries(request: { gameVersion: string; platform: ModPlatform }, { refreshOfficial = false } = {}) {
       const policy = await policyService.get();
       const records = await enforcePolicy(policy);
       const sources: ModSourceStatus[] = [];
@@ -257,7 +257,7 @@ export function createModRepositoryService(options: ModRepositoryServiceOptions)
       const fileMatches: ModIndexFileMatch[] = [];
 
       const listSource = async (source: ListedSource, kind: ModSourceKind) => {
-         const state = await listings.load(source, { force: false });
+         const state = await listings.load(source, { force: refreshOfficial && kind === 'official' });
          if (state.cached) return state.cached.listing;
 
          sources.push(unavailableSource(source, kind, { issue: state.issue ?? 'fetch-failed', detail: state.detail }));

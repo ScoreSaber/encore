@@ -28,7 +28,6 @@ export const modFileExtensions = ['.dll', '.exe', '.manifest'];
 
 export const bsipaInjectorPath = join(beatSaberDataDirectoryName, 'Managed', 'IPA.Injector.dll');
 export const bsipaPatcherName = 'IPA.exe';
-export const bsipaLoaderName = 'winhttp.dll';
 
 type ModFilePath = {
    relativePath: string;
