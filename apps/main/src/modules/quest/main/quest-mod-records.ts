@@ -79,12 +79,16 @@ export function readQuestMods(connection: QuestConnection, gameVersion: string) 
          if (Result.isError(raw)) continue;
          const parsed = parseQmodManifest(raw.value);
          if (Result.isError(parsed)) continue;
-         const manifest = parsed.value;
+         const { fileCopies, ...manifest } = parsed.value;
          if (manifest.packageId !== beatSaberPackageId || manifest.modloader.toLowerCase() !== 'scotland2' || manifests.has(manifest.id)) continue;
+         const copySources = yield* Result.all(
+            await Promise.all(fileCopies.map(({ name }) => client.fileExists(serial, `${packagePath}/${name}`, 'file')))
+         );
+         const targets = [...manifest.targets, ...fileCopies.filter((_copy, index) => copySources[index])];
          const previous = saved.find(
             (record) => record.id === manifest.id && record.packagePath === packagePath && record.version === manifest.version
          );
-         packages.set(manifest.id, questRecord(manifest, packagePath, previous?.modId ?? null));
+         packages.set(manifest.id, questRecord({ ...manifest, targets }, packagePath, previous?.modId ?? null));
          manifests.set(manifest.id, manifest);
       }
 

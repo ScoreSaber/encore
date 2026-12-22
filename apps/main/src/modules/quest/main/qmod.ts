@@ -2,6 +2,7 @@ import { Result } from 'better-result';
 import semver from 'semver';
 import { z } from 'zod';
 
+import { parseArchiveEntryPath } from '@/lib/archive/path';
 import { openZipArchive } from '@/lib/archive/zip-read';
 import { inspectArchiveRecords } from '@/lib/content/archive-inspection';
 import { resolveContentLimits } from '@/lib/content/content-limits';
@@ -54,18 +55,19 @@ const qmodManifestSchema = z
       return {
          ...manifest,
          requiredDependencies: manifest.dependencies.filter((dependency) => dependency.required).map((dependency) => dependency.id),
-         targets: [
-            ...into(questEarlyModsDir, modFiles),
-            ...into(questLateModsDir, lateModFiles),
-            ...into(questLibsDir, libraryFiles),
-            ...fileCopies.map(({ name, destination }) => ({ name, path: destination }))
-         ]
+         fileCopies: fileCopies.flatMap(({ name, destination }) => {
+            const source = parseArchiveEntryPath(name);
+            return Result.isOk(source) && source.value.path === name ? [{ name, path: destination }] : [];
+         }),
+         targets: [...into(questEarlyModsDir, modFiles), ...into(questLateModsDir, lateModFiles), ...into(questLibsDir, libraryFiles)]
       };
    });
 
-export type QmodManifest = z.infer<typeof qmodManifestSchema>;
+type ParsedQmodManifest = z.infer<typeof qmodManifestSchema>;
 
-export function parseQmodManifest(raw: string): Result<QmodManifest, Problem> {
+export type QmodManifest = Omit<ParsedQmodManifest, 'fileCopies'>;
+
+export function parseQmodManifest(raw: string): Result<ParsedQmodManifest, Problem> {
    return Result.try({
       try: () => qmodManifestSchema.safeParse(JSON.parse(raw)),
       catch: (cause) => createProblem('quest.qmod.invalid-json', { cause })
@@ -95,11 +97,12 @@ export async function inspectQmod(archivePath: string) {
             catch: (cause) => createProblem('quest.qmod.manifest-unreadable', { cause })
          })
       );
-      const manifest = yield* parseQmodManifest(raw);
+      const { fileCopies, ...manifest } = yield* parseQmodManifest(raw);
       const missing = manifest.targets.find(({ name }) => !files.has(name));
       if (missing) return Result.err(createProblem('quest.qmod.missing-file', { detail: missing.name }));
 
-      return Result.ok({ manifest, inspection });
+      const targets = [...manifest.targets, ...fileCopies.filter(({ name }) => files.has(name))];
+      return Result.ok({ manifest: { ...manifest, targets }, inspection });
    }).finally(zip.close);
 }
 

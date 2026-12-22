@@ -176,8 +176,8 @@ export function createAdbClient(options: AdbClientOptions) {
          : Result.err<number, Problem>(createProblem('android.adb.stat-failed'));
    }
 
-   async function fileExists(serial: string, remotePath: string): Promise<Result<boolean, Problem>> {
-      const checked = await shell(serial, `test -e ${quoteShellArg(remotePath)} && echo yes || echo no`);
+   async function fileExists(serial: string, remotePath: string, kind: 'entry' | 'file' = 'entry'): Promise<Result<boolean, Problem>> {
+      const checked = await shell(serial, `test ${kind === 'file' ? '-f' : '-e'} ${quoteShellArg(remotePath)} && echo yes || echo no`);
       if (Result.isError(checked)) return Result.err<boolean, Problem>(checked.error);
 
       return Result.ok<boolean, Problem>(checked.value.trim().endsWith('yes'));
