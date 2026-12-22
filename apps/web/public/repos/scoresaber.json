@@ -794,6 +794,42 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scoresaber",
+      "identity": "bsquest:scoresaber",
+      "name": "ScoreSaber",
+      "summary": "Competitive Beat Saber rankings, performance points, replays and detailed statistics",
+      "description": "ScoreSaber is the home of competitive Beat Saber, with ranked maps, performance points, replays, detailed statistics and more.\n\nEstablished in May 2018.",
+      "iconUrl": "https://scoresaber.com/ScoreSaber-iOS-Default-1024x1024@1x.png",
+      "category": "leaderboards",
+      "author": "ScoreSaber",
+      "sourceUrl": "https://github.com/ScoreSaber/quest-mod",
+      "issuesUrl": "https://github.com/ScoreSaber/quest-mod/issues",
+      "versions": [
+        {
+          "version": "3.5.5",
+          "gameVersions": ["1.40.8_7379"],
+          "platforms": ["quest"],
+          "downloadUrl": "https://github.com/ScoreSaber/quest-mod/releases/download/v3.5.5/ScoreSaber-1.40.8.qmod",
+          "fileSizeBytes": 5472624,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "ab37095979b399506393e53d2fcfb242d3fdd24c68889934704332a01ddac8bb"
+          }
+        },
+        {
+          "version": "3.5.5",
+          "gameVersions": ["1.45.3_30054"],
+          "platforms": ["quest"],
+          "downloadUrl": "https://github.com/ScoreSaber/quest-mod/releases/download/v3.5.5/ScoreSaber-1.45.3.qmod",
+          "fileSizeBytes": 5279304,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "646fd90e22b5b203b13c38133ba7380c5c80d2509e5ec81cb7f400d0cb7280f5"
+          }
+        }
+      ]
     }
   ]
 }
