@@ -19,6 +19,226 @@
       "issuesUrl": "https://github.com/ScoreSaber/pc-mod/issues",
       "versions": [
         {
+          "version": "3.5.5",
+          "gameVersions": ["1.29.0", "1.29.1"],
+          "platforms": ["universalpc"],
+          "downloadUrl": "https://github.com/ScoreSaber/pc-mod/releases/download/v3.5.5/ScoreSaber-v3.5.5-bs1.29.0-to-1.29.1-4fecd4d.zip",
+          "fileSizeBytes": 1014699,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "8c7400a701c77c21c3da030fafbb0c3c51239cd46ea3e58d4d01a5d8f8e5281b"
+          },
+          "dependencies": [
+            "beatmods:1",
+            "beatmods:96",
+            "beatmods:130",
+            "beatmods:58",
+            "beatmods:194",
+            "beatmods:243"
+          ],
+          "files": [
+            {
+              "path": "Plugins/ScoreSaber.dll",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "d3f492c67f166edd6dc226aaeefdad9516f5f7102f2ddac2ce07a51b87b3c78c"
+              }
+            },
+            {
+              "path": "Plugins/ScoreSaber.pdb",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "e02ea51c42c825ccee68cb7b260ef8f1d5f0667b09c7e44f75a786ead6c731a1"
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.5.5",
+          "gameVersions": ["1.37.1", "1.37.2"],
+          "platforms": ["universalpc"],
+          "downloadUrl": "https://github.com/ScoreSaber/pc-mod/releases/download/v3.5.5/ScoreSaber-v3.5.5-bs1.37.1-to-1.37.2-4fecd4d.zip",
+          "fileSizeBytes": 1013922,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "00e6640706f418554019c6d29ccb17f12e4843b1076b4a33303234c23ad3eb3a"
+          },
+          "dependencies": [
+            "beatmods:1",
+            "beatmods:96",
+            "beatmods:130",
+            "beatmods:58",
+            "beatmods:194",
+            "beatmods:243"
+          ],
+          "files": [
+            {
+              "path": "Plugins/ScoreSaber.dll",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "044269e661aa3f30025ffa06270e1340eeab4b257b98a1bf481c424d801afac6"
+              }
+            },
+            {
+              "path": "Plugins/ScoreSaber.pdb",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "82812d8eee7c0c9bbed900536997dc5fb468359a96a6f600598d020824f7c302"
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.5.5",
+          "gameVersions": ["1.38.0", "1.39.0", "1.39.1"],
+          "platforms": ["universalpc"],
+          "downloadUrl": "https://github.com/ScoreSaber/pc-mod/releases/download/v3.5.5/ScoreSaber-v3.5.5-bs1.38.0-to-1.39.1-4fecd4d.zip",
+          "fileSizeBytes": 1013472,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "f8a8e29834a8a08150478b04da650c8e19e91941716b193a1a287aeb9286ec2f"
+          },
+          "dependencies": [
+            "beatmods:1",
+            "beatmods:96",
+            "beatmods:130",
+            "beatmods:58",
+            "beatmods:194",
+            "beatmods:243"
+          ],
+          "files": [
+            {
+              "path": "Plugins/ScoreSaber.dll",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "574f9192d590d3d59b790618ffc517c1494bd56b7aae0d50f47c296041a115bf"
+              }
+            },
+            {
+              "path": "Plugins/ScoreSaber.pdb",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "95df13d3f03568f114981047500fdf01cfb629ff896650688100a161c3c8a29c"
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.5.5",
+          "gameVersions": [
+            "1.40.0",
+            "1.40.1",
+            "1.40.2",
+            "1.40.3",
+            "1.40.4",
+            "1.40.5",
+            "1.40.6",
+            "1.40.7",
+            "1.40.8"
+          ],
+          "platforms": ["universalpc"],
+          "downloadUrl": "https://github.com/ScoreSaber/pc-mod/releases/download/v3.5.5/ScoreSaber-v3.5.5-bs1.40.0-to-1.40.8-4fecd4d.zip",
+          "fileSizeBytes": 1013074,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "661d61ead6e3aa08495ba9641a1e4099495a48e57dec5abaf6d210f0fb767e02"
+          },
+          "dependencies": [
+            "beatmods:1",
+            "beatmods:96",
+            "beatmods:130",
+            "beatmods:58",
+            "beatmods:194",
+            "beatmods:243"
+          ],
+          "files": [
+            {
+              "path": "Plugins/ScoreSaber.dll",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "25de68b9cfa3b3e35460a1d7bcb638ed7992cd959ff7be99fc0f860b3f0e1a22"
+              }
+            },
+            {
+              "path": "Plugins/ScoreSaber.pdb",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "39219ddd5ae08fba098135a36d2e881054b45e76dcfa4256d530c80a26ac09bd"
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.5.5",
+          "gameVersions": ["1.42.0", "1.42.1", "1.42.2", "1.42.3", "1.43.0", "1.44.0", "1.44.1"],
+          "platforms": ["universalpc"],
+          "downloadUrl": "https://github.com/ScoreSaber/pc-mod/releases/download/v3.5.5/ScoreSaber-v3.5.5-bs1.42.0-to-1.44.1-4fecd4d.zip",
+          "fileSizeBytes": 1012762,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "dece38cdbb46e109dbae44dae08cb4fa1cf80b491d70fde9ee08bea1beafd97a"
+          },
+          "dependencies": [
+            "beatmods:1",
+            "beatmods:96",
+            "beatmods:130",
+            "beatmods:58",
+            "beatmods:194",
+            "beatmods:243"
+          ],
+          "files": [
+            {
+              "path": "Plugins/ScoreSaber.dll",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "3c688c3404b861dbe1045d146514466bb42315de3e455fe39fc222c8894c2786"
+              }
+            },
+            {
+              "path": "Plugins/ScoreSaber.pdb",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "a80bd81ed100ad13e70b0a70ff79eaccfeb6d7aedb039bd2f2697045f92ac766"
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.5.5",
+          "gameVersions": ["1.46.0", "1.47.0"],
+          "platforms": ["universalpc"],
+          "downloadUrl": "https://github.com/ScoreSaber/pc-mod/releases/download/v3.5.5/ScoreSaber-v3.5.5-bs1.46.0-to-1.47.0-4fecd4d.zip",
+          "fileSizeBytes": 1012003,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "e4f2a26052abf5feca8c232c91bd8a6dd1066dab17bb721c58eea628666c9fc7"
+          },
+          "dependencies": [
+            "beatmods:1",
+            "beatmods:96",
+            "beatmods:130",
+            "beatmods:58",
+            "beatmods:194",
+            "beatmods:243"
+          ],
+          "files": [
+            {
+              "path": "Plugins/ScoreSaber.dll",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "c5f875f457d7fdb089d5412b09afd8745e9c75853b09ca8c94dedf19ef958766"
+              }
+            },
+            {
+              "path": "Plugins/ScoreSaber.pdb",
+              "hash": {
+                "algorithm": "sha256",
+                "value": "9e20a607912c2c52c1e5b32f56b72832102224c457913509afefe76d84b73327"
+              }
+            }
+          ]
+        },
+        {
           "version": "3.5.4",
           "gameVersions": ["1.29.0", "1.29.1"],
           "platforms": ["universalpc"],
