@@ -1,6 +1,6 @@
 {
    "name": "encore",
-   "version": "0.2.17",
+   "version": "0.2.18",
    "private": true,
    "description": "A lightweight desktop companion for managing Beat Saber installs, mods and other user generated content",
    "homepage": "https://encore.scoresaber.com",
