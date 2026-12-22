@@ -808,6 +808,28 @@
       "issuesUrl": "https://github.com/ScoreSaber/quest-mod/issues",
       "versions": [
         {
+          "version": "3.5.6",
+          "gameVersions": ["1.40.8_7379"],
+          "platforms": ["quest"],
+          "downloadUrl": "https://github.com/ScoreSaber/quest-mod/releases/download/v3.5.6/ScoreSaber-1.40.8.qmod",
+          "fileSizeBytes": 5479544,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "f4da9a5ee54b44f1677d96610905eb2c80256c80eefeeaeaaec32d23ce512371"
+          }
+        },
+        {
+          "version": "3.5.6",
+          "gameVersions": ["1.45.3_30054"],
+          "platforms": ["quest"],
+          "downloadUrl": "https://github.com/ScoreSaber/quest-mod/releases/download/v3.5.6/ScoreSaber-1.45.3.qmod",
+          "fileSizeBytes": 5285922,
+          "hash": {
+            "algorithm": "sha256",
+            "value": "7e26bc54f1a6243c554003ae2b87ea23a5bb5696a3db296258b55b9df1787ef5"
+          }
+        },
+        {
           "version": "3.5.5",
           "gameVersions": ["1.40.8_7379"],
           "platforms": ["quest"],
