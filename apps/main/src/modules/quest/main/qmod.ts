@@ -105,5 +105,5 @@ export async function inspectQmod(archivePath: string) {
 
 export function dependencySatisfied(version: string, range: string) {
    const parsed = semver.valid(version) ?? semver.coerce(version);
-   return parsed !== null && semver.satisfies(parsed, range, { includePrerelease: true });
+   return parsed !== null && semver.satisfies(parsed, range.replaceAll(',', ' '), { includePrerelease: true });
 }

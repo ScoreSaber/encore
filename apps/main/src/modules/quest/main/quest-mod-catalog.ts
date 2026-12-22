@@ -211,6 +211,19 @@ function toQuestIndexEntries(
       const mod = pick(listing, []);
       if (mod) picked.set(listing.id, mod);
    }
+
+   const coreDependencies = [...picked.values()].filter((mod) => coreMods.has(mod.id)).flatMap((mod) => mod.dependencies);
+   for (const [id, mod] of picked) {
+      if (!mod.isLibrary || !coreMods.has(id)) continue;
+      const requirements = coreDependencies.filter((dependency) => dependency.id === id);
+      const compatible = (candidate: QuestRepoMod) => requirements.every(({ version }) => dependencySatisfied(candidate.version, version));
+      if (compatible(mod)) continue;
+
+      const alternatives = scotland2({ ...globalListing[id], ...versionListing[id] });
+      const replacement = pickLatest(alternatives.filter((candidate) => candidate.isLibrary && compatible(candidate)));
+      if (replacement) picked.set(id, replacement);
+   }
+
    for (let pass = 0; pass < maxResolvePasses; pass++) {
       const ranges = new Map<string, string[]>();
       for (const mod of picked.values()) {
