@@ -42,7 +42,9 @@ export function buildInstallPlan(index: ModIndex, scan: ModScan, selectedIds: st
             continue;
          }
 
-         if (scan.installed.get(dependencyId)?.version === dependency.version) continue;
+         const installed = scan.installed.get(dependencyId);
+         if (installed?.version === dependency.version) continue;
+         if (index.platform === 'quest' && installed && isNewerVersion(installed.version, dependency.version)) continue;
 
          visit(dependencyId, 'dependency', depth + 1);
       }

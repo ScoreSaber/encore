@@ -1228,6 +1228,9 @@
       "quest": {
          "unpatched": "This Beat Saber install isn't patched for modding yet",
          "patchAction": "Patch for mods",
+         "patchVersion": "Beat Saber version",
+         "checkingVersions": "Checking available versions…",
+         "downgradeWarning": "Encore will downgrade Beat Saber to {version}. You may need to download DLC again",
          "patchRetry": "Try again",
          "patching": "Patching Beat Saber... {label}",
          "patchFailed": "Beat Saber couldn't be patched",
@@ -2496,6 +2499,7 @@
             "invalid-version": "The installed Beat Saber version couldn't be read",
             "invalid-core-index": "The Quest core mod version list is invalid",
             "invalid-diff-index": "The Quest downgrade version list is invalid",
+            "version-unavailable": "Beat Saber {version} is no longer available for patching",
             "version-unsupported": "No supported modding version can be reached from Beat Saber {version}",
             "resource-failed": "A file needed for patching couldn't be prepared",
             "resource-empty": "A file needed for patching downloaded empty",

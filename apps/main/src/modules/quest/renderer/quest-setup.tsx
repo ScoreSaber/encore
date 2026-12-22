@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bluetooth, Cable, Check, Download, Wifi, Wrench } from 'lucide-react';
+import { Bluetooth, Cable, Check, Download, Wifi } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ import { questInstallId, questLocalPairingSchema, questWirelessRequestSchema, ty
 import { questBluetooth } from '@/modules/quest/renderer/quest-bluetooth';
 import { QuestBluetoothSetup } from '@/modules/quest/renderer/quest-bluetooth-setup';
 import { onHeadset } from '@/modules/quest/renderer/quest-headset-status';
-import { QuestPatchProgress, useQuestPatch } from '@/modules/quest/renderer/quest-patch-banner';
+import { QuestPatchActions, QuestPatchProgress, useQuestPatch } from '@/modules/quest/renderer/quest-patch-banner';
 import { questStateQueryOptions } from '@/modules/quest/renderer/quest-queries';
 import type { Target, TargetId } from '@/modules/targets/contract';
 import { useTargets } from '@/modules/targets/renderer/use-targets';
@@ -248,10 +248,13 @@ function GameStep({ number, headset }: { number: number; headset: Target }) {
                {questState.data.savedPlayerData ? <p className="text-muted-foreground text-xs">{missing('savedPlayerData')}</p> : null}
             </div>
          ) : (
-            <Button type="button" size="sm" onClick={patch.start}>
-               <Wrench data-icon="inline-start" />
-               {patchLabels(patch.failed ? 'patchRetry' : 'patchAction')}
-            </Button>
+            <QuestPatchActions
+               key={headset.id}
+               targetId={headset.id}
+               installedVersion={game?.version ?? null}
+               failed={patch.failed}
+               start={patch.start}
+            />
          )}
       </SetupStep>
    );

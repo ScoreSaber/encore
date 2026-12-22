@@ -256,10 +256,19 @@ function toQuestIndexEntries(
    return entries;
 }
 
+const releaseSha256ByStaleSha1 = new Map([
+   ['BeatLeader:bb876f94f83eae8f785748c1952867cf7d631d0f', '2def0be4fcfd673a2b307b54ce4e98c38d8b1cecc51b38567aea8e08c1d55bca'],
+   ['christmaseve:e7162ed204e2a3c7368d29d617632cf311fa79a9', '948199e87a500a32d12d05c1e1a65d820a6ad2554242f2b24770cf3a7cbe565d'],
+   ['halloween:7fbdeaabe468d66fa31af0b026655e2d1f058865', '065220dd3a6110015b88049373ee4cadce6f807b01568d1f7d68cde832cfc09b'],
+   ['newyears:06a0de94ee5c0b97e616dfff1b98b7746d0069a2', '72453de0c5c2a1e92113785381ce68f69f9884b07ccfd3d1b6ff6c923a63b44a'],
+   ['seasonalthemes:fd091178085bdfba346ef1529054663be26194fd', '6869d450900f83d813883a400dedf3430335edd86ffde9be6896eb20f3c9f8c4']
+]);
+
 function toEntry(mod: QuestRepoMod, isCore: boolean): ModIndexEntry | null {
    const download = resolveHttpsUrl(mod.download);
    if (Result.isError(download)) return null;
 
+   const releaseHash = mod.hash && releaseSha256ByStaleSha1.get(`${mod.id}:${mod.hash.toLowerCase()}`);
    const cover = mod.cover && URL.canParse(mod.cover) ? new URL(mod.cover) : null;
    if (cover?.hostname === questModRepoHost && cover.protocol === 'http:') cover.protocol = 'https:';
 
@@ -283,7 +292,7 @@ function toEntry(mod: QuestRepoMod, isCore: boolean): ModIndexEntry | null {
       dependencies: mod.dependencies.map((dependency) => modIndexKey(questModSourceId, dependency.id)),
       downloadUrl: download.value.toString(),
       downloadHost: download.value.hostname.toLowerCase(),
-      archiveHash: mod.hash ? { algorithm: 'sha1', value: mod.hash } : null,
+      archiveHash: releaseHash ? { algorithm: 'sha256', value: releaseHash } : mod.hash ? { algorithm: 'sha1', value: mod.hash } : null,
       files: []
    };
 }

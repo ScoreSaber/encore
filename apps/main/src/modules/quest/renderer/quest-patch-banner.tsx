@@ -1,10 +1,11 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Save, Wrench } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/components/utils';
 
 import { createProblem } from '@/lib/errors';
@@ -16,6 +17,8 @@ import { useOperations } from '@/modules/operations/renderer/use-operations';
 import { questInstallId } from '@/modules/quest/contract';
 import { questStateQueryOptions } from '@/modules/quest/renderer/quest-queries';
 import type { TargetId } from '@/modules/targets/contract';
+import { unwrapIpc } from '@/renderer/ipc-result';
+import { targetKey, targetQuery } from '@/renderer/query/api-query';
 
 export function useQuestPatch(targetId: TargetId, onPatched: () => void) {
    const { operations } = useOperations(targetId);
@@ -49,9 +52,72 @@ export function useQuestPatch(targetId: TargetId, onPatched: () => void) {
       }
    }, [flow.operation?.id, operation]);
 
-   const start = () => void flow.start({ kind: 'patch' }, () => window.encore.quest.patch({ targetId }), createProblem('quest.patch.start-failed'));
+   const start = (version: string) =>
+      void flow.start({ kind: 'patch' }, () => window.encore.quest.patch({ targetId, version }), createProblem('quest.patch.start-failed'));
 
    return { operation, patching, failed, error, start };
+}
+
+export function QuestPatchActions({
+   targetId,
+   installedVersion,
+   failed,
+   start
+}: {
+   targetId: TargetId;
+   installedVersion: string | null;
+   failed: boolean;
+   start: (version: string) => void;
+}) {
+   const t = useTranslations('mods.quest');
+   const [selected, setSelected] = useState<string | null>(null);
+   const versions = useQuery({
+      ...targetQuery(targetKey('quest', targetId, 'getPatchVersions', installedVersion), () => window.encore.quest.getPatchVersions({ targetId })),
+      select: unwrapIpc<string[]>
+   });
+
+   if (versions.error) {
+      return (
+         <div className="flex flex-wrap items-center gap-2">
+            <p className="text-destructive text-xs">{versions.error.message}</p>
+            <Button size="sm" variant="outline" disabled={versions.isFetching} onClick={() => void versions.refetch()}>
+               {t('patchRetry')}
+            </Button>
+         </div>
+      );
+   }
+
+   const choices = versions.data ?? [];
+   const version = selected && choices.includes(selected) ? selected : choices[0];
+   const items = choices.map((value) => ({ value, label: value.replace(/_\d+$/, '') }));
+   return (
+      <div className="flex flex-wrap items-center gap-2">
+         {items.length > 1 ? (
+            <Select items={items} value={version} onValueChange={setSelected}>
+               <SelectTrigger size="sm" aria-label={t('patchVersion')}>
+                  <SelectValue />
+               </SelectTrigger>
+               <SelectContent>
+                  <SelectGroup>
+                     {items.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                           {item.label}
+                        </SelectItem>
+                     ))}
+                  </SelectGroup>
+               </SelectContent>
+            </Select>
+         ) : (
+            <span className="text-muted-foreground text-xs">{items[0]?.label ?? t('checkingVersions')}</span>
+         )}
+         <Button type="button" size="sm" disabled={!version} onClick={() => version && start(version)}>
+            {t(failed ? 'patchRetry' : 'patchAction')}
+         </Button>
+         {installedVersion && version && installedVersion !== version ? (
+            <p className="text-muted-foreground basis-full text-xs">{t('downgradeWarning', { version: version.replace(/_\d+$/, '') })}</p>
+         ) : null}
+      </div>
+   );
 }
 
 export function QuestPatchProgress({ operation }: { operation: OperationSnapshot | null }) {
@@ -68,7 +134,8 @@ export function QuestPatchProgress({ operation }: { operation: OperationSnapshot
 export function QuestPatchBanner({ targetId, onPatched }: { targetId: TargetId; onPatched: () => void }) {
    const t = useTranslations('mods.quest');
    const installs = useInstalls(targetId);
-   const uninstalled = installs.snapshot?.installs.some((install) => install.id === questInstallId && install.version === null) ?? false;
+   const game = installs.snapshot?.installs.find((install) => install.id === questInstallId);
+   const uninstalled = game?.version === null;
    const state = useQuery(questStateQueryOptions(targetId));
    const { operation, patching, failed, error, start } = useQuestPatch(targetId, onPatched);
 
@@ -89,9 +156,7 @@ export function QuestPatchBanner({ targetId, onPatched }: { targetId: TargetId; 
                      {t(failed ? 'patchFailed' : uninstalled ? 'reinstallWarning' : 'patchWarning')}
                   </p>
                </div>
-               <Button type="button" size="sm" onClick={start}>
-                  {t(failed ? 'patchRetry' : 'patchAction')}
-               </Button>
+               {game ? <QuestPatchActions key={targetId} targetId={targetId} installedVersion={game.version} failed={failed} start={start} /> : null}
             </div>
          )}
          {error?.message && !patching ? <p className="text-muted-foreground text-xs break-all">{error.message}</p> : null}

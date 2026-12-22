@@ -202,7 +202,8 @@ export function createQuestTarget(options: {
             questApi,
             {
                getState: ({ targetId }) => devices.getState(targetId),
-               patch: ({ targetId }) => options.patching.patchInstall({ targetId }),
+               getPatchVersions: ({ targetId }) => options.patching.getPatchVersions(targetId),
+               patch: options.patching.patchInstall,
                unmod: unmodding.unmod,
                stopGame: ({ targetId }) => launch.stop(targetId)
             },

@@ -19,7 +19,7 @@ const qmodId = z
    .string()
    .min(1)
    .max(120)
-   .regex(/^[\w.-]+$/);
+   .regex(/^[\w.+-]+$/);
 
 const qmodManifestSchema = z
    .object({

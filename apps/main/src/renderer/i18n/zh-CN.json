@@ -1228,6 +1228,9 @@
       "quest": {
          "unpatched": "这个 Beat Saber 还没打补丁，暂时不能装 Mod",
          "patchAction": "打补丁以支持 Mod",
+         "patchVersion": "",
+         "checkingVersions": "",
+         "downgradeWarning": "",
          "patchRetry": "重试",
          "patching": "正在给 Beat Saber 打补丁... {label}",
          "patchFailed": "无法给 Beat Saber 打补丁",
@@ -2496,6 +2499,7 @@
             "invalid-version": "无法读取已安装的 Beat Saber 版本",
             "invalid-core-index": "Quest 核心 Mod 版本列表无效",
             "invalid-diff-index": "Quest 降级版本列表无效",
+            "version-unavailable": "",
             "version-unsupported": "从 Beat Saber {version} 无法切换到任何支持 Mod 的版本",
             "resource-failed": "无法准备打补丁所需的文件",
             "resource-empty": "打补丁所需的文件下载后为空",

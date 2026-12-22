@@ -6,7 +6,7 @@ import { removeQuietly } from '@/lib/filesystem/path';
 import { translate } from '@/lib/messages';
 import type { OperationProgress, OperationSnapshot } from '@/modules/operations/contract';
 import type { OperationRegistry } from '@/modules/operations/main/operation-registry';
-import { beatSaberPackageId, questInstallId } from '@/modules/quest/contract';
+import { beatSaberPackageId, questInstallId, type QuestPatchRequest } from '@/modules/quest/contract';
 import { readApkVersion, rewriteApk } from '@/modules/quest/main/quest-apk-patch';
 import type { QuestConnection, QuestDeviceService } from '@/modules/quest/main/quest-device-service';
 import { createQuestDowngrade, type QuestDowngrade } from '@/modules/quest/main/quest-downgrade';
@@ -37,7 +37,7 @@ import {
 } from '@/modules/quest/main/quest-paths';
 import { archiveSavedPlayerData } from '@/modules/quest/main/quest-player-data';
 import { createQuestVersionCatalog, type QuestVersionCatalog } from '@/modules/quest/main/quest-version-catalog';
-import type { TargetId } from '@/modules/targets/contract';
+import type { TargetId, TargetRequest } from '@/modules/targets/contract';
 
 import { chmod, copyFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -92,7 +92,17 @@ export function createQuestPatchService(options: QuestPatchServiceOptions) {
    const versionCatalog = options.versionCatalog ?? createQuestVersionCatalog();
    const downgrade = options.downgrade ?? createQuestDowngrade({ cacheRoot: join(options.dataPath, 'quest', 'downgrade') });
 
-   async function patchInstall(request: { targetId: TargetId }): Promise<Result<OperationSnapshot, Problem>> {
+   async function getPatchVersions(targetId: TargetId) {
+      return Result.gen(async function* () {
+         const connection = yield* options.devices.getConnection(targetId);
+         const version = connection.gameVersion ?? (yield* Result.await(readBackupState(connection))).version;
+         if (!version) return Result.err(createProblem('quest.patch.version-missing'));
+         const plans = yield* Result.await(versionCatalog.plans(version));
+         return Result.ok(plans.map((plan) => plan.version));
+      });
+   }
+
+   async function patchInstall(request: TargetRequest<QuestPatchRequest>): Promise<Result<OperationSnapshot, Problem>> {
       const connection = options.devices.getConnection(request.targetId);
       if (Result.isError(connection)) return Result.err(connection.error);
 
@@ -118,30 +128,36 @@ export function createQuestPatchService(options: QuestPatchServiceOptions) {
                progress: progressFor('preparing', translate('quest.operations.patchSteps.preparing')),
                metadata: { installId: questInstallId, gameVersion }
             },
-            (operationId, signal) => runPatch(operationId, request.targetId, connection.value, signal),
+            (operationId, signal) => runPatch(operationId, request, connection.value, signal),
             job.value
          )
       );
    }
 
-   async function runPatch(operationId: string, targetId: TargetId, connection: QuestConnection, signal: AbortSignal) {
+   async function runPatch(operationId: string, request: TargetRequest<QuestPatchRequest>, connection: QuestConnection, signal: AbortSignal) {
       const staging = await Result.tryPromise({
          try: () => mkdtemp(join(options.stagingRoot ?? tmpdir(), 'encore-patch-')),
          catch: (cause) => createProblem('quest.patch.staging-failed', { cause })
       });
       if (Result.isError(staging)) return options.operations.fail(operationId, staging.error);
 
-      const patched = await patchDevice(operationId, targetId, connection, staging.value, signal);
+      const patched = await patchDevice(operationId, request, connection, staging.value, signal);
 
       await removeQuietly(staging.value);
       await Result.tryPromise(() => options.devices.refresh());
 
       if (signal.aborted && !patched.committed) return;
       if (Result.isError(patched.result)) options.operations.fail(operationId, patched.result.error);
-      else options.operations.complete(operationId, { targetId, installId: questInstallId, ...patched.result.value });
+      else options.operations.complete(operationId, { targetId: request.targetId, installId: questInstallId, ...patched.result.value });
    }
 
-   async function patchDevice(operationId: string, targetId: TargetId, connection: QuestConnection, staging: string, signal: AbortSignal) {
+   async function patchDevice(
+      operationId: string,
+      { targetId, version: requestedVersion }: TargetRequest<QuestPatchRequest>,
+      connection: QuestConnection,
+      staging: string,
+      signal: AbortSignal
+   ) {
       const { client, serial } = connection;
       type PatchPhase = { status: 'preparing' } | { status: 'committed'; recover: ((failure: Problem) => Promise<Problem>) | null };
       let phase: PatchPhase = { status: 'preparing' };
@@ -185,11 +201,14 @@ export function createQuestPatchService(options: QuestPatchServiceOptions) {
                if (sdk === null) return Result.err(createProblem('quest.patch.sdk-unknown'));
                const legacyDevice = sdk < scopedStorageSdk;
 
+               const plans = yield* Result.await(versionCatalog.plans(version, !!requestedVersion && requestedVersion !== version));
+               const plan = requestedVersion ? plans.find((candidate) => candidate.version === requestedVersion) : plans[0];
+               if (!plan) return Result.err(createProblem('quest.patch.version-unavailable', { version: requestedVersion ?? version }));
+
                const key = yield* Result.await(loadApkSigningKey(signingKeyPath));
                if (installedApk) yield* Result.await(client.forceStop(serial, beatSaberPackageId));
 
                yield* step('downloading', translate('quest.operations.patchSteps.downloading'));
-               const plan = yield* Result.await(versionCatalog.plan(version));
                const libMain = yield* Result.await(resources.libMainLoader(signal));
                const scotland2 = yield* Result.await(resources.scotland2(signal));
                const libUnity = yield* Result.await(resources.unstrippedUnity(plan.version, signal));
@@ -290,7 +309,7 @@ export function createQuestPatchService(options: QuestPatchServiceOptions) {
       return { committed, result: pipeline };
    }
 
-   return { patchInstall };
+   return { getPatchVersions, patchInstall };
 }
 
 function grantStoragePermissions(connection: QuestConnection, sdk: number) {
