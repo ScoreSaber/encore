@@ -402,7 +402,9 @@ function composeEncore(log: AppLogWriter) {
       platform: process.platform,
       packaged: app.isPackaged,
       configPath: process.env.FLATPAK_ID ? join(homePath, '.config') : app.getPath('appData'),
-      command: process.env.FLATPAK_ID ? `flatpak run ${process.env.FLATPAK_ID}` : `"${process.env.APPIMAGE ?? process.execPath}"`
+      command: process.env.FLATPAK_ID
+         ? `flatpak run ${process.env.FLATPAK_ID}`
+         : `"${process.env.APPIMAGE ?? process.env.ENCORE_EXECUTABLE ?? process.execPath}"`
    });
    let hasTray = false;
    type QuitState = { status: 'running' } | { status: 'confirming' } | { status: 'waiting'; unsubscribe: () => void } | { status: 'tearing-down' };
