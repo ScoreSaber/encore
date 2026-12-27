@@ -7,7 +7,7 @@ import { createProblem, type Problem } from '@/lib/errors';
 import { pathExistsSafely, removeQuietly } from '@/lib/filesystem/path';
 import { combineSignals, discardBody, fetchHttps } from '@/lib/http/fetch';
 import { bytesProgress, throttleReports } from '@/lib/progress';
-import { arm64Pins } from '@/modules/arm64/main/arm64-pins';
+import { arm64Pins, type UnityPins } from '@/modules/arm64/main/arm64-pins';
 import type { OperationProgress } from '@/modules/operations/contract';
 
 import { createHash, verify } from 'node:crypto';
@@ -18,17 +18,20 @@ import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 
 const runtimeTimeoutMs = 20_000;
+const unityPlayerDirectory = 'Variations/win_arm64_player_nondevelopment_mono/';
+const unityOpenXREntry = 'package/Runtime/universalwindows/arm64/UnityOpenXR.dll';
+const unityOpenXRTarget = 'Beat Saber_Data/Plugins/ARM64/UnityOpenXR.dll';
 
 type AssetOptions = { cacheRoot: string; signal: AbortSignal; onProgress: (progress: OperationProgress) => void };
 
 export type Arm64Assets = { unity: string; runtime: string };
 
-export async function ensureArm64Assets(proton: string, options: AssetOptions): Promise<Result<Arm64Assets | null, Problem>> {
+export async function ensureArm64Assets(proton: string, unityPins: UnityPins, options: AssetOptions): Promise<Result<Arm64Assets | null, Problem>> {
    return Result.gen(async function* () {
       const runtime = yield* Result.await(ensureRuntime(proton, options));
       if (!runtime) return Result.ok(null);
 
-      const unity = yield* Result.await(ensureUnity(options));
+      const unity = yield* Result.await(ensureUnity(unityPins, options));
       return Result.ok({ unity, runtime });
    });
 }
@@ -53,18 +56,21 @@ async function ensureRuntime(proton: string, { cacheRoot, signal }: AssetOptions
    });
 }
 
-async function ensureUnity(options: AssetOptions): Promise<Result<string, Problem>> {
-   const directory = join(options.cacheRoot, `unity-${arm64Pins.unityVersion}`);
+async function ensureUnity(pins: UnityPins, options: AssetOptions): Promise<Result<string, Problem>> {
+   const directory = join(options.cacheRoot, `unity-${pins.version}`);
    if (await pathExistsSafely(directory)) return Result.ok(directory);
 
    return publish(directory, async (staging) => {
-      const player = await fetchUnityPlayer(staging, options);
-      return Result.isError(player) ? player : fetchUnityOpenXR(staging, options.signal);
+      const player = await fetchUnityPlayer(pins.player, staging, options);
+      return Result.isError(player) ? player : fetchUnityOpenXR(pins.openXR, staging, options.signal);
    });
 }
 
-async function fetchUnityPlayer(staging: string, { signal, onProgress }: AssetOptions): Promise<Result<void, Problem>> {
-   const { url, range, directory, files } = arm64Pins.unityPlayer;
+async function fetchUnityPlayer(
+   { url, range, files }: UnityPins['player'],
+   staging: string,
+   { signal, onProgress }: AssetOptions
+): Promise<Result<void, Problem>> {
    const response = await request(url, signal, { Range: range });
    if (!response?.body) return downloadFailed(url);
 
@@ -74,7 +80,7 @@ async function fetchUnityPlayer(staging: string, { signal, onProgress }: AssetOp
    const body = readBody(response.body, (received) => report(bytesProgress('arm64-download', received, total)));
    void pipeline(Readable.from(body), payload).catch(() => undefined);
 
-   const pinned = new Map(Object.entries(files).map(([name, pin]) => [`${directory}${name}`, pin]));
+   const pinned = new Map(Object.entries(files).map(([name, pin]) => [`${unityPlayerDirectory}${name}`, pin]));
    try {
       for await (const file of readCpioFiles(payload)) {
          const pin = pinned.get(file.name);
@@ -93,22 +99,21 @@ async function fetchUnityPlayer(staging: string, { signal, onProgress }: AssetOp
    }
 }
 
-async function fetchUnityOpenXR(staging: string, signal: AbortSignal): Promise<Result<void, Problem>> {
-   const { url, entry, target, patches, sha256 } = arm64Pins.unityOpenXR;
+async function fetchUnityOpenXR({ url, patches, sha256 }: UnityPins['openXR'], staging: string, signal: AbortSignal): Promise<Result<void, Problem>> {
    const archive = await download(url, signal);
    if (!archive) return downloadFailed(url);
 
    for (const { name, data } of readTarGzFiles(archive)) {
-      if (name !== entry) continue;
+      if (name !== unityOpenXREntry) continue;
 
       const dll = Buffer.from(data);
       for (const { offset, from, to } of patches) dll.fill(0, offset, offset + from.length).write(to, offset, 'latin1');
       if (createHash('sha256').update(dll).digest('hex') !== sha256) break;
 
-      await writeAsset(join(staging, target), dll);
+      await writeAsset(join(staging, unityOpenXRTarget), dll);
       return Result.ok();
    }
-   return verifyFailed(entry);
+   return verifyFailed(unityOpenXREntry);
 }
 
 async function publish(directory: string, fill: (staging: string) => Promise<Result<void, Problem>>): Promise<Result<string, Problem>> {

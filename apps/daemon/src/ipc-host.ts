@@ -133,7 +133,7 @@ export function createEncoreIpcHost(options: {
    const appInfo: AppInfo = {
       name: 'Encore',
       version: appVersion,
-      release: { channel: 'alpha', version: appVersion, label: `alpha ${appVersion}`, source: 'release' },
+      displayVersion: appVersion,
       packaging: { packaged: true, format: 'unknown', selfUpdates: false, protocols: [], fileAssociations: [] },
       platform: options.platform,
       arch: process.arch,

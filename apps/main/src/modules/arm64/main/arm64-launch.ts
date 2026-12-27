@@ -30,11 +30,13 @@ export function createArm64Launch({ cacheRoot }: { cacheRoot: string }) {
       return Result.gen(async function* () {
          yield* Result.await(undoOtherToolConversion(installPath));
 
-         const supported = input.preferNative && (await readUnityVersion(installPath)) === arm64Pins.unityVersion;
-         const proton = supported ? await readProtonVersion(protonBinaryPath) : null;
-         const assets = proton
-            ? yield* Result.await(ensureArm64Assets(proton, { cacheRoot, signal: input.signal, onProgress: input.onProgress }))
-            : null;
+         const unityVersion = input.preferNative ? await readUnityVersion(installPath) : null;
+         const unityPins = arm64Pins.unity.find((pins) => pins.version === unityVersion);
+         const proton = unityPins ? await readProtonVersion(protonBinaryPath) : null;
+         const assets =
+            unityPins && proton
+               ? yield* Result.await(ensureArm64Assets(proton, unityPins, { cacheRoot, signal: input.signal, onProgress: input.onProgress }))
+               : null;
 
          if (!assets) {
             yield* Result.await(leaveNative(installPath));

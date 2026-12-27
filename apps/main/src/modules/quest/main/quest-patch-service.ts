@@ -25,7 +25,7 @@ import {
    restoreRuntimeMods,
    writeBackupFile
 } from '@/modules/quest/main/quest-patch-backup';
-import { createQuestPatchResources, type QuestPatchResources } from '@/modules/quest/main/quest-patch-resources';
+import { createQuestPatchResources, scotland2VersionFor, type QuestPatchResources } from '@/modules/quest/main/quest-patch-resources';
 import {
    questBackup,
    questDataKeeperPlayerDataPath,
@@ -210,7 +210,8 @@ export function createQuestPatchService(options: QuestPatchServiceOptions) {
 
                yield* step('downloading', translate('quest.operations.patchSteps.downloading'));
                const libMain = yield* Result.await(resources.libMainLoader(signal));
-               const scotland2 = yield* Result.await(resources.scotland2(signal));
+               const scotland2Version = scotland2VersionFor(plan.version);
+               const scotland2 = yield* Result.await(resources.scotland2(scotland2Version, signal));
                const libUnity = yield* Result.await(resources.unstrippedUnity(plan.version, signal));
                const libOvrPlatformLoader = legacyDevice ? yield* Result.await(resources.legacyOvrPlatformLoader(signal)) : null;
 
@@ -264,6 +265,7 @@ export function createQuestPatchService(options: QuestPatchServiceOptions) {
                      libMain,
                      libUnity,
                      libOvrPlatformLoader,
+                     scotland2Version,
                      legacyDevice,
                      appVersion: options.appVersion,
                      key,

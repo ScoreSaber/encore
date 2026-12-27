@@ -1,12 +1,6 @@
 {
    "app": {
       "name": "Encore",
-      "alphaWarning": {
-         "title": "Alpha warning",
-         "body": "Encore is currently in alpha. Bugs are to be expected and may cause your puter to explode (and all ur friends in it)\r\n\r\n Last chance to turn back, wanna continue?",
-         "quit": "Get me outa here",
-         "accept": "I understand, less go"
-      },
       "restart": "Restart Encore",
       "quitBlocked": {
          "message": "{title} is still running",

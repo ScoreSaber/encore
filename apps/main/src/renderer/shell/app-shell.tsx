@@ -15,7 +15,6 @@ import { Separator } from '@/components/ui/separator';
 import { Toaster } from '@/components/ui/sonner';
 import { cn } from '@/components/utils';
 
-import { AlphaWarningDialog } from '@/modules/app/renderer/alpha-warning-dialog';
 import { appInfoQueryOptions } from '@/modules/app/renderer/app-queries';
 import { Onboarding } from '@/modules/app/renderer/onboarding';
 import { AddInstallDialog } from '@/modules/downloads/renderer/add-install-dialog';
@@ -96,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="min-w-0">
                      <div className="truncate text-sm font-semibold">{app('name')}</div>
                      <div className="flex min-w-0 items-center gap-1.5">
-                        <div className="text-muted-foreground min-w-0 truncate text-xs">{appInfo.data?.release.label ?? common('loading')}</div>
+                        <div className="text-muted-foreground min-w-0 truncate text-xs">{appInfo.data?.displayVersion ?? common('loading')}</div>
                         {desktop ? <SidebarUpdateButton /> : null}
                      </div>
                   </div>
@@ -276,7 +275,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
          <ModelLinkDialog />
          <ModRepositoryLinkDialog />
          <PlaylistLinkDialog />
-         <AlphaWarningDialog />
          <ImportInstallDialog importer={importer} />
          {importer.dialog}
          <AddInstallDialog downloader={downloader} importer={importer} onQuest={() => setQuestSetupOpen(true)} />

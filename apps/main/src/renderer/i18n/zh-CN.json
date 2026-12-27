@@ -1,12 +1,6 @@
 {
    "app": {
       "name": "Encore",
-      "alphaWarning": {
-         "title": "Alpha 警告",
-         "body": "Encore 目前仍处于 Alpha 阶段。Bug 在所难免，还可能让你的电脑原地爆炸（连同里面的小伙伴们一起）\r\n\r\n这是最后的反悔机会，确定要继续吗？",
-         "quit": "快放我出去",
-         "accept": "我懂，冲！"
-      },
       "restart": "重启 Encore",
       "quitBlocked": {
          "message": "“{title}”仍在进行中",

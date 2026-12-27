@@ -10,6 +10,5 @@ export const appIpc = defineIpc('app', {
    getInfo: request().returns<AppInfo>(),
    openLink: request(externalLinkRequestSchema).returns<ExternalLinkResult>(),
    choosePath: request(pathChoiceRequestSchema).returns<PathChoice>(),
-   hasTray: request().returns<boolean>(),
-   quit: request()
+   hasTray: request().returns<boolean>()
 });

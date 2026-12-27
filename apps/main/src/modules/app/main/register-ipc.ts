@@ -5,7 +5,7 @@ import { defineIpcHandlers } from '@/ipc/host';
 import { evaluateHttpsUrl, openUrl } from '@/lib/security/external-url';
 import type { AppInfo, PathChoice, PathChoiceRequest } from '@/modules/app/contract';
 import { appIpc } from '@/modules/app/ipc';
-import { getEncoreReleaseInfo } from '@/modules/app/main/version';
+import { readDevelopmentVersion } from '@/modules/app/main/version';
 import { createAppPackaging } from '@/packaging';
 
 export function createAppIpcModule(options: { trayHost: Promise<boolean> }) {
@@ -20,10 +20,6 @@ export function createAppIpcModule(options: { trayHost: Promise<boolean> }) {
          const decision = await openUrl(evaluateHttpsUrl(request.url), (url) => shell.openExternal(url));
 
          return { status: decision.allowed ? 'opened' : 'blocked' };
-      },
-      quit: () => {
-         app.quit();
-         return undefined;
       }
    });
 }
@@ -41,16 +37,11 @@ async function choosePath(event: IpcMainInvokeEvent, request: PathChoiceRequest)
 
 export function createAppInfo(): AppInfo {
    const appVersion = app.getVersion();
-   const release = getEncoreReleaseInfo({
-      appVersion,
-      isPackaged: app.isPackaged,
-      cwd: process.cwd()
-   });
 
    return {
       name: app.getName(),
       version: appVersion,
-      release,
+      displayVersion: app.isPackaged ? appVersion : readDevelopmentVersion(appVersion),
       packaging: createAppPackaging({ packaged: app.isPackaged, platform: process.platform, env: process.env }),
       platform: process.platform,
       arch: process.arch,
