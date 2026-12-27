@@ -1,6 +1,7 @@
 import type { AbstractIntlMessages } from 'use-intl/core';
 
 import en from './en.json';
+import ru from './ru.json';
 import zhCN from './zh-CN.json';
 
 export type Messages = typeof en;
@@ -22,5 +23,6 @@ function withEnglishFallback(translations: Messages) {
 
 export const messagesByLocale = {
    en,
+   ru: withEnglishFallback(ru),
    'zh-CN': withEnglishFallback(zhCN)
 };
