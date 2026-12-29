@@ -19,6 +19,7 @@ import {
    type ModIndexEntry,
    type RepositoryModEntries
 } from '@/modules/mods/main/mod-index';
+import type { ModRepositoryService } from '@/modules/mods/main/repo-service';
 import type { AppLogWriter } from '@/modules/support/main/app-log';
 
 const ttlMs = 10 * 60 * 1000;
@@ -26,22 +27,18 @@ const maxHashLookups = 80;
 const maxCachedCatalogs = 4;
 const maxCachedHashLookups = maxHashLookups * 2;
 const catalogCacheValueSchema = z.object({ entries: z.array(beatModsEntrySchema), fetchedAt: z.int().nonnegative() });
+type CachedCatalog = z.infer<typeof catalogCacheValueSchema>;
 
 type ModCatalogRequest = {
    gameVersion: string;
    platform: ModPlatform;
 };
 
-type ModRepositoryEntries = {
-   listEntries: (request: ModCatalogRequest) => Promise<RepositoryModEntries>;
-   isBeatModsEnabled: () => Promise<boolean>;
-};
-
 type ModCatalogOptions = {
    dataPath: string;
    log: AppLogWriter;
    api?: BeatModsApi;
-   repositories: ModRepositoryEntries;
+   repositories: Pick<ModRepositoryService, 'listEntries' | 'isBeatModsEnabled'>;
 };
 
 type ModHashMatch = {
@@ -53,8 +50,8 @@ export type ModCatalogService = ReturnType<typeof createModCatalogService>;
 
 export function createModCatalogService(options: ModCatalogOptions) {
    const api = options.api ?? createBeatModsApi();
-   const catalogs = new Map<string, { entries: BeatModsEntry[]; fetchedAt: number }>();
-   const refreshes = new Map<string, Promise<Result<ModIndex, BeatModsProblem>>>();
+   const catalogs = new Map<string, CachedCatalog>();
+   const refreshes = new Map<string, Promise<Result<CachedCatalog, BeatModsProblem>>>();
    const hashLookups = new Map<string, ModHashMatch | null>();
    const hashInFlight = new Map<string, Promise<ModHashMatch | null>>();
    const persisted = createPersistentCache({
@@ -74,17 +71,28 @@ export function createModCatalogService(options: ModCatalogOptions) {
       let cached = readRecent(catalogs, key);
       if (!cached) {
          const stored = await persisted.get(key);
-         if (!stored?.entries.every(({ version }) => supportsGameVersion(version, request.gameVersion))) return refresh(request);
+         if (!stored?.entries.every(({ version }) => supportsGameVersion(version, request.gameVersion))) return refresh(request, false);
 
          cached = stored;
          setRecent(catalogs, key, stored, maxCachedCatalogs);
       }
 
-      if (Date.now() - cached.fetchedAt >= ttlMs) void refresh(request);
+      if (Date.now() - cached.fetchedAt >= ttlMs) void refreshBeatMods(request);
       return compose(request, cached.entries, 'cache', cached.fetchedAt);
    }
 
-   function refresh(request: ModCatalogRequest): Promise<Result<ModIndex, BeatModsProblem>> {
+   async function refresh(request: ModCatalogRequest, refreshOfficial = true): Promise<Result<ModIndex, BeatModsProblem>> {
+      if (!(await options.repositories.isBeatModsEnabled())) {
+         return build(request, [], [], 'remote', Date.now(), await options.repositories.listEntries(request, { refreshOfficial }));
+      }
+
+      const [listed, repositories] = await Promise.all([refreshBeatMods(request), options.repositories.listEntries(request, { refreshOfficial })]);
+      if (Result.isError(listed)) return Result.err(listed.error);
+
+      return compose(request, listed.value.entries, 'remote', listed.value.fetchedAt, repositories);
+   }
+
+   function refreshBeatMods(request: ModCatalogRequest): Promise<Result<CachedCatalog, BeatModsProblem>> {
       const key = `${request.platform}::${request.gameVersion}`;
       const pending = refreshes.get(key);
       if (pending) return pending;
@@ -97,19 +105,18 @@ export function createModCatalogService(options: ModCatalogOptions) {
       return started;
    }
 
-   async function runRefresh(request: ModCatalogRequest, key: string): Promise<Result<ModIndex, BeatModsProblem>> {
-      if (!(await options.repositories.isBeatModsEnabled())) return build(request, [], [], 'remote', Date.now());
-
-      const [listed, repositories] = await Promise.all([api.listMods(request), options.repositories.listEntries(request)]);
+   async function runRefresh(request: ModCatalogRequest, key: string): Promise<Result<CachedCatalog, BeatModsProblem>> {
+      const listed = await api.listMods(request);
       if (Result.isError(listed)) return Result.err(listed.error);
 
       const fetchedAt = Date.now();
-      setRecent(catalogs, key, { entries: listed.value, fetchedAt }, maxCachedCatalogs);
-      await persisted.set(key, { entries: listed.value, fetchedAt });
+      const cached = { entries: listed.value, fetchedAt };
+      setRecent(catalogs, key, cached, maxCachedCatalogs);
+      await persisted.set(key, cached);
       lookupBudget = maxHashLookups;
       budgetResetAt = fetchedAt + ttlMs;
 
-      return compose(request, listed.value, 'remote', fetchedAt, repositories);
+      return Result.ok(cached);
    }
 
    async function compose(

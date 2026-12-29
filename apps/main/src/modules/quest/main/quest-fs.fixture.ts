@@ -76,7 +76,7 @@ export function createFakeQuestFs(input: { apk?: Buffer } = {}) {
       listFiles: async (_serial, remoteDirectory) => ok(childNames(remoteDirectory)),
       listModified: async (_serial, remoteDirectory) => ok(childNames(remoteDirectory).map((name) => ({ name, modifiedAt: 1_000 }))),
       modifiedAt: async () => ok(1_000),
-      fileExists: async (_serial, remotePath) => ok(files.has(remotePath) || dirs.has(remotePath) || under(remotePath).length > 0),
+      fileExists: async (_serial, remotePath, kind) => ok(files.has(remotePath) || (kind !== 'file' && isDirectory(remotePath))),
       readTextFile: async (_serial, remotePath) => {
          const found = files.get(remotePath);
          return found ? ok(found.toString('utf8')) : Result.err<string, Problem>({ code: 'android.adb.failed', message: 'no such file' });

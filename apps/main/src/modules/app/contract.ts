@@ -1,12 +1,5 @@
 import { z } from 'zod';
 
-export type EncoreReleaseInfo = {
-   channel: 'alpha';
-   version: string;
-   label: string;
-   source: 'release' | 'commit' | 'fallback';
-};
-
 export type PackageFormat = 'appimage' | 'development' | 'flatpak' | 'linux-package' | 'macos' | 'nsis' | 'unknown';
 
 export type AppPackaging = {
@@ -21,7 +14,7 @@ export type AppPackaging = {
 export type AppInfo = {
    name: string;
    version: string;
-   release: EncoreReleaseInfo;
+   displayVersion: string;
    packaging: AppPackaging;
    platform: NodeJS.Platform;
    arch: string;

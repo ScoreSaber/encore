@@ -22,7 +22,7 @@ describe('Quest downgrade planning', () => {
                      : [{ from_version: storeVersion, to_version: supportedVersion, apk_diff: apkDiff, obb_diffs: [file] }]
                )
          });
-         expect(await catalog.plan(storeVersion)).toMatchObject({ status: 'error', error: { code: 'quest.patch.invalid-diff-index' } });
+         expect(await catalog.plans(storeVersion)).toMatchObject({ status: 'error', error: { code: 'quest.patch.invalid-diff-index' } });
       }
    });
 });

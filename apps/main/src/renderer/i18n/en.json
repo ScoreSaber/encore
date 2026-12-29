@@ -1,12 +1,6 @@
 {
    "app": {
       "name": "Encore",
-      "alphaWarning": {
-         "title": "Alpha warning",
-         "body": "Encore is currently in alpha. Bugs are to be expected and may cause your puter to explode (and all ur friends in it)\r\n\r\n Last chance to turn back, wanna continue?",
-         "quit": "Get me outa here",
-         "accept": "I understand, less go"
-      },
       "restart": "Restart Encore",
       "quitBlocked": {
          "message": "{title} is still running",
@@ -1228,6 +1222,9 @@
       "quest": {
          "unpatched": "This Beat Saber install isn't patched for modding yet",
          "patchAction": "Patch for mods",
+         "patchVersion": "Beat Saber version",
+         "checkingVersions": "Checking available versions…",
+         "downgradeWarning": "Encore will downgrade Beat Saber to {version}. You may need to download DLC again",
          "patchRetry": "Try again",
          "patching": "Patching Beat Saber... {label}",
          "patchFailed": "Beat Saber couldn't be patched",
@@ -2496,6 +2493,7 @@
             "invalid-version": "The installed Beat Saber version couldn't be read",
             "invalid-core-index": "The Quest core mod version list is invalid",
             "invalid-diff-index": "The Quest downgrade version list is invalid",
+            "version-unavailable": "Beat Saber {version} is no longer available for patching",
             "version-unsupported": "No supported modding version can be reached from Beat Saber {version}",
             "resource-failed": "A file needed for patching couldn't be prepared",
             "resource-empty": "A file needed for patching downloaded empty",

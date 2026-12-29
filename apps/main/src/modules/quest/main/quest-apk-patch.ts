@@ -5,7 +5,6 @@ import { signApkV2, type ApkSigningKey } from '@/lib/android/apk-signing';
 import { parseAxml, serializeAxml } from '@/lib/android/axml';
 import { createProblem, type Problem } from '@/lib/errors';
 import { applyModdingManifestPatch, readManifestVersionName } from '@/modules/quest/main/android-manifest';
-import { scotland2Version } from '@/modules/quest/main/quest-patch-resources';
 
 import { readFile } from 'node:fs/promises';
 
@@ -23,6 +22,7 @@ export function rewriteApk(
       libMain: string;
       libUnity: string | null;
       libOvrPlatformLoader: string | null;
+      scotland2Version: string;
       legacyDevice: boolean;
       appVersion: string;
       key: ApkSigningKey;
@@ -45,7 +45,7 @@ export function rewriteApk(
                         patcher_name: 'Encore',
                         patcher_version: contents.appVersion,
                         modloader_name: 'Scotland2',
-                        modloader_version: scotland2Version
+                        modloader_version: contents.scotland2Version
                      },
                      null,
                      2

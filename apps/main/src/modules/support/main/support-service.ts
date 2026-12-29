@@ -111,7 +111,7 @@ function describeApp(generatedAt: string, info: AppInfo) {
    return [
       '# Encore diagnostics',
       `generated: ${generatedAt}`,
-      `app: ${info.name} ${info.version} (${info.release.label})`,
+      `app: ${info.name} ${info.displayVersion}`,
       `platform: ${info.platform} ${info.arch}`,
       `electron: ${info.electron}, node: ${info.node}`
    ].join('\n');

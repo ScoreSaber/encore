@@ -5,7 +5,7 @@ import { createProblem, type Problem } from '@/lib/errors';
 import { beatSaberExecutablePath } from '@/modules/installs/main/beat-saber-files';
 import type { ProtonLaunchPlan } from '@/modules/launch/contract';
 import { buildProtonCommand, buildProtonEnv } from '@/modules/launch/main/launch-options';
-import { bsipaLoaderName, bsipaPatcherName } from '@/modules/mods/main/mod-paths';
+import { bsipaPatcherName } from '@/modules/mods/main/mod-paths';
 
 import { execFile } from 'node:child_process';
 import { access, copyFile, open, rm } from 'node:fs/promises';
@@ -40,10 +40,6 @@ export function createModPatcher(options: ModPatcherOptions = {}) {
    async function canPatch() {
       if (platform === 'win32') return true;
       return proton ? Result.isOk(await proton()) : false;
-   }
-
-   async function isPatched(installPath: string) {
-      return fileExists(join(installPath, bsipaLoaderName));
    }
 
    async function hasPatcher(installPath: string) {
@@ -87,7 +83,7 @@ export function createModPatcher(options: ModPatcherOptions = {}) {
       });
    }
 
-   return { supported, canPatch, isPatched, hasPatcher, patch, revert };
+   return { supported, canPatch, hasPatcher, patch, revert };
 }
 
 async function thirtyTwoBitCopy(installPath: string, executablePath: string) {

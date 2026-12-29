@@ -84,7 +84,13 @@ describe('quest patching', () => {
 
    test('recovers the original game and assets when downgrading fails after uninstall', async () => {
       const harness = createHarness({
-         versionCatalog: { plan: async (installedVersion) => Result.ok({ installedVersion, version: '1.39.0', downgrade: true, diffSequence: [] }) },
+         versionCatalog: {
+            plans: async (installedVersion) =>
+               Result.ok([
+                  { installedVersion, version: installedVersion, downgrade: false, diffSequence: [] },
+                  { installedVersion, version: '1.39.0', downgrade: true, diffSequence: [] }
+               ])
+         },
          downgrade: {
             prepare: async () =>
                Result.ok({
@@ -97,7 +103,7 @@ describe('quest patching', () => {
       });
       harness.remote.files.set(obbPath, Buffer.from('newer-game-assets'));
 
-      const finished = await harness.run(await harness.service.patchInstall({ targetId }));
+      const finished = await harness.run(await harness.service.patchInstall({ targetId, version: '1.39.0' }));
 
       expect(finished.status).toBe('failed');
       expect(finished.error?.details).toMatchObject({ recovery: 'restored' });
@@ -241,7 +247,7 @@ function createHarness(
          legacyOvrPlatformLoader: async () => Result.err<string, Problem>({ code: 'quest.patch.download-failed', message: 'Quest 1 only' })
       },
       versionCatalog: input.versionCatalog ?? {
-         plan: async (installedVersion) => Result.ok({ installedVersion, version: installedVersion, downgrade: false, diffSequence: [] })
+         plans: async (installedVersion) => Result.ok([{ installedVersion, version: installedVersion, downgrade: false, diffSequence: [] }])
       },
       downgrade: input.downgrade,
       installCoreMods: input.installCoreMods ?? (async () => Result.ok({ installId: 'beat-saber', mods: 0, files: 0, bytes: 0 })),

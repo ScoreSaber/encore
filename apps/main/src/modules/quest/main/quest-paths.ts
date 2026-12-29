@@ -69,7 +69,7 @@ export function isQuestPackagePath(path: string) {
    return (
       path.startsWith(`${questPackagesDir}/`) &&
       posix.normalize(path) === path &&
-      /^(?:[\w.-]+\.qmod|\d[\w.-]*\/[\w.+-]+)$/.test(path.slice(questPackagesDir.length + 1))
+      /^(?:[\w.+-]+\.qmod|\d[\w.-]*\/[\w.+-]+)$/.test(path.slice(questPackagesDir.length + 1))
    );
 }
 
@@ -78,5 +78,5 @@ export function questPackagePath(modId: string) {
 }
 
 export function sanitizeQuestFileName(name: string) {
-   return name.replaceAll(/[^A-Za-z0-9._-]/g, '_');
+   return name.replaceAll(/[^\w.+-]/g, '_');
 }

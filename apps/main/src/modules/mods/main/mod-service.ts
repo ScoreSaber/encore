@@ -315,7 +315,7 @@ export function createModService(options: ModServiceOptions) {
          files += installed.value.files;
          bytes += installed.value.bytes;
 
-         if (!entry.isBsipa || !(await patcher.canPatch()) || (await patcher.isPatched(install.path))) continue;
+         if (!entry.isBsipa || !(await patcher.canPatch())) continue;
 
          const patched = await patcher.patch(install.path);
          if (Result.isError(patched)) return Result.err(patched.error);

@@ -1,4 +1,5 @@
 import { Result } from 'better-result';
+import semver from 'semver';
 import { z } from 'zod';
 
 import { downloadContent } from '@/lib/content/content-download';
@@ -12,10 +13,8 @@ import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const libMainLoaderVersion = '0.2.0';
-export const scotland2Version = '0.1.7';
 
 const libMainLoaderUrl = `https://github.com/sc2ad/LibMainLoader/releases/download/v${libMainLoaderVersion}/libmain.so`;
-const scotland2Url = `https://github.com/sc2ad/scotland2/releases/download/v${scotland2Version}/libsl2.so`;
 const legacyOvrPlatformLoaderUrl = 'https://raw.githubusercontent.com/kodenamekrak/JusticeForQuest/master/third_party/libovrplatformloader.so';
 
 const unityIndexUrl = 'https://raw.githubusercontent.com/Lauriethefish/QuestUnstrippedUnity/main/index.json';
@@ -31,6 +30,11 @@ type QuestResourceDownload = (input: {
    allowedHosts: readonly string[];
    signal: AbortSignal;
 }) => Promise<Result<void, Problem>>;
+
+export function scotland2VersionFor(gameVersion: string) {
+   const version = semver.coerce(gameVersion);
+   return version && semver.gte(version, '1.47.0') ? '0.2.0' : '0.1.7';
+}
 
 export type QuestPatchResources = ReturnType<typeof createQuestPatchResources>;
 
@@ -61,8 +65,8 @@ export function createQuestPatchResources(options: { cacheRoot: string; download
       return cached(`libmain-v${libMainLoaderVersion}.so`, libMainLoaderUrl, signal);
    }
 
-   function scotland2(signal: AbortSignal) {
-      return cached(`libsl2-v${scotland2Version}.so`, scotland2Url, signal);
+   function scotland2(version: string, signal: AbortSignal) {
+      return cached(`libsl2-v${version}.so`, `https://github.com/sc2ad/scotland2/releases/download/v${version}/libsl2.so`, signal);
    }
 
    function legacyOvrPlatformLoader(signal: AbortSignal) {

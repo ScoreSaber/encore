@@ -9,6 +9,14 @@ export const questInstallId = 'beat-saber';
 export const companionServiceUuid = '0000feb8-0000-1000-8000-00805f9b34fb';
 export const companionCharacteristicUuid = '7a442881-509c-47fa-ac02-b06a37d9eb76';
 
+export const questGameVersionSchema = z.string().regex(/^\d+\.\d+\.\d+(?:_\d+)?$/);
+export const questPatchRequestSchema = z.object({ version: questGameVersionSchema.optional() });
+export type QuestPatchRequest = z.infer<typeof questPatchRequestSchema>;
+export const questPatchVersionsSchema = z.union([
+   z.object({ ok: z.literal(true), value: z.array(questGameVersionSchema) }),
+   z.object({ ok: z.literal(false), error: z.object({ code: z.string(), message: z.string() }) })
+]);
+
 export const questStateSchema = z.object({ modded: z.boolean(), savedPlayerData: z.boolean(), companionInstalled: z.boolean() });
 export type QuestState = z.infer<typeof questStateSchema>;
 

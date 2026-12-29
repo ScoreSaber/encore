@@ -3,11 +3,11 @@ import semver from 'semver';
 import { z } from 'zod';
 
 import { createProblem, type Problem } from '@/lib/errors';
+import { questGameVersionSchema } from '@/modules/quest/contract';
 import { fetchQuestJson, questCoreModsUrl, type QuestCatalogFetchJson } from '@/modules/quest/main/quest-mod-catalog';
 
 const diffIndexUrl = 'https://github.com/Lauriethefish/mbf-diffs/releases/download/1.0.0/index.json';
 
-const gameVersionSchema = z.string().regex(/^\d+\.\d+\.\d+(?:_\d+)?$/);
 const fileNameSchema = z
    .string()
    .regex(/^[a-z\d][a-z\d._+-]*$/i)
@@ -26,13 +26,13 @@ const diffSchema = z.object({
       .max(8 * 1024 * 1024 * 1024)
 });
 const versionDiffSchema = z.object({
-   from_version: gameVersionSchema,
-   to_version: gameVersionSchema,
+   from_version: questGameVersionSchema,
+   to_version: questGameVersionSchema,
    apk_diff: diffSchema,
    obb_diffs: z.array(diffSchema).min(1)
 });
 const diffIndexSchema = z.array(versionDiffSchema);
-const coreVersionIndexSchema = z.record(gameVersionSchema, z.object({ mods: z.array(z.object({ id: z.string().min(1) })) }));
+const coreVersionIndexSchema = z.record(questGameVersionSchema, z.object({ mods: z.array(z.object({ id: z.string().min(1) })) }));
 
 type QuestVersionDiff = z.infer<typeof versionDiffSchema>;
 export type QuestVersionPlan = {
@@ -46,8 +46,8 @@ export type QuestVersionCatalog = ReturnType<typeof createQuestVersionCatalog>;
 export function createQuestVersionCatalog(options: { fetchJson?: QuestCatalogFetchJson } = {}) {
    const fetchJson = options.fetchJson ?? fetchQuestJson;
 
-   async function plan(installedVersion: string): Promise<Result<QuestVersionPlan, Problem>> {
-      if (!gameVersionSchema.validate(installedVersion)) {
+   async function plans(installedVersion: string, includeDowngrades = true): Promise<Result<QuestVersionPlan[], Problem>> {
+      if (!questGameVersionSchema.validate(installedVersion)) {
          return Result.err(createProblem('quest.patch.invalid-version'));
       }
       const cores = await fetchJson(questCoreModsUrl);
@@ -61,25 +61,27 @@ export function createQuestVersionCatalog(options: { fetchJson?: QuestCatalogFet
             .filter(([version, entry]) => Number(version.split('.')[1]) >= 35 && entry.mods.length > 0)
             .map(([version]) => version)
       );
+      const choices: QuestVersionPlan[] = [];
       if (supported.has(installedVersion)) {
-         return Result.ok({ installedVersion, version: installedVersion, downgrade: false, diffSequence: [] });
+         choices.push({ installedVersion, version: installedVersion, downgrade: false, diffSequence: [] });
+         if (!includeDowngrades) return Result.ok(choices);
       }
 
       const diffs = await fetchJson(diffIndexUrl);
-      if (Result.isError(diffs)) return Result.err(diffs.error);
+      if (Result.isError(diffs)) return choices.length ? Result.ok(choices) : Result.err(diffs.error);
       const parsedDiffs = diffIndexSchema.safeParse(diffs.value);
       if (!parsedDiffs.success) {
-         return Result.err(createProblem('quest.patch.invalid-diff-index'));
+         return choices.length ? Result.ok(choices) : Result.err(createProblem('quest.patch.invalid-diff-index'));
       }
 
       const routes = reachableVersions(installedVersion, parsedDiffs.data);
-      const candidates = [...routes.keys()].filter((version) => supported.has(version)).sort(compareVersions);
-      const version = candidates[0];
-      if (!version) return Result.err(createProblem('quest.patch.version-unsupported', { version: installedVersion }));
-      return Result.ok({ installedVersion, version, downgrade: true, diffSequence: routes.get(version) ?? [] });
+      for (const [version, diffSequence] of [...routes].sort(([left], [right]) => compareVersions(left, right))) {
+         if (supported.has(version)) choices.push({ installedVersion, version, downgrade: true, diffSequence });
+      }
+      return choices.length ? Result.ok(choices) : Result.err(createProblem('quest.patch.version-unsupported', { version: installedVersion }));
    }
 
-   return { plan };
+   return { plans };
 }
 
 function reachableVersions(installedVersion: string, diffs: QuestVersionDiff[]) {
