@@ -29,7 +29,7 @@ export type ShortcutRuntime = {
 export function createShortcutRuntime(): ShortcutRuntime {
    return {
       platform: process.platform,
-      executablePath: process.env.APPIMAGE ?? app.getPath('exe'),
+      executablePath: process.env.APPIMAGE ?? process.env.ENCORE_EXECUTABLE ?? app.getPath('exe'),
       desktopPath: app.getPath('desktop'),
       desktopIconPath: join(app.getPath('userData'), 'shortcut-icon.png'),
       getSteamRoots: getSteamClientRoots,
