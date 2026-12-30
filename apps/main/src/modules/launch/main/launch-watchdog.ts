@@ -42,11 +42,13 @@ export function createLaunchWatchdog(dataPath: string): PrepareLaunchWatchdog {
          });
       }
 
-      const relaunchPath = process.platform === 'linux' ? (process.env.APPIMAGE ?? app.getPath('exe')) : app.getPath('exe');
+      const appImage = process.platform === 'linux' ? process.env.APPIMAGE : undefined;
+      const relaunchPath = appImage ?? app.getPath('exe');
       return Result.ok({
          executablePath: sourcePath,
          args: ['--parent', String(process.pid), beatSaberExecutableName, relaunchPath],
-         workingDirectory: dirname(sourcePath)
+         // The AppImage runtime can remove its extracted resources before the watchdog restarts Encore.
+         workingDirectory: dirname(appImage ?? sourcePath)
       });
    };
 }
