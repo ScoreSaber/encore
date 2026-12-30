@@ -48,7 +48,8 @@ const mainResolve = process.env.VITE_POSTHOG_PROJECT_TOKEN?.trim()
 const electronPlugins = await electron({
    main: {
       entry: {
-         index: fileURLToPath(new URL('./src/main.ts', import.meta.url))
+         index: fileURLToPath(new URL('./src/main.ts', import.meta.url)),
+         'frame-affinity-worker': fileURLToPath(new URL('./src/modules/launch/main/frame-affinity-worker.ts', import.meta.url))
       },
       onstart: async ({ startup }) => {
          const electronEnv = { ...process.env };

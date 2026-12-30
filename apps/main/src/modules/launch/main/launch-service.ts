@@ -5,7 +5,7 @@ import { createProblem, type Problem } from '@/lib/errors';
 import { pathExists } from '@/lib/filesystem/path';
 import { translate } from '@/lib/messages';
 import { createLatestGuard } from '@/lib/state/machine';
-import type { PrepareArm64 } from '@/modules/arm64/main/arm64-launch';
+import type { Arm64Launch, PrepareArm64 } from '@/modules/arm64/main/arm64-launch';
 import type { InstallDetail } from '@/modules/installs/contract';
 import { beatSaberExecutablePath, isArm64Image } from '@/modules/installs/main/beat-saber-files';
 import type { InstallRegistry } from '@/modules/installs/main/install-registry';
@@ -16,7 +16,7 @@ import {
    launchFlagsFor,
    launchPlatformFor,
    unavailableLaunchPreview,
-   type LaunchEnvironment,
+   type FrameAffinityResult,
    type LaunchIssue,
    type LaunchOptions,
    type LaunchOptionsRequest,
@@ -34,6 +34,7 @@ import type { OperationRegistry } from '@/modules/operations/main/operation-regi
 import type { SettingsSnapshot } from '@/modules/settings/contract';
 import type { SettingsStore } from '@/modules/settings/main/settings-store';
 
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
 type ProtonResolution = { status: 'ok'; plan: ProtonLaunchPlan } | { status: 'unavailable'; issue: LaunchIssue; detail?: string };
@@ -44,10 +45,14 @@ type LaunchServiceOptions = {
    operations: OperationRegistry;
    runtime: LaunchRuntime;
    prepareArm64?: PrepareArm64;
+   startFrameAffinity?: (pid: number, install: string, marker: string, playerSha256: string) => Promise<FrameAffinityResult>;
    storeClientDelayMs?: number;
 };
 
-type GameLifecycle = { status: 'idle' } | { status: 'launching' } | { status: 'running'; process: RunningProcess };
+type GameLifecycle =
+   | { status: 'idle' }
+   | { status: 'launching' }
+   | { status: 'running'; process: RunningProcess; frameAffinity?: LaunchState['frameAffinity'] };
 
 export function createLaunchService(options: LaunchServiceOptions) {
    const runtime = options.runtime;
@@ -65,6 +70,7 @@ export function createLaunchService(options: LaunchServiceOptions) {
          supported: platform !== 'other',
          gameRunning: lifecycle.status === 'running',
          steamFrame: runtime.steamFrame,
+         frameAffinity: lifecycle.status === 'running' ? lifecycle.frameAffinity : undefined,
          lastLaunch: settings.library.lastLaunch
       };
    }
@@ -90,7 +96,11 @@ export function createLaunchService(options: LaunchServiceOptions) {
 
    async function updateOptions(request: LaunchRequestBody) {
       const launchOptions = supportedLaunchOptions(request.options);
-      const written = await options.settingsStore.updateLibrarySettings({ launchOptions: { [request.installId]: launchOptions } });
+      const written = await options.settingsStore.updateLibrarySettingsWith((library) => {
+         // Older clients omit the optional Frame setting when saving other launch options.
+         launchOptions.frameAffinity ??= library.launchOptions[request.installId]?.frameAffinity;
+         return { launchOptions: { [request.installId]: launchOptions } };
+      });
       return written.ok ? Result.ok(written.value.library.launchOptions[request.installId] ?? launchOptions) : Result.err(written.error);
    }
 
@@ -112,6 +122,7 @@ export function createLaunchService(options: LaunchServiceOptions) {
 
       const warnings: LaunchWarning[] = [];
       let proton: ProtonLaunchPlan | null = null;
+      let frameAffinityAvailable = false;
       let startClient: 'steam' | 'oculus' | null = null;
 
       if (platform === 'linux') {
@@ -120,6 +131,17 @@ export function createLaunchService(options: LaunchServiceOptions) {
          if (resolved.status === 'unavailable') return unavailableLaunchPreview(request, resolved.issue, resolved.detail);
 
          proton = resolved.plan;
+         frameAffinityAvailable = Boolean(
+            options.prepareArm64 &&
+            options.startFrameAffinity &&
+            proton.steamFrame &&
+            !proton.flatpakHost &&
+            install.source !== 'store' &&
+            !launchOptions.flags.includes('emulate-x64') &&
+            !('ENCORE_FRAME_LAUNCH' in launchOptions.environment)
+         );
+         // Shortcut URLs cannot opt in. Look up the selected install's saved preference.
+         if (frameAffinityAvailable) launchOptions.frameAffinity ??= settings.library.launchOptions[install.id]?.frameAffinity;
          if (!(await runtime.isLinuxSteamRunning())) startClient = 'steam';
          if (proton.logPath) warnings.push('proton-logs');
          if (launchOptions.runAsAdmin) warnings.push('admin-unsupported');
@@ -139,6 +161,7 @@ export function createLaunchService(options: LaunchServiceOptions) {
          store: install.store,
          version: install.version,
          executablePath,
+         frameAffinityAvailable: frameAffinityAvailable || undefined,
          workingDirectory: install.path,
          args: buildLaunchArgs({ flags: launchOptions.flags, args: launchOptions.args, isStoreInstall: install.source === 'store' }),
          options: launchOptions,
@@ -266,7 +289,9 @@ export function createLaunchService(options: LaunchServiceOptions) {
          if (Result.isError(prepared)) return options.operations.fail(operationId, prepared.error);
       }
 
-      let native: LaunchEnvironment | null = null;
+      let native: Arm64Launch | null = null;
+      const usePerformanceCores = previewed.frameAffinityAvailable && previewed.options.frameAffinity;
+      let affinityMarker: string | undefined;
       if (previewed.proton && options.prepareArm64) {
          options.operations.update(operationId, { message: previewed.workingDirectory, progress: { phase: 'arm64-runtime', percent: 60 } });
 
@@ -281,6 +306,9 @@ export function createLaunchService(options: LaunchServiceOptions) {
          if (signal.aborted) return;
          if (Result.isError(prepared)) return options.operations.fail(operationId, prepared.error);
          native = prepared.value;
+         if (native && usePerformanceCores && install?.path === previewed.workingDirectory && install.source !== 'store') {
+            affinityMarker = randomBytes(16).toString('hex');
+         }
       }
 
       if (signal.aborted) return;
@@ -296,7 +324,8 @@ export function createLaunchService(options: LaunchServiceOptions) {
             foveated: previewed.options.flags.includes('foveated-rendering'),
             environment: previewed.options.environment
          }),
-         ...native
+         ...native?.environment,
+         ...(affinityMarker && { ENCORE_FRAME_LAUNCH: affinityMarker })
       };
       const command = previewed.proton
          ? buildProtonCommand({
@@ -324,6 +353,23 @@ export function createLaunchService(options: LaunchServiceOptions) {
 
       const game = spawned.value;
       lifecycle = { status: 'running', process: game };
+      if (usePerformanceCores) {
+         const { installId } = previewed;
+         if (native && affinityMarker && game.pid && options.startFrameAffinity) {
+            lifecycle.frameAffinity = { installId, status: 'checking' };
+            const finish = (status: FrameAffinityResult) => {
+               // A detached check can finish after the game exits or a new launch begins.
+               if (lifecycle.status !== 'running' || lifecycle.process !== game) return;
+               lifecycle.frameAffinity = { installId, status };
+               void publishState();
+            };
+            void options
+               .startFrameAffinity(game.pid, previewed.workingDirectory, affinityMarker, native.playerSha256)
+               .then(finish, () => finish('incomplete'));
+         } else {
+            lifecycle.frameAffinity = { installId, status: 'skipped' };
+         }
+      }
       void game.exited.then(() => {
          if (lifecycle.status !== 'running' || lifecycle.process !== game) return;
 

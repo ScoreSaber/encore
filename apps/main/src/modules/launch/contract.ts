@@ -93,6 +93,7 @@ const launchEnvironmentSchema = z
    .refine((environment) => Object.keys(environment).length <= 24);
 
 export const launchOptionsSchema = z.object({
+   frameAffinity: z.boolean().optional(),
    flags: z.array(launchFlagSchema).max(launchFlags.length),
    args: launchArgsSchema,
    wrapper: launchArgsSchema.default([]),
@@ -138,6 +139,7 @@ const readyLaunchPreviewSchema = z.object({
    store: storeKindSchema.nullable(),
    version: z.string().nullable(),
    executablePath: z.string(),
+   frameAffinityAvailable: z.boolean().optional(),
    workingDirectory: z.string(),
    args: z.array(z.string()),
    options: launchOptionsSchema,
@@ -154,11 +156,15 @@ export const launchRecordSchema = z.object({
    options: launchOptionsSchema
 });
 
+const frameAffinityStatusSchema = z.enum(['checking', 'applied', 'skipped', 'incomplete']);
+export type FrameAffinityResult = Exclude<z.infer<typeof frameAffinityStatusSchema>, 'checking'>;
+
 export const launchStateSchema = z.object({
    platform: launchPlatformSchema,
    supported: z.boolean(),
    gameRunning: z.boolean().default(false),
    steamFrame: z.boolean().default(false),
+   frameAffinity: z.object({ installId: installIdSchema, status: frameAffinityStatusSchema }).optional(),
    lastLaunch: launchRecordSchema.nullable()
 });
 

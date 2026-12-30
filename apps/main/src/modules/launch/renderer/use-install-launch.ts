@@ -27,6 +27,13 @@ export function useInstallLaunch(request: InstallActionRequest) {
       onSuccess: () => refetch()
    });
    const gameRunning = launchState.data?.gameRunning ?? false;
+   const placement = launchState.data?.frameAffinity;
+   // Keep the button in place while refreshing this install's preview after a toggle.
+   const frameAffinityAvailable =
+      preview.data?.status === 'ok' &&
+      preview.data.installId === request.installId &&
+      preview.data.frameAffinityAvailable === true &&
+      launchState.data?.steamFrame === true;
    const previewData: LaunchPreview | undefined = preview.isPlaceholderData ? undefined : preview.data;
    const ready = previewData && previewData.status === 'ok' ? previewData : null;
    const unavailable = previewData && previewData.status === 'unavailable' ? previewData : null;
@@ -51,6 +58,8 @@ export function useInstallLaunch(request: InstallActionRequest) {
       targetId: request.targetId,
       localTarget: request.targetId === localTargetId,
       gameRunning,
+      frameAffinityAvailable,
+      frameAffinityStatus: gameRunning && placement?.installId === request.installId ? placement.status : undefined,
       stopping: stop.isPending,
       optionsFailure: launchOptions.failure,
       failure: stop.error?.message ?? launchFailure,

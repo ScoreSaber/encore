@@ -63,7 +63,7 @@ export function createDefaultModGroupSettings(): AppSettings['modGroups'] {
    return { order: [], collapsed: ['category:library'] };
 }
 
-const launchButtonSchema = z.enum([...launchFlags, 'run-as-admin', 'close-encore']);
+const launchButtonSchema = z.enum([...launchFlags, 'run-as-admin', 'close-encore', 'frame-affinity']);
 
 export function createDefaultLaunchButtons(): AppSettings['launchButtons'] {
    return { order: [], hidden: [] };

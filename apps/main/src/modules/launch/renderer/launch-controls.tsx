@@ -8,6 +8,7 @@ import {
    Cpu,
    Eye,
    EyeOff,
+   Gauge,
    Loader2,
    MemoryStick,
    Monitor,
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 
-import { RiftIcon } from '@/components/headset-icons';
+import { RiftIcon, SteamFrameIcon } from '@/components/headset-icons';
 import { WarningLine } from '@/components/state/state-panel';
 import { PathText } from '@/components/text/path-text';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/components/utils';
 
 import { formatLaunchArgs, launchFlagsFor, type ReadyLaunchPreview } from '@/modules/launch/contract';
 import { ProtonFolderField } from '@/modules/launch/renderer/proton-folder-field';
@@ -49,11 +51,13 @@ const optionIcons = {
    'emulate-x64': Cpu,
    'foveated-rendering': Eye,
    'run-as-admin': ShieldCheck,
-   'close-encore': MemoryStick
+   'close-encore': MemoryStick,
+   'frame-affinity': Gauge
 };
 
 type LaunchButton = keyof typeof optionIcons;
 const defaultButtons = createDefaultLaunchButtons();
+const frameButtons: LaunchButton[] = ['frame-affinity', 'foveated-rendering', 'emulate-x64'];
 const launchOptionOrder: LaunchButton[] = [
    'editor',
    'oculus-mode',
@@ -63,8 +67,7 @@ const launchOptionOrder: LaunchButton[] = [
    'close-encore',
    'debug',
    'proton-logs',
-   'foveated-rendering',
-   'emulate-x64'
+   ...frameButtons
 ];
 
 export function LaunchAction({ launch }: { launch: InstallLaunch }) {
@@ -130,11 +133,13 @@ export function useLaunchButtons(launch: InstallLaunch, version: string | null) 
    const [demoButtons, setDemoButtons] = useState(defaultButtons);
    const demo = launch.targetId === demoTargetId;
    const layout = demo ? demoButtons : (settings.snapshot?.app.launchButtons ?? defaultButtons);
-   const order = [...new Set([...layout.order, ...launchOptionOrder])];
+   const defaults = launch.frameAffinityAvailable ? launchOptionOrder : launchOptionOrder.filter((id) => id !== 'frame-affinity');
+   const order = [...new Set([...layout.order, ...defaults])];
    const supportedFlags = launchFlagsFor(launch.platform, launch.steamFrame, version);
    const options = order.filter((option) => {
       if (option === 'run-as-admin') return launch.platform === 'windows';
       if (option === 'close-encore') return launch.platform === 'windows' || launch.platform === 'linux';
+      if (option === 'frame-affinity') return launch.frameAffinityAvailable;
       return supportedFlags.includes(option);
    });
 
@@ -162,6 +167,14 @@ export function LaunchOptions({ launch, buttons }: { launch: InstallLaunch; butt
    const t = useTranslations('launch');
    if (!buttons.options.length) return null;
 
+   const frame = launch.steamFrame ? buttons.options.filter((option) => frameButtons.includes(option)) : [];
+   const general = frame.length ? buttons.options.filter((option) => !frame.includes(option)) : buttons.options;
+   const ordered = frame.length ? [...general, ...frame] : general;
+   const visible = (row: LaunchButton[]) =>
+      row.filter((option) => !buttons.hidden.includes(option)).map((option) => <LaunchOption key={option} option={option} launch={launch} />);
+   const generalRow = visible(general);
+   const frameRow = visible(frame);
+
    return (
       <>
          <Popover>
@@ -178,13 +191,13 @@ export function LaunchOptions({ launch, buttons }: { launch: InstallLaunch; butt
                      {t('buttons.reset')}
                   </Button>
                </div>
-               {buttons.options.map((option, index) => {
+               {ordered.map((option, index) => {
                   const name = t(`flags.${option}.label`);
                   const hidden = buttons.hidden.includes(option);
-                  const previous = buttons.options[index - 1];
-                  const next = buttons.options[index + 1];
+                  const previous = index === general.length ? undefined : ordered[index - 1];
+                  const next = index + 1 === general.length ? undefined : ordered[index + 1];
                   return (
-                     <div key={option} className="flex items-center gap-1">
+                     <div key={option} className={cn('flex items-center gap-1', option === frame[0] && general.length > 0 && 'mt-1 border-t pt-1')}>
                         <Button
                            variant={hidden ? 'menu' : 'ghost'}
                            size="sm"
@@ -218,7 +231,15 @@ export function LaunchOptions({ launch, buttons }: { launch: InstallLaunch; butt
                })}
             </PopoverContent>
          </Popover>
-         {buttons.options.map((option) => (buttons.hidden.includes(option) ? null : <LaunchOption key={option} option={option} launch={launch} />))}
+         {generalRow}
+         {frameRow.length && generalRow.length ? (
+            <div className="flex items-center gap-1.5 sm:basis-full sm:flex-wrap sm:gap-2 sm:ps-10">
+               <SteamFrameIcon className="text-muted-foreground -ms-10 hidden h-4 w-8 sm:block" />
+               {frameRow}
+            </div>
+         ) : (
+            frameRow
+         )}
       </>
    );
 }
@@ -293,7 +314,9 @@ export function LaunchNotices({ launch }: { launch: InstallLaunch }) {
             : null;
    const warnings = launch.preview?.warnings ?? [];
 
-   if (!problem && warnings.length === 0) return null;
+   const affinity = launch.frameAffinityStatus;
+   const hasTaskset = launch.frameAffinityAvailable && launch.options.wrapper.some((arg) => /(?:^|\/)taskset$/.test(arg));
+   if (!problem && warnings.length === 0 && !affinity && !hasTaskset) return null;
 
    return (
       <ul className="flex flex-col gap-1 pb-0.5 text-xs">
@@ -301,6 +324,23 @@ export function LaunchNotices({ launch }: { launch: InstallLaunch }) {
             <WarningLine as="li" tone="destructive" iconClassName="mt-0.5 size-3.5">
                {problem.text}
                {problem.detail ? <span className="text-muted-foreground"> {problem.detail}</span> : null}
+            </WarningLine>
+         ) : null}
+
+         {affinity ? (
+            <li role="status">
+               {affinity === 'skipped' || affinity === 'incomplete' ? (
+                  <WarningLine tone="warning" iconClassName="mt-0.5 size-3.5">
+                     {t(`frameAffinity.${affinity}`)}
+                  </WarningLine>
+               ) : (
+                  t(`frameAffinity.${affinity}`)
+               )}
+            </li>
+         ) : null}
+         {hasTaskset ? (
+            <WarningLine as="li" tone="warning" iconClassName="mt-0.5 size-3.5">
+               {t('frameAffinity.wrapper')}
             </WarningLine>
          ) : null}
 
@@ -313,6 +353,13 @@ export function LaunchNotices({ launch }: { launch: InstallLaunch }) {
    );
 }
 
+function launchToggle(option: LaunchButton, launch: InstallLaunch) {
+   if (option === 'run-as-admin') return { pressed: launch.options.runAsAdmin, onPressedChange: launch.setRunAsAdmin };
+   if (option === 'close-encore') return { pressed: launch.options.closeEncore, onPressedChange: launch.setCloseEncore };
+   if (option === 'frame-affinity') return { pressed: launch.options.frameAffinity ?? false, onPressedChange: launch.setFrameAffinity };
+   return { pressed: launch.options.flags.includes(option), onPressedChange: (pressed: boolean) => launch.toggleFlag(option, pressed) };
+}
+
 function LaunchOption({ option, launch }: { option: LaunchButton; launch: InstallLaunch }) {
    const t = useTranslations('launch');
    const Icon = optionIcons[option];
@@ -323,21 +370,8 @@ function LaunchOption({ option, launch }: { option: LaunchButton; launch: Instal
             <Toggle
                variant="accent"
                size="xs"
-               pressed={
-                  option === 'run-as-admin'
-                     ? launch.options.runAsAdmin
-                     : option === 'close-encore'
-                       ? launch.options.closeEncore
-                       : launch.options.flags.includes(option)
-               }
-               disabled={launch.launching || !launch.ready}
-               onPressedChange={(pressed) =>
-                  option === 'run-as-admin'
-                     ? launch.setRunAsAdmin(pressed)
-                     : option === 'close-encore'
-                       ? launch.setCloseEncore(pressed)
-                       : launch.toggleFlag(option, pressed)
-               }
+               {...launchToggle(option, launch)}
+               disabled={launch.launching || !launch.ready || (option === 'frame-affinity' && launch.gameRunning)}
             >
                <Icon />
                {t(`flags.${option}.label`)}

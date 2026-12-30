@@ -13,6 +13,7 @@ import { basename, dirname, join, relative } from 'node:path';
 
 const anyImage = /^MZ/;
 
+export type Arm64Launch = { environment: LaunchEnvironment; playerSha256: string };
 export type PrepareArm64 = ReturnType<typeof createArm64Launch>;
 
 type PrepareInput = {
@@ -24,7 +25,7 @@ type PrepareInput = {
 };
 
 export function createArm64Launch({ cacheRoot }: { cacheRoot: string }) {
-   return function prepare(input: PrepareInput): Promise<Result<LaunchEnvironment | null, Problem>> {
+   return function prepare(input: PrepareInput): Promise<Result<Arm64Launch | null, Problem>> {
       const { installPath, protonBinaryPath } = input;
 
       return Result.gen(async function* () {
@@ -38,7 +39,7 @@ export function createArm64Launch({ cacheRoot }: { cacheRoot: string }) {
                ? yield* Result.await(ensureArm64Assets(proton, unityPins, { cacheRoot, signal: input.signal, onProgress: input.onProgress }))
                : null;
 
-         if (!assets) {
+         if (!assets || !unityPins) {
             yield* Result.await(leaveNative(installPath));
             if (await isArm64Image(beatSaberExecutablePath(installPath))) return Result.err(createProblem('arm64.restore-failed'));
             return Result.ok(null);
@@ -56,7 +57,10 @@ export function createArm64Launch({ cacheRoot }: { cacheRoot: string }) {
          );
          yield* Result.await(enterNative(installPath, `${basename(assets.unity)}+${basename(assets.runtime)}`, placements));
 
-         return Result.ok({ WINEDLLPATH: wine, ARMONICA_RUNTIME: `Z:${wine.replaceAll('/', '\\')}` });
+         return Result.ok({
+            environment: { WINEDLLPATH: wine, ARMONICA_RUNTIME: `Z:${wine.replaceAll('/', '\\')}` },
+            playerSha256: unityPins.player.files['WindowsPlayer.exe'].sha256
+         });
       });
    };
 }

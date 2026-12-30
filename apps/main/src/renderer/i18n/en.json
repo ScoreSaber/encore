@@ -1076,6 +1076,10 @@
             "label": "Run as admin",
             "description": "Windows asks for elevation before the game starts"
          },
+         "frame-affinity": {
+            "label": "Performance cores",
+            "description": "Experimental. Runs the main game thread and graphics workers on faster CPU cores. May increase power use."
+         },
          "close-encore": {
             "label": "Resource saver",
             "description": "Closes Encore while Beat Saber is running to conserve system resources"
@@ -1140,6 +1144,13 @@
       },
       "stop": "Stop Beat Saber",
       "stopping": "Stopping Beat Saber",
+      "frameAffinity": {
+         "wrapper": "A launch wrapper can set CPU affinity even when Performance cores is off. Remove any CPU affinity wrapper before enabling this option.",
+         "checking": "Performance cores · Checking game threads…",
+         "applied": "Performance cores · Applied to 9 threads at launch",
+         "skipped": "Performance cores · Skipped this launch",
+         "incomplete": "Performance cores · Partially applied or interrupted. Restart Beat Saber to reset CPU affinity."
+      },
       "optionsFailed": "These launch settings couldn't be saved",
       "operation": "Launch {name}",
       "progress": {

@@ -1076,6 +1076,10 @@
             "label": "以管理员身份运行",
             "description": "启动前 Windows 会请求管理员权限"
          },
+         "frame-affinity": {
+            "label": "高性能核心",
+            "description": "实验性功能。让游戏主线程和图形工作线程在高性能 CPU 核心上运行，可能会增加耗电量。"
+         },
          "close-encore": {
             "label": "资源节省模式",
             "description": "游戏运行时关闭 Encore，节省系统资源"
@@ -1140,6 +1144,13 @@
       },
       "stop": "停止 Beat Saber",
       "stopping": "正在停止 Beat Saber",
+      "frameAffinity": {
+         "wrapper": "即使关闭高性能核心，启动包装器仍可能设置 CPU 亲和性。启用此选项前，请移除任何设置 CPU 亲和性的启动包装器。",
+         "checking": "高性能核心 · 正在检查游戏线程…",
+         "applied": "高性能核心 · 启动时已应用于 9 个线程",
+         "skipped": "高性能核心 · 本次启动已跳过",
+         "incomplete": "高性能核心 · 仅部分应用或操作中断。请重启 Beat Saber 以重置 CPU 亲和性。"
+      },
       "optionsFailed": "无法保存启动设置",
       "operation": "启动 {name}",
       "progress": {

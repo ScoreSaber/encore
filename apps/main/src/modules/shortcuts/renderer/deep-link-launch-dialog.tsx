@@ -71,6 +71,9 @@ export function DeepLinkLaunchDialog() {
                      {state.preview.warnings.map((warning) => (
                         <WarningLine key={warning}>{launch(`warnings.${warning}`)}</WarningLine>
                      ))}
+                     {state.preview.frameAffinityAvailable && state.preview.options.frameAffinity ? (
+                        <WarningLine>{launch('flags.frame-affinity.description')}</WarningLine>
+                     ) : null}
                      {state.preview.options.closeEncore ? <WarningLine>{launch('flags.close-encore.description')}</WarningLine> : null}
                      {state.status === 'ready' && canLaunchWithoutAsking(state.request) ? (
                         <label className="flex items-start gap-2">
