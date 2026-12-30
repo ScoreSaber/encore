@@ -63,6 +63,7 @@ export function useLaunchOptions(request: InstallActionRequest, legacyOptions: L
          setTypedState({ requestKey, line });
          update({ ...options, ...parseLaunchLine(line) });
       },
+      setFrameAffinity: (frameAffinity: boolean) => update({ ...options, frameAffinity }),
       setRunAsAdmin: (runAsAdmin: boolean) => update({ ...options, runAsAdmin }),
       setCloseEncore: (closeEncore: boolean) => update({ ...options, closeEncore }),
       toggleFlag: (flag: LaunchFlag, enabled: boolean) =>

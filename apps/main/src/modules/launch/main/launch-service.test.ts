@@ -1,14 +1,15 @@
 import { Result } from 'better-result';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 
 import { createInstallTestbed, writeInstallFolder } from '@/modules/installs/main/install-registry.fixture';
-import type { LaunchOptions } from '@/modules/launch/contract';
+import { createDefaultLaunchOptions, type FrameAffinityResult, type LaunchOptions } from '@/modules/launch/contract';
 import { elevatedLaunchCommand, type LaunchCommand, type LaunchRuntime } from '@/modules/launch/main/launch-runtime';
 import { createLaunchService } from '@/modules/launch/main/launch-service';
 import { ensureProtonCompatData, validateProtonFolder } from '@/modules/launch/main/proton';
 import { waitForOperation } from '@/modules/operations/main/operation-waiting.fixture';
+import { parseLaunchLink } from '@/modules/shortcuts/contract';
 
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 test('passes launch options as argv entries and rejects ones that could carry a command', async () => {
@@ -41,18 +42,13 @@ test('passes launch options as argv entries and rejects ones that could carry a 
 
 test('runs the Windows build through Proton on Linux', async () => {
    const harness = await createHarness('linux');
-   const protonPath = join(harness.dataPath, 'Proton');
-   await mkdir(protonPath);
-   await writeFile(join(protonPath, 'proton'), 'stub', 'utf8');
-   await chmod(join(protonPath, 'proton'), 0o755);
-   await harness.settingsStore.updateLibrarySettings({ protonPath });
 
    await harness.start({ flags: [], args: [], wrapper: ['mangohud', 'gamemoderun'], environment: {}, runAsAdmin: true, closeEncore: false });
 
    expect(harness.spawned).toMatchObject([
       {
          executablePath: 'mangohud',
-         args: ['gamemoderun', join(protonPath, 'proton'), 'run', join(harness.install.path, 'Beat Saber.exe'), '--no-yeet'],
+         args: ['gamemoderun', join(harness.protonPath, 'proton'), 'run', join(harness.install.path, 'Beat Saber.exe'), '--no-yeet'],
          runAsAdmin: false,
          env: {
             WINEDLLOVERRIDES: 'winhttp=n,b',
@@ -84,11 +80,6 @@ test('hands elevated launch values to powershell as data rather than script', ()
 
 test('stops the close-encore watchdog once an uncancelable operation starts', async () => {
    const harness = await createHarness('linux');
-   const protonPath = join(harness.dataPath, 'Proton');
-   await mkdir(protonPath);
-   await writeFile(join(protonPath, 'proton'), 'stub', 'utf8');
-   await chmod(join(protonPath, 'proton'), 0o755);
-   await harness.settingsStore.updateLibrarySettings({ protonPath });
    let stopped = false;
    void harness.watchdogExited.then(() => (stopped = true));
 
@@ -100,19 +91,85 @@ test('stops the close-encore watchdog once an uncancelable operation starts', as
    await harness.watchdogExited;
 });
 
-async function createHarness(platform: NodeJS.Platform) {
+test('a shortcut uses the saved Performance cores preference without persisting the launch marker', async () => {
+   const { launch, install, start, spawned, startFrameAffinity } = await createHarness('linux', { steamFrame: true, version: '1.44.1' });
+   const installId = install.id;
+   const link = parseLaunchLink(`encore://launch?install=${installId}&frameAffinity=1`);
+   if (link.status !== 'ok') throw new Error('Invalid shortcut');
+   const { options } = link.request;
+   expect(options.frameAffinity).toBeUndefined();
+   expect(await launch.preview(link.request)).toMatchObject({ status: 'ok', frameAffinityAvailable: true });
+
+   const saved = { ...options, frameAffinity: true };
+   await launch.updateOptions({ installId, options: saved });
+   await start(options);
+   const marker = spawned[0]?.env.ENCORE_FRAME_LAUNCH;
+   expect(marker).toMatch(/^[a-f0-9]{32}$/);
+   expect(startFrameAffinity).toHaveBeenCalledWith(3, install.path, marker, 'player-sha256');
+   expect((await launch.getState()).lastLaunch?.options).toEqual(saved);
+});
+
+test('older clients can save other options without clearing Performance cores, but an explicit opt-out wins', async () => {
+   const { launch, install, start, startFrameAffinity } = await createHarness('linux', { steamFrame: true });
+   const installId = install.id;
+   const options = createDefaultLaunchOptions();
+   await launch.updateOptions({ installId, options: { ...options, frameAffinity: true } });
+   await launch.updateOptions({ installId, options: { ...options, closeEncore: true } });
+   expect(await launch.getOptions({ installId })).toMatchObject({ closeEncore: true, frameAffinity: true });
+   await start({ ...options, frameAffinity: false });
+   expect(startFrameAffinity).not.toHaveBeenCalled();
+});
+
+test('skips Performance cores on desktop, with emulation or when native preparation falls back to x64', async () => {
+   for (const host of [{ steamFrame: false }, { steamFrame: true, emulate: true }, { steamFrame: true, fallback: true }]) {
+      const harness = await createHarness('linux', host);
+      const options: LaunchOptions = { ...createDefaultLaunchOptions(), frameAffinity: true, flags: host.emulate ? ['emulate-x64'] : [] };
+      const preview = await harness.launch.preview({ installId: harness.install.id, options });
+      if (preview.status !== 'ok') throw new Error('Expected a ready launch');
+      if (host.fallback) expect(preview.frameAffinityAvailable).toBe(true);
+      else expect(preview.frameAffinityAvailable).toBeFalsy();
+      await harness.start(options);
+      expect(harness.spawned[0]?.env).not.toHaveProperty('ENCORE_FRAME_LAUNCH');
+      expect(harness.startFrameAffinity).not.toHaveBeenCalled();
+      if (host.fallback) expect((await harness.launch.getState()).frameAffinity?.status).toBe('skipped');
+   }
+});
+
+test('a late affinity result cannot mark a new launch with the same PID', async () => {
+   const harness = await createHarness('linux', { steamFrame: true });
+   const first = Promise.withResolvers<FrameAffinityResult>();
+   harness.startFrameAffinity.mockReturnValueOnce(first.promise).mockRejectedValueOnce(new Error('Worker exited'));
+   const options = { ...createDefaultLaunchOptions(), frameAffinity: true };
+   await harness.start(options);
+   harness.exits[0]?.();
+   await Promise.resolve();
+   await harness.start(options);
+   first.resolve('applied');
+   await Promise.resolve();
+   expect((await harness.launch.getState()).frameAffinity?.status).toBe('incomplete');
+});
+
+async function createHarness(platform: NodeJS.Platform, arm64?: { steamFrame: boolean; version?: string; fallback?: boolean }) {
+   const steamFrame = arm64?.steamFrame ?? false;
    const { dataPath, installRoot, settingsStore, registry, operations, register } = await createInstallTestbed();
-   const install = await register(await writeInstallFolder(join(installRoot, 'Beat Saber')));
+   const install = await register(await writeInstallFolder(join(installRoot, 'Beat Saber'), arm64 ? (arm64.version ?? '1.47.0') : undefined));
+   const protonPath = join(dataPath, 'Proton');
+   if (platform === 'linux') {
+      await mkdir(protonPath);
+      await writeFile(join(protonPath, 'proton'), 'stub', { mode: 0o755 });
+      await settingsStore.updateLibrarySettings({ protonPath });
+   }
+   const startFrameAffinity = vi.fn(() => Promise.resolve<FrameAffinityResult>('applied'));
+   const exits: (() => void)[] = [];
    const spawned: LaunchCommand[] = [];
    const watchdogExit = Promise.withResolvers<void>();
    const runtime: LaunchRuntime = {
       platform,
-      steamFrame: false,
+      steamFrame,
       readSteamClient: () => Promise.resolve({ status: 'missing' }),
       isLinuxSteamRunning: () => Promise.resolve(true),
       readOculusClient: () => Promise.resolve({ status: 'missing' }),
-      readLinuxHost: () =>
-         Promise.resolve({ steamClientPath: join(dataPath, 'steam'), nixOs: false, flatpak: false, steamFrame: false, reaperPath: null }),
+      readLinuxHost: () => Promise.resolve({ steamClientPath: join(dataPath, 'steam'), nixOs: false, flatpak: false, steamFrame, reaperPath: null }),
       validateProtonFolder,
       findProton: () => Promise.resolve(null),
       prepareProtonCompatData: ensureProtonCompatData,
@@ -120,16 +177,31 @@ async function createHarness(platform: NodeJS.Platform) {
       startOculusClient: () => Promise.resolve(Result.ok({ pid: 2 })),
       spawn: (command) => {
          spawned.push(command);
-         return Promise.resolve(Result.ok({ pid: 3, exited: Promise.withResolvers<void>().promise, stop: () => {} }));
+         const exit = Promise.withResolvers<void>();
+         exits.push(exit.resolve);
+         return Promise.resolve(Result.ok({ pid: 3, exited: exit.promise, stop: exit.resolve }));
       },
       prepareWatchdog: () => Promise.resolve(Result.ok({ executablePath: 'watchdog', args: [], workingDirectory: dataPath })),
       spawnWatchdog: () => Promise.resolve(Result.ok({ pid: 4, exited: watchdogExit.promise, stop: () => watchdogExit.resolve() }))
    };
-   const launch = createLaunchService({ settingsStore, registry, operations, runtime, storeClientDelayMs: 0 });
+   const launch = createLaunchService({
+      settingsStore,
+      registry,
+      operations,
+      runtime,
+      startFrameAffinity,
+      prepareArm64: arm64
+         ? async ({ preferNative }) =>
+              Result.ok(preferNative && !arm64.fallback ? { environment: { ARMONICA_RUNTIME: 'runtime' }, playerSha256: 'player-sha256' } : null)
+         : undefined,
+      storeClientDelayMs: 0
+   });
 
    return {
       dataPath,
-      settingsStore,
+      protonPath,
+      startFrameAffinity,
+      exits,
       install,
       launch,
       spawned,

@@ -34,6 +34,7 @@ import { createInstallManagementService } from '@/modules/installs/main/install-
 import { createInstallRegistry } from '@/modules/installs/main/install-registry';
 import { createInstallsIpcModule } from '@/modules/installs/main/register-ipc';
 import { launchApi } from '@/modules/launch/api';
+import { startFrameAffinity } from '@/modules/launch/main/frame-affinity';
 import { createLaunchRuntime } from '@/modules/launch/main/launch-runtime';
 import { createLaunchService } from '@/modules/launch/main/launch-service';
 import { createLaunchWatchdog } from '@/modules/launch/main/launch-watchdog';
@@ -156,6 +157,7 @@ function composeEncore(log: AppLogWriter) {
       registry: installRegistry,
       operations: operationRegistry,
       runtime: createLaunchRuntime({ prepareWatchdog: createLaunchWatchdog(dataPath) }),
+      startFrameAffinity: (...args) => startFrameAffinity(...args, log),
       prepareArm64: process.platform === 'linux' && process.arch === 'arm64' ? createArm64Launch({ cacheRoot: join(dataPath, 'arm64') }) : undefined
    });
    const ensureProton = async () => ensureSteamProton((await settingsStore.getSnapshot()).library.protonPath, process.arch);
